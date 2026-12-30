@@ -18,13 +18,15 @@
     { sn: 8, name: 'Nadia', middle: 'Fouad', family: 'Ibrahim', role: 'Control room operator', code: 'EMP-1008' }
   ];
 
+  /* The codes he named: duty, off, leave, sick, late, absent.
+     Each one has its own colour, and every code gets its own total column. */
   var CODES = [
-    { code: 'P', label: 'Present', cls: 'p' },
-    { code: 'A', label: 'Absent', cls: 'a' },
+    { code: 'D', label: 'Duty', cls: 'p' },
+    { code: 'O', label: 'Off', cls: 'h' },
     { code: 'L', label: 'Leave', cls: 'l' },
     { code: 'S', label: 'Sick', cls: 's' },
     { code: 'T', label: 'Late', cls: 't' },
-    { code: 'H', label: 'Holiday', cls: 'h' }
+    { code: 'A', label: 'Absent', cls: 'a' }
   ];
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var YEAR = 2026;
@@ -36,34 +38,34 @@
     var seed = (personIndex + 1) * 37 + (month + 1) * 11 + day * 7;
     var r = seed % 100;
     var weekday = new Date(YEAR, month, day).getDay(); /* 0 Sun … 6 Sat */
-    if (weekday === 5) return 'H';
-    if (r < 4) return 'A';
-    if (r < 9) return 'L';
-    if (r < 12) return 'S';
-    if (r < 18) return 'T';
-    return 'P';
+    if (weekday === 5) return 'O';      /* Friday: off */
+    if (r < 4) return 'A';              /* absent */
+    if (r < 9) return 'L';              /* leave */
+    if (r < 12) return 'S';             /* sick */
+    if (r < 18) return 'T';             /* late */
+    return 'D';                         /* duty */
   }
 
   function daysInMonth(month) { return new Date(YEAR, month + 1, 0).getDate(); }
 
   function monthRows(month) {
     return PEOPLE.map(function (p, i) {
-      var days = daysInMonth(month), cells = [], t = { P: 0, A: 0, L: 0, S: 0, T: 0, H: 0 };
+      var days = daysInMonth(month), cells = [], t = { D: 0, O: 0, L: 0, S: 0, T: 0, A: 0 };
       for (var d = 1; d <= days; d++) {
         var c = dayCode(i, month, d);
         cells.push(c); t[c] += 1;
       }
-      var hours = (t.P + t.T) * HOURS_PER_DAY;
+      var hours = (t.D + t.T) * HOURS_PER_DAY;
       return { person: p, cells: cells, totals: t, hours: hours };
     });
   }
 
   function monthTotals(month) {
     var rows = monthRows(month);
-    var sum = { P: 0, A: 0, L: 0, S: 0, T: 0, H: 0, hours: 0 };
+    var sum = { D: 0, O: 0, L: 0, S: 0, T: 0, A: 0, hours: 0 };
     rows.forEach(function (r) {
-      sum.P += r.totals.P; sum.A += r.totals.A; sum.L += r.totals.L;
-      sum.S += r.totals.S; sum.T += r.totals.T; sum.H += r.totals.H; sum.hours += r.hours;
+      sum.D += r.totals.D; sum.O += r.totals.O; sum.L += r.totals.L;
+      sum.S += r.totals.S; sum.T += r.totals.T; sum.A += r.totals.A; sum.hours += r.hours;
     });
     return sum;
   }
@@ -100,14 +102,15 @@
       dayHead += '<th class="att-day' + (wd === 5 ? ' wk' : '') + '">' + d + '</th>';
     }
     var body = rows.map(function (r) {
-      var cells = r.cells.map(function (c) { return '<td class="att-cell ' + (c === 'H' ? 'h' : c.toLowerCase()) + '">' + c + '</td>'; }).join('');
+      var cells = r.cells.map(function (c) { return '<td class="att-cell ' + c.toLowerCase() + '">' + c + '</td>'; }).join('');
       return '<tr><td class="att-sn">' + r.person.sn + '</td>' +
         '<td class="att-name"><strong>' + esc(r.person.name + ' ' + r.person.family) + '</strong>' +
         '<div class="small muted">' + esc(r.person.role) + ' · ' + esc(r.person.code) + '</div></td>' +
         cells +
-        '<td class="att-tot">' + r.totals.P + '</td><td class="att-tot">' + r.totals.A + '</td>' +
-        '<td class="att-tot">' + r.totals.L + '</td><td class="att-tot">' + r.totals.S + '</td>' +
-        '<td class="att-tot">' + r.totals.T + '</td><td class="att-tot"><strong>' + r.hours + '</strong></td></tr>';
+        '<td class="att-tot d">' + r.totals.D + '</td><td class="att-tot o">' + r.totals.O + '</td>' +
+        '<td class="att-tot l">' + r.totals.L + '</td><td class="att-tot s">' + r.totals.S + '</td>' +
+        '<td class="att-tot t">' + r.totals.T + '</td><td class="att-tot a">' + r.totals.A + '</td>' +
+        '<td class="att-tot"><strong>' + r.hours + '</strong></td></tr>';
     }).join('');
 
     return head('Attendance · ' + YEAR, MONTHS[idx],
@@ -119,16 +122,17 @@
       monthTabs(idx) + legend() +
       '<section class="card"><div class="table-wrap"><table class="data att-table"><thead><tr>' +
         '<th class="att-sn">SN</th><th class="att-name">Name</th>' + dayHead +
-        '<th class="att-tot">P</th><th class="att-tot">A</th><th class="att-tot">L</th><th class="att-tot">S</th>' +
-        '<th class="att-tot">T</th><th class="att-tot">Hours</th>' +
+        '<th class="att-tot d">D</th><th class="att-tot o">O</th><th class="att-tot l">L</th><th class="att-tot s">S</th>' +
+        '<th class="att-tot t">T</th><th class="att-tot a">A</th><th class="att-tot">Hours</th>' +
       '</tr></thead><tbody>' + body +
       '<tr class="att-sumrow"><td></td><td><strong>All staff</strong></td><td colspan="' + days + '" class="muted small">' +
         days + ' days in ' + MONTHS[idx] + '</td>' +
-        '<td class="att-tot">' + tot.P + '</td><td class="att-tot">' + tot.A + '</td><td class="att-tot">' + tot.L + '</td>' +
-        '<td class="att-tot">' + tot.S + '</td><td class="att-tot">' + tot.T + '</td><td class="att-tot"><strong>' + tot.hours + '</strong></td></tr>' +
+        '<td class="att-tot d">' + tot.D + '</td><td class="att-tot o">' + tot.O + '</td><td class="att-tot l">' + tot.L + '</td>' +
+        '<td class="att-tot s">' + tot.S + '</td><td class="att-tot t">' + tot.T + '</td><td class="att-tot a">' + tot.A + '</td>' +
+        '<td class="att-tot"><strong>' + tot.hours + '</strong></td></tr>' +
       '</tbody></table></div></section>' +
-      '<section class="card"><div class="card-body"><p class="small muted">Hours are ' + HOURS_PER_DAY + ' for each present or late day; ' +
-        'a late day still counts. Absent, leave, sick and holiday days carry no hours. The totals row is the sum of every person above it.</p></div></section>';
+      '<section class="card"><div class="card-body"><p class="small muted">Hours are ' + HOURS_PER_DAY + ' for each duty or late day; ' +
+        'a late day still counts. Off, leave, sick and absent days carry no hours. The totals row is the sum of every person above it.</p></div></section>';
   }
 
   function viewYear() {
@@ -136,16 +140,16 @@
       var t = monthTotals(i), days = daysInMonth(i);
       return '<tr><td><a href="#/attendance/' + YEAR + '/' + (i + 1) + '"><strong>' + name + '</strong></a></td>' +
         '<td class="num muted">' + days + '</td>' +
-        '<td class="num">' + (t.P + t.T) + '</td><td class="num">' + t.A + '</td><td class="num">' + t.L + '</td>' +
-        '<td class="num">' + t.S + '</td><td class="num">' + t.T + '</td><td class="num">' + t.H + '</td>' +
+        '<td class="num">' + t.D + '</td><td class="num">' + t.O + '</td><td class="num">' + t.L + '</td>' +
+        '<td class="num">' + t.S + '</td><td class="num">' + t.T + '</td><td class="num">' + t.A + '</td>' +
         '<td class="num"><strong>' + t.hours + '</strong></td></tr>';
     }).join('');
 
-    var year = { present: 0, absent: 0, leave: 0, sick: 0, late: 0, holiday: 0, hours: 0 };
+    var year = { duty: 0, off: 0, leave: 0, sick: 0, late: 0, absent: 0, hours: 0 };
     for (var i = 0; i < 12; i++) {
       var t = monthTotals(i);
-      year.present += t.P + t.T; year.absent += t.A; year.leave += t.L;
-      year.sick += t.S; year.late += t.T; year.holiday += t.H; year.hours += t.hours;
+      year.duty += t.D; year.off += t.O; year.leave += t.L;
+      year.sick += t.S; year.late += t.T; year.absent += t.A; year.hours += t.hours;
     }
 
     return head('Attendance · ' + YEAR, 'The year, month by month',
@@ -158,15 +162,15 @@
       '<section class="card"><div class="card-head"><div><h2>' + YEAR + '</h2>' +
         '<div class="sub">' + PEOPLE.length + ' people · 12 months</div></div></div>' +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Month</th><th class="num">Days</th>' +
-        '<th class="num">Present</th><th class="num">Absent</th><th class="num">Leave</th><th class="num">Sick</th>' +
-        '<th class="num">Late</th><th class="num">Holiday</th><th class="num">Hours</th></tr></thead><tbody>' + rows +
+        '<th class="num">Duty</th><th class="num">Off</th><th class="num">Leave</th><th class="num">Sick</th>' +
+        '<th class="num">Late</th><th class="num">Absent</th><th class="num">Hours</th></tr></thead><tbody>' + rows +
         '<tr class="k-total"><td><strong>Year</strong></td><td class="num">365</td>' +
-        '<td class="num">' + year.present + '</td><td class="num">' + year.absent + '</td><td class="num">' + year.leave + '</td>' +
-        '<td class="num">' + year.sick + '</td><td class="num">' + year.late + '</td><td class="num">' + year.holiday + '</td>' +
+        '<td class="num">' + year.duty + '</td><td class="num">' + year.off + '</td><td class="num">' + year.leave + '</td>' +
+        '<td class="num">' + year.sick + '</td><td class="num">' + year.late + '</td><td class="num">' + year.absent + '</td>' +
         '<td class="num"><strong>' + year.hours + '</strong></td></tr>' +
         '</tbody></table></div></section>' +
-      '<section class="card"><div class="card-body"><p class="small muted">Present counts late days as attended, and the Late column ' +
-        'shows how many of them were late. Hours are ' + HOURS_PER_DAY + ' for each present or late day. ' +
+      '<section class="card"><div class="card-body"><p class="small muted">Every code gets its own column, so a month reads at a glance. ' +
+        'Hours are ' + HOURS_PER_DAY + ' for each duty or late day. ' +
         'Every figure here is added up from the month sheets, not typed.</p></div></section>';
   }
 
@@ -195,6 +199,8 @@
       '.att-cell.l{color:#1e40af;background:#eff6ff}.att-cell.s{color:#92400e;background:#fffbeb}',
       '.att-cell.t{color:#9a3412;background:#fff7ed}.att-cell.h{color:#94a3b8;background:#f8fafc}',
       '.att-tot{text-align:right;font-variant-numeric:tabular-nums;font-weight:600;background:#f8fafc}',
+      '.att-tot.d{color:#166534}.att-tot.o{color:#64748b}.att-tot.l{color:#1e40af}',
+      '.att-tot.s{color:#92400e}.att-tot.t{color:#9a3412}.att-tot.a{color:#991b1b}',
       '.att-sn{width:38px;text-align:center;color:#64748b}',
       '.att-name{min-width:190px}',
       '.att-sumrow td{border-top:2px solid #cbd5e1;background:#f8fafc}',
