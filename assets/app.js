@@ -571,7 +571,7 @@
       crumb: ['Risk', 'Risk dashboard'] },
     { re: /^\/permissions$/,        view: viewPermissions, nav: 'permissions', title: 'Security permissions',
       crumb: ['Permissions'] },
-    { re: /^\/permissions\/(in|out)$/, view: viewPermission, nav: 'permissions', title: 'Security permission',
+    { re: /^\/permissions\/(entry|exit|labour|in|out)$/, view: viewPermission, nav: 'permissions', title: 'Security permission',
       crumb: ['Permissions', 'Form'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Locations',
       crumb: ['Settings', 'Locations'] },
@@ -1747,8 +1747,8 @@
         desc: 'The incident forms: Theft, Sabotage, Fire, Harassment and Physical violence, each with its own field list.',
         chip: '<span class="chip ok">5 forms</span>' },
       { href: '#/permissions', icon: 'i-file', title: 'Security permissions',
-        desc: 'Material in and material out: the two permission forms, each with a serial the app generates and the three sign-offs.',
-        chip: '<span class="chip ok">2 forms</span>' },
+        desc: 'Material entry, material exit and labour: three permission forms, each with a serial the app generates, the three sign-offs and a blank PDF.',
+        chip: '<span class="chip ok">3 forms</span>' },
       { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
         desc: 'Every incident with its status, its code and its title, newest first.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
@@ -1903,13 +1903,21 @@
      material going out (Material Exit Permission). The serial is made by the
      app, never typed: two letters, a dash, a number. */
   var PERMS = {
-    'in': {
-      id: 'in', title: 'Security Remissions', prefix: 'MI', short: 'Material in',
-      blurb: 'Material coming in: the requester, what is brought in, the quantity and the notes.'
+    entry: {
+      id: 'entry', title: 'Material Entry Permission', prefix: 'MI', short: 'Material entry',
+      blurb: 'Material coming in: the requester, what is brought in, the quantity and the notes.',
+      cols: [['SN', 'sn'], ['Items', ''], ['Unit/QTY', 'qty'], ['Notes', '']]
     },
-    'out': {
-      id: 'out', title: 'Material Exit Permission', prefix: 'ME', short: 'Material out',
-      blurb: 'Material going out: the requester, what leaves the site, the quantity and the notes.'
+    exit: {
+      id: 'exit', title: 'Material Exit Permission', prefix: 'ME', short: 'Material exit',
+      blurb: 'Material going out: the requester, what leaves the site, the quantity and the notes.',
+      cols: [['SN', 'sn'], ['Items', ''], ['Unit/QTY', 'qty'], ['Notes', '']]
+    },
+    labour: {
+      id: 'labour', title: 'Labour Permission', prefix: 'LP', short: 'Labour',
+      blurb: 'Labour coming on site: who is requested, the trade, the hours and the notes.',
+      proposed: true,
+      cols: [['SN', 'sn'], ['Labour / Work', ''], ['Trade / Role', ''], ['Hours / QTY', 'qty'], ['Notes', '']]
     }
   };
 
@@ -1921,17 +1929,21 @@
     return prefix + '-' + ('000' + next).slice(-4);
   }
 
-  function permRow(n) {
-    return '<tr><td class="mono sn">' + n + '</td>' +
-      '<td><input type="text" autocomplete="off" aria-label="Items"></td>' +
-      '<td><input type="text" autocomplete="off" aria-label="Unit or quantity"></td>' +
-      '<td><input type="text" autocomplete="off" aria-label="Notes"></td></tr>';
+  function permRow(n, cols) {
+    var cells = '<td class="mono sn">' + n + '</td>';
+    for (var i = 1; i < cols.length; i++) {
+      cells += '<td><input type="text" autocomplete="off" aria-label="' + esc(cols[i][0]) + '"></td>';
+    }
+    return '<tr>' + cells + '</tr>';
   }
 
   function permDoc(p) {
     var serial = permSerial(p.prefix, false);
     var rows = '', i;
-    for (i = 1; i <= 6; i++) rows += permRow(i);
+    for (i = 1; i <= 6; i++) rows += permRow(i, p.cols);
+    var head = p.cols.map(function (c) {
+      return '<th' + (c[1] ? ' class="' + c[1] + '"' : '') + '>' + esc(c[0]) + '</th>';
+    }).join('');
     var people = [['Name', 'p-name'], ['Title', 'p-title'], ['Department', 'p-dept'], ['Mobile', 'p-mobile']]
       .map(function (f) {
         return '<div class="fld"><label class="f-lbl" for="' + f[1] + '">' + f[0] + '</label>' +
@@ -1945,14 +1957,18 @@
       '</div>';
     }).join('');
 
-    return '<section class="perm-doc" id="perm-doc" data-prefix="' + p.prefix + '">' +
+    return '<section class="perm-doc" id="perm-doc" data-prefix="' + p.prefix + '" data-perm="' + p.id + '">' +
       '<div class="perm-head">' +
         '<div class="perm-title">' + esc(p.title) + '</div>' +
         '<div class="perm-serial" id="perm-serial">' + esc(serial) + '</div>' +
       '</div>' +
       '<div class="perm-people">' + people + '</div>' +
+      (p.proposed
+        ? '<div class="perm-proposed">' + icon('i-alert') + '<span>Proposed columns for the labour table, waiting for your confirmation. ' +
+          'They follow the two material forms; say which columns you want and I change them.</span></div>'
+        : '') +
       '<div class="table-wrap"><table class="data perm-items">' +
-        '<thead><tr><th class="sn">SN</th><th>Items</th><th class="qty">Unit/QTY</th><th>Notes</th></tr></thead>' +
+        '<thead><tr>' + head + '</tr></thead>' +
         '<tbody id="perm-rows">' + rows + '</tbody></table></div>' +
       '<div class="perm-add"><button class="btn btn-sm" data-action="perm-add-row">+ Add row</button></div>' +
       '<div class="perm-remarks">' +
@@ -1966,7 +1982,7 @@
   }
 
   function viewPermissions() {
-    var tiles = [PERMS['in'], PERMS['out']].map(function (p) {
+    var tiles = [PERMS.entry, PERMS.exit, PERMS.labour].map(function (p) {
       return '<a class="tile" href="#/permissions/' + p.id + '">' +
         '<span class="tile-icon">' + icon('i-file') + '</span>' +
         '<div style="min-width:0"><h3>' + esc(p.title) + '</h3>' +
@@ -1978,7 +1994,7 @@
       title: 'Security permissions',
       html: '<div class="page-head"><div><p class="eyebrow">Workspace</p>' +
           '<h1>Security permissions</h1>' +
-          '<p class="lede">Two permissions on one design: material coming in and material going out. ' +
+          '<p class="lede">Three permissions on one design: material coming in, material going out and labour. ' +
           'Each carries its own generated serial, the requester block, the items table, the remarks and the three sign-offs.</p>' +
         '</div></div>' +
         '<div class="tiles">' + tiles + '</div>',
@@ -1987,7 +2003,8 @@
   }
 
   function viewPermission(params) {
-    var p = PERMS[params[1]];
+    var key = params[1] === 'in' ? 'entry' : (params[1] === 'out' ? 'exit' : params[1]);
+    var p = PERMS[key];
     crumbsFor(['Permissions', p.short]);
     return {
       title: p.title,
@@ -1996,7 +2013,8 @@
           '<h1>' + esc(p.title) + '</h1>' +
           '<p class="lede">' + esc(p.blurb) + '</p>' +
         '</div><div class="actions">' +
-          '<button class="btn" data-action="perm-print">' + icon('i-print') + 'Print</button>' +
+          '<button class="btn btn-accent" data-action="perm-print">' + icon('i-print') + 'Print this permission</button>' +
+          '<a class="btn" href="forms/perm-' + p.id + '-blank.pdf" download>' + icon('i-print') + 'Blank form (PDF)</a>' +
           '<a class="btn btn-ghost" href="#/permissions">' + icon('i-back') + 'All permissions</a></div></div>' +
         '<div class="notice info">' + icon('i-report') +
           '<div><strong>Serial ' + p.prefix + ' is made by the app</strong>' +
@@ -2721,7 +2739,9 @@
       var tb = document.getElementById('perm-rows');
       if (!tb) return;
       var n = tb.querySelectorAll('tr').length + 1;
-      tb.insertAdjacentHTML('beforeend', permRow(n));
+      var docEl = document.getElementById('perm-doc');
+      var key = docEl ? docEl.getAttribute('data-perm') : 'entry';
+      tb.insertAdjacentHTML('beforeend', permRow(n, (PERMS[key] || PERMS.entry).cols));
       return;
     }
     if (action === 'perm-print') {

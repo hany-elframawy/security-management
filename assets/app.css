@@ -753,11 +753,18 @@ body.signed-out #view{max-width:none}
   .perm-foot{flex-direction:column;gap:4px}
 }
 @media print{
-  .sidebar,.topbar,.page-head,.notice,.perm-add,.actions,.crumbs,.env{display:none!important}
+  @page{size:A4;margin:14mm 12mm}
+  .sidebar,.topbar,.page-head,.notice,.perm-add,.actions,.crumbs,.env,.perm-proposed{display:none!important}
   body{background:#fff}
-  .main{margin:0}
+  .main{margin:0;padding:0}
+  .view,.content,#view{padding:0!important;margin:0!important}
   .perm-doc{border:0;box-shadow:none;max-width:none;padding:0}
-  .perm-items input{border-bottom:1px solid #cbd5e1}
+  .perm-people{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+  .perm-signs{grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:22px}
+  .perm-items input{border-bottom:0;padding:6px 2px}
+  .perm-items tbody td{border-bottom:1px solid #e2e8f0}
+  .perm-sign .sig-date input{border:0;border-bottom:1px solid #cbd5e1;border-radius:0;padding:2px 4px}
+  .perm-foot{display:flex!important;flex-direction:row!important}
 }
 @media (max-width:560px){
   .perm-items th.sn,.perm-items td.sn{width:34px}
@@ -765,3 +772,6 @@ body.signed-out #view{max-width:none}
   .perm-items td{padding:5px 4px}
   .perm-items input{padding:4px 1px}
 }
+.perm-proposed{display:flex;gap:10px;align-items:flex-start;border:1px dashed #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:12.5px}
+.perm-proposed svg{width:16px;height:16px;flex:none;margin-top:1px}
+@media print{.perm-proposed{display:none!important}}
