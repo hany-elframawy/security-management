@@ -603,5 +603,6 @@
     return { title: 'Attendance · ' + YEAR, html: viewYear() };
   }
 
-  window.SMAO_HR = { view: view, people: PEOPLE, staff: STAFF };
+  window.SMAO_HR = { view: view, people: PEOPLE, staff: STAFF, codes: CODES, dayCode: dayCode,
+                     onRoll: onRoll, year: YEAR, months: MONTHS };
 })();
