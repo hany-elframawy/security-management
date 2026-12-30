@@ -283,6 +283,8 @@
       '<div class="actions k-topact no-print">' +
         '<button class="btn btn-accent" data-kaction="print-sheet">Print or save as PDF</button>' +
         '<button class="btn" data-kaction="inventory-docx">Download Word</button>' +
+        '<button class="btn" data-action="blank-pdf" data-type="keyscount">Blank count sheet (PDF)</button>' +
+        '<button class="btn btn-ghost" data-kaction="keyscount-docx">Blank count sheet (Word)</button>' +
         '<button class="btn btn-ghost" data-kaction="inventory-pdf">Download PDF</button>' +
         '<a class="btn btn-ghost" href="#/keys">Back to the register</a>' +
         '<span class="chip pending">Preview records</span></div>' +
@@ -472,6 +474,20 @@
     document.head.appendChild(sc);
   }
 
+  function downloadKeysCountDocx() {
+    var go = function () {
+      if (window.SMAO_EXPORT_DOCX_KEYSCOUNT) {
+        saveBlob(b64Bytes(window.SMAO_EXPORT_DOCX_KEYSCOUNT), 'keys-inventory-count-sheet.docx',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      }
+    };
+    if (window.SMAO_EXPORT_DOCX_KEYSCOUNT) return go();
+    var sc = document.createElement('script');
+    sc.src = 'forms/docx-keyscount-data.js';
+    sc.onload = go;
+    document.head.appendChild(sc);
+  }
+
   function downloadInventoryDocx() {
     var go = function () {
       if (window.SMAO_EXPORT_DOCX_INVENTORY) {
@@ -623,6 +639,7 @@
       if (a === 'delivery-docx') { downloadDeliveryDocx(); return; }
       if (a === 'keysrecord-docx') { downloadKeysRecordDocx(); return; }
       if (a === 'inventory-docx') { downloadInventoryDocx(); return; }
+      if (a === 'keyscount-docx') { downloadKeysCountDocx(); return; }
       if (a === 'inventory-pdf') { downloadInventoryPdf(); return; }
       if (a === 'validate') {
         var ids = ['kf-usage', 'kf-serial', 'kf-layout', 'kf-total', 'kf-delivered', 'kf-lost', 'kf-broken'];
