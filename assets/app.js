@@ -426,6 +426,8 @@
       crumb: ['Workspace', 'Keys Management'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
       crumb: ['Reports', 'General inventory report'] },
+    { re: /^\/reports\/risk$/,      view: viewRiskReport,  nav: 'riskreport',  title: 'Risk report',
+      crumb: ['Reports', 'Risk report'] },
     { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
       crumb: ['Risk', 'New risk'] },
     { re: /^\/risk$/,               view: viewRisks,       nav: 'risk',        title: 'Risk Assessment',
@@ -1161,6 +1163,91 @@
         return '<div class="mx-h"><strong>' + lik + '</strong> ' + esc(levelName(LIKELIHOOD, lik)) + '</div>';
       }).join('') +
     '</div>';
+  }
+
+  /* The risk register as one document: every risk, the heat map, the counts.
+     Prints on its own and is the source of the PDF and Word versions. */
+  function viewRiskReport() {
+    var set = riskSet();
+    var rows = set.rows.slice().sort(function (x, y) { return riskScore(y) - riskScore(x); });
+    var counts = { low: 0, medium: 0, high: 0, critical: 0 };
+    rows.forEach(function (r) { counts[riskBand(riskScore(r)).id] += 1; });
+    var open = rows.filter(function (r) { return r.status !== 'Resolved'; }).length;
+
+    /* heat map counts: how many risks sit on each likelihood × impact cell */
+    var grid = {};
+    rows.forEach(function (r) {
+      var k = r.likelihood + 'x' + r.impact;
+      grid[k] = (grid[k] || 0) + 1;
+    });
+    var heat = '<table class="data risk-heat"><thead><tr><th>Impact ↓ / Likelihood →</th>' +
+      [1, 2, 3, 4, 5].map(function (l) { return '<th class="num">' + l + '</th>'; }).join('') + '</tr></thead><tbody>';
+    for (var imp = 5; imp >= 1; imp--) {
+      heat += '<tr><th scope="row">' + imp + '</th>';
+      for (var lik = 1; lik <= 5; lik++) {
+        var score = lik * imp, band = riskBand(score), n = grid[lik + 'x' + imp] || 0;
+        heat += '<td class="num heat-cell" style="background:' + band.colour + '14;border-left:3px solid ' + band.colour + '">' +
+          '<span class="heat-score">' + score + '</span>' + (n ? '<span class="heat-n">' + n + '</span>' : '') + '</td>';
+      }
+      heat += '</tr>';
+    }
+    heat += '</tbody></table>';
+
+    var table = '<div class="table-wrap"><table class="data"><thead><tr>' +
+      '<th>Ref</th><th>Risk</th><th>Category</th><th>Site</th><th>Owner</th>' +
+      '<th class="num">L</th><th class="num">I</th><th class="num">Score</th><th>Priority</th><th>Status</th><th>Review</th>' +
+      '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        var b = riskBand(riskScore(r));
+        return '<tr><td class="mono">' + esc(r.ref) + '</td><td>' + esc(r.title) + '</td>' +
+          '<td class="muted">' + esc(r.category || '—') + '</td><td class="muted">' + esc(r.location || '—') + '</td>' +
+          '<td class="muted">' + esc(r.owner || '—') + '</td>' +
+          '<td class="num">' + r.likelihood + '</td><td class="num">' + r.impact + '</td>' +
+          '<td class="num"><strong>' + riskScore(r) + '</strong></td>' +
+          '<td><span class="chip" style="border-left:3px solid ' + b.colour + '">' + b.name + '</span></td>' +
+          '<td>' + esc(r.status || '—') + '</td><td class="muted">' + esc(r.review || '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+    var bandCards = RISK_BANDS.map(function (b) {
+      return '<div class="k-count" style="border-left:3px solid ' + b.colour + '">' +
+        '<span class="k-num">' + counts[b.id] + '</span><span class="k-lbl">' + b.name + ' · score ' + b.min + '–' + b.max + '</span></div>';
+    }).join('');
+
+    return {
+      title: 'Risk report',
+      html: '<div class="page-head"><div><p class="eyebrow">Reports</p><h1>Risk report</h1>' +
+          '<p class="lede">The risk register as one document: every risk with its likelihood, impact, score and priority, ' +
+          'the heat map it sits on, and the counts behind it. Print it, or save it as a PDF from the print dialog.</p></div></div>' +
+        '<div class="actions k-topact no-print"><button class="btn btn-accent" data-action="print">' + icon('i-print') + 'Print or save as PDF</button>' +
+          '<a class="btn btn-ghost" href="#/risk">Back to the register</a>' +
+          (set.example ? '<span class="chip pending">Example risks</span>' : '<span class="chip ok">Live register</span>') + '</div>' +
+        '<div class="k-report" id="k-sheet">' +
+          '<div class="k-sheet-head"><div class="k-sheet-brand">' +
+            '<span class="k-sheet-mark"><svg viewBox="0 0 64 64" width="18" height="18" aria-hidden="true">' +
+              '<path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
+              '<circle cx="32" cy="29" r="4.6" fill="#1d4ed8"/><path d="M32 33.6v9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>' +
+            '<div><div class="k-org">HRE Solutions</div><div class="k-sub2">Security and Risk Management System</div>' +
+            '<div class="k-sub3">Reports · risk report</div></div></div>' +
+            '<div class="k-ref">Risks<div class="k-refbox">' + rows.length + '</div></div>' +
+          '</div>' +
+          '<div class="k-counts k-counts-report">' +
+            '<div class="k-count"><span class="k-num">' + rows.length + '</span><span class="k-lbl">Risks</span></div>' +
+            '<div class="k-count"><span class="k-num">' + open + '</span><span class="k-lbl">Open</span></div>' +
+            bandCards +
+          '</div>' +
+          '<h4>The heat map</h4>' + heat +
+          '<p class="k-filters">Each cell shows the score for that pair (likelihood × impact), and the bold number is how many risks sit there.</p>' +
+          '<h4>Every risk</h4>' + table +
+          '<section class="card k-report-block"><div class="card-head"><div><h2>How the score is reached</h2></div></div>' +
+            '<div class="card-body"><p>Score = likelihood × impact, each on a 1 to 5 scale. ' +
+            'The score picks the band: 1–4 Low, 5–9 Medium, 10–14 High, 15–25 Critical. ' +
+            'For example ' + (rows[0] ? esc(rows[0].ref) + ' is ' + rows[0].likelihood + ' × ' + rows[0].impact + ' = ' + riskScore(rows[0]) + ', ' + riskBand(riskScore(rows[0])).name + '.' : 'no risks are recorded yet.') + '</p>' +
+            '<p>Nothing in this report is typed: change a risk and the score, the band, the heat map and the counts all move with it.</p></div></section>' +
+          '<div class="k-sheet-foot"><span>HRE Solutions · Security and Risk Management System</span>' +
+            '<span>All rights reserved to HRE Solutions · Hany Elframawy</span></div>' +
+        '</div>',
+      actions: ''
+    };
   }
 
   function viewRiskDashboard() {
