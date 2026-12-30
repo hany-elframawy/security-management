@@ -34,7 +34,7 @@
     { id: 'injury',    name: 'Injury Incident',   code: 'INJ', cls: 'injury',
       icon: 'i-alert',    blurb: 'An injury to a person on site: what happened, what was hurt, how serious it was and what was done.' },
     { id: 'collision', name: 'Vehicle Collision', code: 'COL', cls: 'collision',
-      icon: 'i-alert',    blurb: 'A collision involving a company vehicle: the vehicles, the damage, the injuries and what was reported.' }
+      icon: 'i-alert',    blurb: 'Any vehicle with an object or with another vehicle: what was involved, the damage, the injuries and what was reported.' }
   ];
 
   /* Shared opening sections, so every incident type records the same envelope. */
@@ -270,25 +270,28 @@
       { id: 'exact_location', label: 'Exact location', type: 'text', required: true,
         hint: 'Where it happened, for example the north yard or the gate approach' },
       { id: 'conditions', label: 'Road or yard conditions', type: 'text', wide: true,
-        hint: 'Surface, light, weather, congestion' }
+        hint: 'Surface, light, weather, congestion' },
+      { id: 'collision_kind', label: 'Kind of collision', type: 'radio', required: true, wide: true,
+        options: [{ v: 'object', t: 'Vehicle with an object' }, { v: 'vehicle', t: 'Vehicle with another vehicle' }],
+        hint: 'Pick one. The second vehicle section opens only when another vehicle was involved' }
     ] },
-    { id: 'our_vehicle', title: 'Our vehicle', fields: [
+    { id: 'our_vehicle', title: 'The first vehicle', fields: [
       { id: 'our_plate', label: 'Plate number', type: 'text', required: true },
       { id: 'our_model', label: 'Make and model', type: 'text', required: true },
       { id: 'our_colour', label: 'Colour', type: 'text' },
       { id: 'our_driver', label: 'Driver name', type: 'text', required: true },
       { id: 'our_licence', label: 'Licence number', type: 'text', required: true },
-      { id: 'our_company', label: 'Company', type: 'text', required: true }
+      { id: 'our_company', label: 'Company', type: 'text', required: true,
+        hint: 'Whose vehicle it is, ours or anyone else’s' }
     ] },
-    { id: 'other_vehicle', title: 'The other vehicle', fields: [
-      { id: 'other_present', label: 'Another vehicle involved', type: 'yesno', required: true, wide: true },
-      { id: 'other_plate', label: 'Plate number', type: 'text', when: { field: 'other_present', is: 'yes' } },
-      { id: 'other_model', label: 'Make and model', type: 'text', when: { field: 'other_present', is: 'yes' } },
-      { id: 'other_colour', label: 'Colour', type: 'text', when: { field: 'other_present', is: 'yes' } },
-      { id: 'other_driver', label: 'Driver name', type: 'text', when: { field: 'other_present', is: 'yes' } },
-      { id: 'other_licence', label: 'Licence number', type: 'text', when: { field: 'other_present', is: 'yes' } },
-      { id: 'other_insurer', label: 'Insurer', type: 'text', when: { field: 'other_present', is: 'yes' } },
-      { id: 'other_contact', label: 'Their contact', type: 'text', when: { field: 'other_present', is: 'yes' } }
+    { id: 'other_vehicle', title: 'The second vehicle', when: { field: 'collision_kind', is: 'vehicle' }, fields: [
+      { id: 'other_plate', label: 'Plate number', type: 'text' },
+      { id: 'other_model', label: 'Make and model', type: 'text' },
+      { id: 'other_colour', label: 'Colour', type: 'text' },
+      { id: 'other_driver', label: 'Driver name', type: 'text' },
+      { id: 'other_licence', label: 'Licence number', type: 'text' },
+      { id: 'other_insurer', label: 'Insurer', type: 'text' },
+      { id: 'other_contact', label: 'Their contact', type: 'text' }
     ] },
     { id: 'how', title: 'What happened', fields: [
       { id: 'narrative', label: 'What happened', type: 'textarea', rows: 5, required: true, wide: true,
@@ -298,9 +301,9 @@
         options: COLLISION_MOVEMENT, hint: 'Tick all that apply' }
     ] },
     { id: 'damage', title: 'Damage', fields: [
-      { id: 'damage_ours', label: 'To our vehicle', type: 'textarea', rows: 2, wide: true },
-      { id: 'damage_other', label: 'To the other vehicle', type: 'textarea', rows: 2, wide: true },
-      { id: 'damage_property', label: 'To property', type: 'textarea', rows: 2, wide: true },
+      { id: 'damage_ours', label: 'Damage to the first vehicle', type: 'textarea', rows: 2, wide: true },
+      { id: 'damage_other', label: 'Damage to the second vehicle', type: 'textarea', rows: 2, wide: true },
+      { id: 'damage_property', label: 'Damage to property', type: 'textarea', rows: 2, wide: true },
       { id: 'estimate', label: 'Estimated cost', type: 'money', step: '0.01' }
     ] },
     { id: 'injuries', title: 'Injuries', fields: [
@@ -794,6 +797,10 @@
       crumb: ['Dashboard'] },
     { re: /^\/reports\/individual$/,  view: viewIndividual,  nav: 'individual',  title: 'Individual report',
       crumb: ['Reports', 'Individual report'] },
+    { re: /^\/reports\/all-incidents$/, view: viewAllIncidentReports, nav: 'allreports', title: 'All incident reports',
+      crumb: ['Output', 'All incident reports'] },
+    { re: /^\/reports\/monthly$/, view: viewMonthlyIncidents, nav: 'monthly', title: 'Monthly incidents',
+      crumb: ['Output', 'Monthly incidents'] },
     { re: /^\/reports\/statistical$/, view: viewStatistical, nav: 'statistical', title: 'Statistical report',
       crumb: ['Reports', 'Statistical report'] }
   ];
@@ -1978,7 +1985,13 @@
         chip: '<span class="chip ok">Ready</span>' },
       { href: '#/reports/statistical', icon: 'i-chart', title: 'Statistical report',
         desc: 'Period statistics by type, status and month, ready to print or save as PDF.',
-        chip: '<span class="chip ok">Ready</span>' }
+        chip: '<span class="chip ok">Ready</span>' },
+      { href: '#/reports/all-incidents', icon: 'i-report', title: 'All incident reports',
+        desc: 'Every incident in one table: reference, type, title, date and time, site, status, who reported it and the officer, with the totals underneath.',
+        chip: '<span class="chip">' + INCIDENT_TYPES.length + ' types</span>' },
+      { href: '#/reports/monthly', icon: 'i-chart', title: 'Monthly incidents',
+        desc: 'Pick a year and a month in a dialog box, then the report for that month only, with its own totals.',
+        chip: '<span class="chip">Month by month</span>' }
     ];
     var tilesHtml = tiles.map(function (t) {
       return '<a class="tile" href="' + t.href + '">' +
@@ -2306,7 +2319,8 @@
     var ref = t.code + '-' + new Date().getFullYear() + '-0001';
     var sections = schema.map(function (sec, i) {
       var required = sec.fields.filter(function (f) { return f.required; }).length;
-      return '<section class="card f-section">' +
+      return '<section class="card f-section"' +
+        (sec.when ? ' data-sec-when="' + sec.when.field + ':' + sec.when.is + '"' : '') + '>' +
         '<div class="card-head"><h2><span class="sec-n">' + (i + 1) + '</span>' + esc(sec.title) + '</h2>' +
           '<div class="right"><span class="chip">' + sec.fields.length + (sec.fields.length === 1 ? ' field' : ' fields') +
           (required ? ' · ' + required + ' required' : '') + '</span></div></div>' +
@@ -2466,6 +2480,18 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-when]'), function (el) {
       var parts = el.getAttribute('data-when').split(':');
       el.hidden = fieldValue(parts[0]) !== parts[1];
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-sec-when]'), function (el) {
+      var parts = el.getAttribute('data-sec-when').split(':');
+      el.hidden = fieldValue(parts[0]) !== parts[1];
+    });
+    /* Renumber the section badges so a hidden section leaves no gap. */
+    var n = 0;
+    Array.prototype.forEach.call(document.querySelectorAll('.f-section'), function (sec) {
+      if (sec.hidden) return;
+      n += 1;
+      var badge = sec.querySelector('.sec-n');
+      if (badge) badge.textContent = n;
     });
   }
 
@@ -2962,6 +2988,237 @@
 
   /* ----------------------------------------------------- statistical report */
 
+  /* ------------------------------------------------- incident report tables */
+
+  var MONTH_NAMES = ['January', 'February', 'March', 'April', 'May', 'June',
+    'July', 'August', 'September', 'October', 'November', 'December'];
+
+  var monthPick = { year: '', month: '', open: false };
+
+  /* The columns the client asked for, in his order. A record that does not
+     carry a value shows a dash rather than a guess. */
+  var REPORT_COLS = ['Reference', 'Type', 'Title', 'Date and time', 'Site', 'Status',
+    'Reported by', 'Investigating officer'];
+
+  function reportHead() {
+    return '<tr>' + REPORT_COLS.map(function (c, i) {
+      return '<th' + (i === 3 ? ' class="num"' : '') + '>' + esc(c) + '</th>';
+    }).join('') + '</tr>';
+  }
+
+  function reportRows(rows) {
+    return rows.map(function (r) {
+      var t = typeOf(r.type);
+      return '<tr>' +
+        '<td class="mono">' + esc(r.id) + '</td>' +
+        '<td>' + (t ? typeTag(r.type) : '—') + '</td>' +
+        '<td>' + esc(r.title || '—') + '</td>' +
+        '<td class="num muted">' + esc(fmtStamp(r.created_at)) + '</td>' +
+        '<td>' + esc(r.site || '—') + '</td>' +
+        '<td>' + statusChip(r.status) + '</td>' +
+        '<td>' + esc(r.reported_by_name || '—') + '</td>' +
+        '<td>' + esc(r.officer || '—') + '</td>' +
+      '</tr>';
+    }).join('');
+  }
+
+  /* Totals are worked out from the rows themselves, never typed. */
+  function reportTotals(rows) {
+    var byType = INCIDENT_TYPES.map(function (t) {
+      return { label: t.name, n: rows.filter(function (r) { return r.type === t.id; }).length };
+    });
+    var open = rows.filter(function (r) { return r.status !== 'closed'; }).length;
+    var closed = rows.filter(function (r) { return r.status === 'closed'; }).length;
+    var typeTable = '<table class="data"><thead><tr><th>Incident type</th><th class="num">Records</th></tr></thead><tbody>' +
+      byType.map(function (b) {
+        return '<tr><td>' + esc(b.label) + '</td><td class="num">' + b.n + '</td></tr>';
+      }).join('') +
+      '<tr><td><strong>All types</strong></td><td class="num"><strong>' + rows.length + '</strong></td></tr>' +
+      '</tbody></table>';
+    var statusTable = '<table class="data"><thead><tr><th>Status</th><th class="num">Records</th></tr></thead><tbody>' +
+      '<tr><td>Pending</td><td class="num">' + rows.filter(function (r) { return r.status === 'pending'; }).length + '</td></tr>' +
+      '<tr><td>Closed</td><td class="num">' + closed + '</td></tr>' +
+      '<tr><td>Open (not closed)</td><td class="num">' + open + '</td></tr>' +
+      '<tr><td><strong>All records</strong></td><td class="num"><strong>' + rows.length + '</strong></td></tr>' +
+      '</tbody></table>';
+    return '<div class="report-totals">' +
+      '<div><h2>By incident type</h2>' + typeTable + '</div>' +
+      '<div><h2>By status</h2>' + statusTable + '</div></div>';
+  }
+
+  function reportSheetHead(docLabel, refText) {
+    return '<header class="sheet-head">' +
+      '<span class="sheet-logo">' + icon('i-report') + '</span>' +
+      '<div><div class="org">' + esc(CONFIG.organisation) + '</div>' +
+        '<div class="sub">' + esc(docLabel) + '</div></div>' +
+      '<div class="doc"><div class="t">Reference</div><div class="n">' + esc(refText) + '</div></div>' +
+    '</header>';
+  }
+
+  function reportSheetFoot(extra) {
+    return '<footer class="sheet-foot"><span>' + esc(CONFIG.appName) + ' · ' + esc(CONFIG.subName || '') + '</span>' +
+      '<span>·</span><span>Generated ' + esc(fmtStamp(new Date().toISOString())) + '</span>' +
+      (extra ? '<span class="pg">' + esc(extra) + '</span>' : '') + '</footer>' +
+      '<div class="sheet-rights">' + esc(CONFIG.rights || '') + '</div>';
+  }
+
+  /* A Word file built from the same table, so the export can never disagree
+     with what is on the screen. */
+  function saveWordReport(title, bodyHtml, filename) {
+    var css = '@page{size:A4;margin:16mm}body{font-family:Helvetica,Arial,sans-serif;font-size:10pt;color:#0f1a2b}' +
+      'h1{font-size:15pt;margin:0 0 2pt}h2{font-size:10.5pt;margin:14pt 0 5pt}' +
+      '.sub{font-size:8.5pt;color:#65758c;margin-bottom:10pt}' +
+      'table{border-collapse:collapse;width:100%;margin-bottom:8pt}' +
+      'th,td{border:1px solid #94a3b8;padding:3pt 5pt;font-size:8pt;text-align:left;vertical-align:top}' +
+      'th{background:#eef2f7}.num{text-align:right}' +
+      '.foot{margin-top:12pt;border-top:1px solid #cbd5e1;padding-top:4pt;font-size:7.5pt;color:#8b99ab}';
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + css + '</style></head>' +
+      '<body>' + bodyHtml + '</body></html>';
+    saveBlob(new TextEncoder().encode(html), filename, 'application/msword');
+  }
+
+  function wordBody(title, subtitle, rows, withTotals) {
+    var body = '<h1>' + esc(title) + '</h1><div class="sub">' + esc(subtitle) + '</div>' +
+      '<table><thead>' + reportHead() + '</thead><tbody>' + reportRows(rows) + '</tbody></table>';
+    if (withTotals) {
+      body += '<h2>By incident type</h2><table><thead><tr><th>Incident type</th><th class="num">Records</th></tr></thead><tbody>' +
+        INCIDENT_TYPES.map(function (t) {
+          var n = rows.filter(function (r) { return r.type === t.id; }).length;
+          return '<tr><td>' + esc(t.name) + '</td><td class="num">' + n + '</td></tr>';
+        }).join('') +
+        '<tr><td><strong>All types</strong></td><td class="num"><strong>' + rows.length + '</strong></td></tr></tbody></table>';
+      body += '<h2>By status</h2><table><thead><tr><th>Status</th><th class="num">Records</th></tr></thead><tbody>' +
+        '<tr><td>Pending</td><td class="num">' + rows.filter(function (r) { return r.status === 'pending'; }).length + '</td></tr>' +
+        '<tr><td>Closed</td><td class="num">' + rows.filter(function (r) { return r.status === 'closed'; }).length + '</td></tr>' +
+        '<tr><td>Open (not closed)</td><td class="num">' + rows.filter(function (r) { return r.status !== 'closed'; }).length + '</td></tr>' +
+        '</tbody></table>';
+    }
+    body += '<div class="foot">' + esc(CONFIG.appName) + ' · ' + esc(CONFIG.subName || '') +
+      ' · Generated ' + esc(fmtStamp(new Date().toISOString())) + '</div>';
+    return body;
+  }
+
+  /* ------------------------------------------------- all incident reports */
+
+  function viewAllIncidentReports() {
+    var rows = records();
+    var body = rows.length
+      ? '<div class="table-wrap"><table class="data report-table"><thead>' + reportHead() + '</thead><tbody>' +
+          reportRows(rows) + '</tbody></table></div>' + reportTotals(rows)
+      : emptyState('No incidents yet',
+          'The table fills itself from the records. Nothing has been recorded yet, so there is nothing to list.', 'i-report');
+
+    return {
+      title: 'All incident reports',
+      html: '<div class="page-head"><div><p class="eyebrow">Output</p><h1>All incident reports</h1>' +
+          '<p class="lede">Every incident in the register, all types, newest first, with the totals underneath. ' +
+          'The counts are worked out from the records themselves.</p></div>' +
+          '<div class="actions">' + previewChip() +
+            '<button class="btn btn-primary" data-action="print">' + icon('i-print') + 'Print / Save as PDF</button>' +
+            '<button class="btn" data-action="report-word" data-report="all">Word</button>' +
+            previewToggle() + '</div></div>' +
+        '<article class="report-sheet wide">' +
+          reportSheetHead('All incident reports', rows.length + (rows.length === 1 ? ' record' : ' records')) +
+          '<div class="sheet-body">' +
+            (previewOn ? '<div class="preview-flag"><span>Sample data — not saved</span></div>' : '') +
+            '<h2>Incidents</h2>' + body +
+          '</div>' +
+          reportSheetFoot(rows.length + ' records') +
+        '</article>',
+      actions: ''
+    };
+  }
+
+  /* --------------------------------------------------- monthly incidents */
+
+  function yearsWithRecords(rows) {
+    var years = [];
+    rows.forEach(function (r) {
+      var d = new Date(r.created_at);
+      if (isNaN(d)) return;
+      var y = String(d.getFullYear());
+      if (years.indexOf(y) === -1) years.push(y);
+    });
+    if (!years.length) years.push(String(new Date().getFullYear()));
+    return years.sort().reverse();
+  }
+
+  function monthModal(rows) {
+    if (!monthPick.open) return '';
+    var years = yearsWithRecords(rows);
+    var yearOpts = years.map(function (y) {
+      return '<option value="' + y + '"' + (y === monthPick.year ? ' selected' : '') + '>' + y + '</option>';
+    }).join('');
+    var monthOpts = MONTH_NAMES.map(function (m, i) {
+      var v = String(i + 1);
+      return '<option value="' + v + '"' + (v === monthPick.month ? ' selected' : '') + '>' + m + '</option>';
+    }).join('');
+    return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="month-title">' +
+      '<div class="modal-card">' +
+        '<h2 id="month-title">Choose the month</h2>' +
+        '<p class="small muted">The report is only built after you confirm. Nothing is read before that.</p>' +
+        '<div class="f-grid">' +
+          '<div class="fld"><label class="f-lbl" for="month-year">Year</label>' +
+            '<select class="inp" id="month-year">' + yearOpts + '</select></div>' +
+          '<div class="fld"><label class="f-lbl" for="month-name">Month</label>' +
+            '<select class="inp" id="month-name">' + monthOpts + '</select></div>' +
+        '</div>' +
+        '<div class="modal-foot">' +
+          '<button class="btn btn-ghost" data-action="month-cancel">Cancel</button>' +
+          '<button class="btn btn-primary" data-action="month-confirm">Run the report</button>' +
+        '</div>' +
+      '</div></div>';
+  }
+
+  function viewMonthlyIncidents() {
+    var all = records();
+    var chosen = monthPick.year && monthPick.month;
+    var monthIdx = chosen ? Number(monthPick.month) - 1 : -1;
+    var monthLabel = chosen ? MONTH_NAMES[monthIdx] + ' ' + monthPick.year : '';
+    var rows = chosen ? all.filter(function (r) {
+      var d = new Date(r.created_at);
+      return !isNaN(d) && String(d.getFullYear()) === monthPick.year && d.getMonth() === monthIdx;
+    }) : [];
+
+    var report = '';
+    if (chosen) {
+      report = '<article class="report-sheet wide">' +
+        reportSheetHead('Monthly incidents · ' + monthLabel, rows.length + (rows.length === 1 ? ' record' : ' records')) +
+        '<div class="sheet-body">' +
+          (previewOn ? '<div class="preview-flag"><span>Sample data — not saved</span></div>' : '') +
+          '<h2>Incidents in ' + esc(monthLabel) + '</h2>' +
+          (rows.length
+            ? '<div class="table-wrap"><table class="data report-table"><thead>' + reportHead() + '</thead><tbody>' +
+                reportRows(rows) + '</tbody></table></div>' + reportTotals(rows)
+            : emptyState('No incidents in ' + monthLabel,
+                'Nothing was recorded in ' + monthLabel + '. Choose another month, or check that the records for that period are in.', 'i-report')) +
+        '</div>' +
+        reportSheetFoot(monthLabel) +
+      '</article>';
+    }
+
+    return {
+      title: 'Monthly incidents',
+      html: '<div class="page-head"><div><p class="eyebrow">Output</p><h1>Monthly incidents</h1>' +
+          '<p class="lede">One month at a time: pick the year and the month first, then confirm, and the report is built for that month only.</p></div>' +
+          '<div class="actions">' + previewChip() +
+            (chosen ? '<button class="btn btn-primary" data-action="print">' + icon('i-print') + 'Print / Save as PDF</button>' +
+              '<button class="btn" data-action="report-word" data-report="month">Word</button>' : '') +
+            '<button class="btn' + (chosen ? ' btn-ghost' : ' btn-accent') + '" data-action="month-open">' +
+              (chosen ? 'Change the month' : 'Choose the month') + '</button>' +
+            previewToggle() + '</div></div>' +
+        (chosen ? '' : '<section class="card"><div class="card-head"><div><h2>Nothing extracted yet</h2>' +
+          '<div class="sub">The month is chosen first, in a dialog box</div></div></div>' +
+          '<div class="card-body">' + emptyState('Choose a month to begin',
+            'Pick the year and the month in the dialog box, then confirm. The report appears after that, for that month only.', 'i-chart') +
+          '</div></section>') +
+        report + monthModal(all),
+      actions: ''
+    };
+  }
+
   function viewStatistical() {
     var all = records();
     var rows = all;
@@ -3090,6 +3347,34 @@
       else loadScript('forms/docx-' + ftype + '-data.js', goDoc);
     }
     if (action === 'print') { window.print(); }
+    if (action === 'report-word') {
+      var which = el.getAttribute('data-report');
+      var all = records();
+      if (which === 'month' && monthPick.year && monthPick.month) {
+        var mi = Number(monthPick.month) - 1;
+        var mrows = all.filter(function (r) {
+          var d = new Date(r.created_at);
+          return !isNaN(d) && String(d.getFullYear()) === monthPick.year && d.getMonth() === mi;
+        });
+        var mlabel = MONTH_NAMES[mi] + ' ' + monthPick.year;
+        saveWordReport('Monthly incidents · ' + mlabel,
+          wordBody('Monthly incidents · ' + mlabel, mrows.length + (mrows.length === 1 ? ' record' : ' records'),
+            mrows, true), 'monthly-incidents-' + monthPick.year + '-' + monthPick.month + '.doc');
+      } else {
+        saveWordReport('All incident reports',
+          wordBody('All incident reports', all.length + (all.length === 1 ? ' record' : ' records'), all, true),
+          'all-incident-reports.doc');
+      }
+    }
+    if (action === 'month-open') { monthPick.open = true; route(); }
+    if (action === 'month-cancel') { monthPick.open = false; route(); }
+    if (action === 'month-confirm') {
+      var yEl = document.getElementById('month-year'), mEl = document.getElementById('month-name');
+      if (yEl) monthPick.year = yEl.value;
+      if (mEl) monthPick.month = mEl.value;
+      monthPick.open = false;
+      route();
+    }
     if (action === 'blank-pdf') { downloadBlankForm(el.getAttribute('data-type')); }
     if (action === 'export-incident') { downloadIncidentExport(el.getAttribute('data-kind')); }
     if (action === 'risk-report-pdf') {
