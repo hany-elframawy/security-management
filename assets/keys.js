@@ -281,7 +281,7 @@
       '<div class="actions k-topact no-print">' +
         '<button class="btn btn-accent" data-kaction="print-sheet">Print or save as PDF</button>' +
         '<button class="btn" data-kaction="inventory-docx">Download Word</button>' +
-        '<button class="btn btn-ghost" data-action="blank-pdf" data-type="inventory">Download PDF</button>' +
+        '<button class="btn btn-ghost" data-kaction="inventory-pdf">Download PDF</button>' +
         '<a class="btn btn-ghost" href="#/keys">Back to the register</a>' +
         '<span class="chip pending">Preview records</span></div>' +
       '<div class="k-report" id="k-sheet">' +
@@ -458,6 +458,18 @@
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
   }
+  function downloadInventoryPdf() {
+    var go = function () {
+      var b64 = (window.SMAO_PDF || {}).inventory;
+      if (b64) saveBlob(b64Bytes(b64), 'general-inventory-report.pdf', 'application/pdf');
+    };
+    if ((window.SMAO_PDF || {}).inventory) return go();
+    var sc = document.createElement('script');
+    sc.src = 'reports/pdf-inventory.js';
+    sc.onload = go;
+    document.head.appendChild(sc);
+  }
+
   function downloadInventoryDocx() {
     var go = function () {
       if (window.SMAO_EXPORT_DOCX_INVENTORY) {
@@ -594,6 +606,7 @@
       if (a === 'print-sheet') { window.print(); return; }
       if (a === 'delivery-docx') { downloadDeliveryDocx(); return; }
       if (a === 'inventory-docx') { downloadInventoryDocx(); return; }
+      if (a === 'inventory-pdf') { downloadInventoryPdf(); return; }
       if (a === 'validate') {
         var ids = ['kf-usage', 'kf-serial', 'kf-layout', 'kf-total', 'kf-delivered', 'kf-lost', 'kf-broken'];
         var missing = ids.filter(function (id) { return !((document.getElementById(id) || {}).value || '').trim(); });
