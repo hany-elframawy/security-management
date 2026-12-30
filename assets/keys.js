@@ -154,6 +154,8 @@
         'Every key held in the workspace: its usage, its serial, the layout it belongs to, who holds it, and how many are ' +
         'delivered, lost, broken or still in stock. Counts and stock are worked out from the register, never typed.') +
       '<div class="actions k-topact"><a class="btn btn-accent" href="#/keys/new">New key record</a>' +
+      '<button class="btn" data-action="blank-pdf" data-type="keysrecord">Blank key record (PDF)</button>' +
+      '<button class="btn btn-ghost" data-kaction="keysrecord-docx">Blank key record (Word)</button>' +
       '<span class="chip pending">Preview records · saving off</span></div>' +
       countsStrip(list) +
       '<section class="card"><div class="card-head"><div><h2>Key register</h2>' +
@@ -484,6 +486,20 @@
     document.head.appendChild(sc);
   }
 
+  function downloadKeysRecordDocx() {
+    var go = function () {
+      if (window.SMAO_EXPORT_DOCX_KEYSRECORD) {
+        saveBlob(b64Bytes(window.SMAO_EXPORT_DOCX_KEYSRECORD), 'key-record-form.docx',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      }
+    };
+    if (window.SMAO_EXPORT_DOCX_KEYSRECORD) return go();
+    var sc = document.createElement('script');
+    sc.src = 'forms/docx-keysrecord-data.js';
+    sc.onload = go;
+    document.head.appendChild(sc);
+  }
+
   function downloadDeliveryDocx() {
     var go = function () {
       if (window.SMAO_EXPORT_DOCX_KEYS) {
@@ -605,6 +621,7 @@
       }
       if (a === 'print-sheet') { window.print(); return; }
       if (a === 'delivery-docx') { downloadDeliveryDocx(); return; }
+      if (a === 'keysrecord-docx') { downloadKeysRecordDocx(); return; }
       if (a === 'inventory-docx') { downloadInventoryDocx(); return; }
       if (a === 'inventory-pdf') { downloadInventoryPdf(); return; }
       if (a === 'validate') {
