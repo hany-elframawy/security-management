@@ -577,11 +577,11 @@ body.print-heatmap .heatmap-card .card-head .right .btn{display:none}
 /* ------------------------------------------------------------- sign in */
 body.signed-out .sidebar,body.signed-out .menu-btn,body.signed-out .scrim{display:none!important}
 body.signed-out .main{width:100%}
-.login-wrap{min-height:calc(100vh - 90px);display:grid;place-items:center;padding:24px}
-.login-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 44px rgba(15,26,43,.10);padding:28px 30px;width:100%;max-width:430px}
+.login-wrap{min-height:calc(100vh - 90px);display:flex;justify-content:center;align-items:flex-start;padding:44px 24px}
+.login-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 44px rgba(15,26,43,.10);padding:28px 30px;width:430px;max-width:100%;flex:0 0 auto}
 .login-brand{display:flex;gap:10px;align-items:center;margin-bottom:18px}
-.login-brand strong{display:block;font-size:13.5px;color:var(--ink)}
-.login-brand em{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-style:normal}
+.login-brand strong{display:block;font-size:15px;color:var(--ink);letter-spacing:-.01em}
+.login-brand em{display:block;font-size:9.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--faint);font-style:normal;margin-top:2px;line-height:1.35}
 .login-card h1{font-size:22px}
 .login-card .lede{font-size:13px;color:var(--muted);margin-top:6px;line-height:1.5}
 .login-form{margin-top:18px;display:flex;flex-direction:column;gap:12px}
@@ -594,3 +594,11 @@ body.signed-out .main{width:100%}
 .uc-name{font-size:12.5px;font-weight:600;color:var(--ink)}
 .uc-role{font-size:11px;color:var(--muted)}
 @media print{.user-chip{display:none}}
+
+/* brand + rights */
+.brand-mark{width:30px;height:30px;flex:none;color:#eaf1fb;display:inline-flex;align-items:center;justify-content:center}
+.brand-mark svg{width:100%;height:100%;display:block}
+.brand-text{min-width:0}
+.rights{margin-top:8px;font-size:10px;color:var(--faint);line-height:1.4}
+.sheet-rights{margin-top:6px;font-size:8pt;color:#8b99ab;text-align:center;letter-spacing:.02em}
+@media print{.sheet-rights{font-size:7pt;margin-top:4px}}
