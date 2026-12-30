@@ -479,16 +479,16 @@
 
   function downloadIncidentExport(kind) {
     var go = function () {
-      var data = window.SMAO_EXPORT || {};
-      if (kind === 'docx' && data.docx) {
-        saveBlob(b64Bytes(data.docx), 'THF-2026-0007.docx',
+      if (kind === 'docx' && window.SMAO_EXPORT_DOCX) {
+        saveBlob(b64Bytes(window.SMAO_EXPORT_DOCX), 'THF-2026-0007.docx',
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      } else if (data.pdf) {
-        saveBlob(b64Bytes(data.pdf), 'THF-2026-0007.pdf', 'application/pdf');
+      } else if (window.SMAO_EXPORT_PDF) {
+        saveBlob(b64Bytes(window.SMAO_EXPORT_PDF), 'THF-2026-0007.pdf', 'application/pdf');
       }
     };
-    if (window.SMAO_EXPORT) return go();
-    loadScript('exports/export-data.js', go);
+    var ready = kind === 'docx' ? window.SMAO_EXPORT_DOCX : window.SMAO_EXPORT_PDF;
+    if (ready) return go();
+    loadScript(kind === 'docx' ? 'exports/docx-data.js' : 'exports/pdf-data.js', go);
   }
 
   /* --------------------------------------------------------------- sign in */
