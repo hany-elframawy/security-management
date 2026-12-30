@@ -158,6 +158,11 @@
         return r.json();
       });
     },
+    /* Accounts come from the profiles table once sign-in exists. Nothing is
+       hard-coded: this is the one place the team list is read from. */
+    listTeam: function () {
+      return [];
+    },
     list: function () {
       if (CONFIG.db.mode === 'supabase') {
         /* Only reached once sign-in exists; until then the local list is used. */
@@ -296,6 +301,10 @@
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
+    { re: /^\/hierarchy$/,          view: viewHierarchy,   nav: 'hierarchy',   title: 'Hierarchy',
+      crumb: ['Team', 'Hierarchy'] },
+    { re: /^\/users$/,              view: viewUsers,       nav: 'users',       title: 'Users & accounts',
+      crumb: ['Team', 'Users & accounts'] },
     { re: /^\/dashboard$/,          view: viewDashboard,   nav: 'dashboard',   title: 'Dashboard',
       crumb: ['Dashboard'] },
     { re: /^\/reports\/individual$/,  view: viewIndividual,  nav: 'individual',  title: 'Individual report',
@@ -348,13 +357,142 @@
 
   /* ---------------------------------------------------------------- views */
 
+  /* ------------------------------------------------------------ accounts */
+
+  /* Until sign-in is switched on there are no real accounts, so the team
+     screens show example people, marked as examples everywhere they appear. */
+  var TEAM_EXAMPLES = [
+    { id: 'ex-1', name: 'Example Deputy 1', email: 'deputy1@example.com', role: 'deputy_security_manager', example: true },
+    { id: 'ex-2', name: 'Example Deputy 2', email: 'deputy2@example.com', role: 'deputy_security_manager', example: true },
+    { id: 'ex-3', name: 'Example Deputy 3', email: 'deputy3@example.com', role: 'deputy_security_manager', example: true },
+    { id: 'ex-4', name: 'Example Security Manager', email: 'manager@example.com', role: 'security_manager', example: true }
+  ];
+
+  var ROLE_LABEL = {
+    security_manager: 'Security Manager',
+    deputy_security_manager: 'Deputy Security Manager',
+    admin: 'Administrator'
+  };
+
+  function team() {
+    var real = Store.listTeam();
+    if (real && real.length) return { people: real, example: false };
+    return { people: TEAM_EXAMPLES, example: true };
+  }
+
+  function initials(name) {
+    return String(name || '?').trim().charAt(0).toUpperCase();
+  }
+
+  function exampleChip() { return '<span class="chip">Example accounts</span>'; }
+
+  /* ----------------------------------------------------------- hierarchy */
+
+  function viewHierarchy() {
+    var t = team();
+    var managers = t.people.filter(function (p) { return p.role === 'security_manager' || p.role === 'admin'; });
+    var deputies = t.people.filter(function (p) { return p.role === 'deputy_security_manager'; });
+
+    function card(p, cls) {
+      return '<div class="org-card ' + cls + '">' +
+        '<span class="org-av">' + esc(initials(p.name || p.email)) + '</span>' +
+        '<span class="org-txt"><span class="org-n">' + esc(p.name || p.email) + '</span>' +
+        '<span class="org-r">' + esc(ROLE_LABEL[p.role] || p.role) + '</span></span>' +
+        (p.example ? '<span class="org-ex">example</span>' : '') +
+      '</div>';
+    }
+
+    var tree = '<div class="org">' +
+      '<div class="org-row org-top">' + (managers.length
+        ? managers.map(function (p) { return card(p, 'is-manager'); }).join('')
+        : '<div class="org-card is-empty"><span class="org-txt"><span class="org-n">No Security Manager yet</span>' +
+          '<span class="org-r">Add one on the Users &amp; accounts screen</span></span></div>') + '</div>' +
+      '<div class="org-line"></div>' +
+      '<div class="org-bar"></div>' +
+      '<div class="org-row org-bottom">' + (deputies.length
+        ? deputies.map(function (p) { return card(p, 'is-deputy'); }).join('')
+        : '<div class="org-card is-empty"><span class="org-txt"><span class="org-n">No deputies yet</span>' +
+          '<span class="org-r">Add them on the Users &amp; accounts screen</span></span></div>') + '</div>' +
+      '</div>';
+
+    return {
+      title: 'Hierarchy',
+      html: '<div class="page-head"><div>' +
+          '<p class="eyebrow">Team</p><h1>Hierarchy</h1>' +
+          '<p class="lede">The reporting line: every Deputy Security Manager reports to the Security Manager. ' +
+          'A deputy submits a report into his own pending queue; the manager reviews it and closes it.</p>' +
+        '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
+        '<section class="card"><div class="card-head"><div><h2>Reporting line</h2>' +
+          '<div class="sub">' + managers.length + ' manager · ' + deputies.length + ' ' +
+          (deputies.length === 1 ? 'deputy' : 'deputies') + '</div></div>' +
+          '<div class="right">' + (t.example ? exampleChip() : '<span class="chip ok">Live accounts</span>') + '</div></div>' +
+          '<div class="card-body">' + tree + '</div>' +
+          (t.example ? '<div class="card-foot"><span class="small muted">Example accounts. Real accounts are created on the Users &amp; accounts screen once sign-in is switched on.</span></div>' : '') +
+        '</section>',
+      actions: ''
+    };
+  }
+
+  /* --------------------------------------------------------------- users */
+
+  function viewUsers() {
+    var t = team();
+    var rows = t.people.slice().sort(function (a, b) {
+      return (a.role === b.role) ? String(a.name).localeCompare(String(b.name)) : (a.role === 'security_manager' ? -1 : 1);
+    });
+    var table = '<div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Name</th><th>Sign-in</th><th>Role</th><th>Reports to</th><th></th></tr></thead><tbody>' +
+      rows.map(function (p) {
+        var boss = p.role === 'security_manager' ? '—' : 'Security Manager';
+        return '<tr><td>' + esc(p.name || '—') + '</td>' +
+          '<td class="mono">' + esc(p.email || '—') + '</td>' +
+          '<td>' + esc(ROLE_LABEL[p.role] || p.role) + '</td>' +
+          '<td class="muted">' + esc(boss) + '</td>' +
+          '<td class="right">' + (p.example ? '<span class="chip">Example</span>' : '<span class="chip ok">Active</span>') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+    var form = '<section class="card"><div class="card-head"><div><h2>Create an account</h2>' +
+        '<div class="sub">The Security Manager creates the account and hands over its sign-in</div></div>' +
+        '<div class="right"><span class="chip pending">Switches on with sign-in</span></div></div>' +
+      '<div class="card-body"><div class="f-grid">' +
+        '<div class="fld"><label class="f-lbl" for="u-name">Name</label><input class="inp" id="u-name" type="text" disabled placeholder="Full name"></div>' +
+        '<div class="fld"><label class="f-lbl" for="u-login">Username or email</label><input class="inp" id="u-login" type="text" disabled placeholder="name@company.com"></div>' +
+        '<div class="fld"><label class="f-lbl" for="u-role">Role</label><select class="inp" id="u-role" disabled>' +
+          '<option>Deputy Security Manager</option><option>Security Manager</option></select></div>' +
+      '</div></div>' +
+      '<div class="card-foot"><button class="btn btn-accent" disabled aria-disabled="true" title="Available once sign-in is switched on">' + icon('i-report') + 'Create account and issue sign-in</button>' +
+      '<span class="small muted">Nothing is sent by email: the sign-in is handed over inside the app.</span></div></section>';
+
+    return {
+      title: 'Users & accounts',
+      html: '<div class="page-head"><div>' +
+          '<p class="eyebrow">Team</p><h1>Users &amp; accounts</h1>' +
+          '<p class="lede">One Security Manager and the Deputies who report to him. Each account has its own sign-in and its own role.</p>' +
+        '</div><div class="actions"><a class="btn btn-ghost" href="#/hierarchy">' + icon('i-grid') + 'Hierarchy</a></div></div>' +
+        '<section class="card"><div class="card-head"><div><h2>Accounts</h2>' +
+          '<div class="sub">' + rows.length + (rows.length === 1 ? ' account' : ' accounts') + '</div></div>' +
+          '<div class="right">' + (t.example ? exampleChip() : '<span class="chip ok">Live accounts</span>') + '</div></div>' +
+          table + '</section>' + form,
+      actions: ''
+    };
+  }
+
   function viewHome() {
     var rows = records();
     var s = computeStats(rows);
     var tiles = [
       { href: '#/incidents', icon: 'i-report', title: 'Security incident report',
-        desc: 'The incident forms: Theft, Sabotage and Fire. Fields pending the incident template.',
-        chip: '<span class="chip pending">Fields pending</span><span class="chip">3 forms</span>' },
+        desc: 'The incident forms: Theft is built; Sabotage and Fire wait for their field lists.',
+        chip: '<span class="chip ok">Theft ready</span><span class="chip">3 forms</span>' },
+      { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
+        desc: 'Every incident with its status, its code and its title, newest first.',
+        chip: '<span class="chip">' + s.total + ' records</span>' },
+      { href: '#/hierarchy', icon: 'i-grid', title: 'Hierarchy',
+        desc: 'Who reports to whom: the deputies below, the Security Manager above.',
+        chip: '<span class="chip">Reporting line</span>' },
+      { href: '#/users', icon: 'i-db', title: 'Users & accounts',
+        desc: 'The team list and the screen that creates an account and issues its sign-in.',
+        chip: '<span class="chip pending">Sign-in next</span>' },
       { href: '#/dashboard', icon: 'i-grid', title: 'Dashboard',
         desc: 'Live counts and breakdowns across every incident recorded in the workspace.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
