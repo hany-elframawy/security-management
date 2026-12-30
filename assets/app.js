@@ -422,6 +422,8 @@
       crumb: ['Risk', 'Risk dashboard'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Locations',
       crumb: ['Settings', 'Locations'] },
+    { re: /^\/keys(\/.*)?$/,       view: viewKeys,        nav: 'keys',        title: 'Keys Management',
+      crumb: ['Workspace', 'Keys Management'] },
     { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
       crumb: ['Risk', 'New risk'] },
     { re: /^\/risk$/,               view: viewRisks,       nav: 'risk',        title: 'Risk Assessment',
@@ -1262,6 +1264,14 @@
   }
 
   /* ----------------------------------------------------------- locations */
+
+  /* Keys Management lives in assets/keys.js: the client's own field list, and counts
+     worked out from the register rather than typed. This is only the door to it. */
+  function viewKeys() {
+    if (window.SMAO_KEYS) return window.SMAO_KEYS.view();
+    return { title: 'Keys Management', html: '<section class="card"><div class="card-body">'
+      + '<p>The key register could not load.</p></div></section>' };
+  }
 
   function viewLocations() {
     var list = locations();
