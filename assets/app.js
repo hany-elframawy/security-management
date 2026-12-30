@@ -669,8 +669,8 @@
       var v = fieldValue(fid);
       var len = (typeof v === 'string' ? v : '').length;
       var f = fieldDef(fid);
-      el.textContent = len.toLocaleString('en-GB') + (f && f.max ? ' of ' + f.max.toLocaleString('en-GB') : '') +
-        (len === 1 ? ' character' : ' characters');
+      el.textContent = len.toLocaleString('en-GB') + (len === 1 ? ' character' : ' characters') +
+        (f && f.max ? ' · ' + f.max.toLocaleString('en-GB') + ' max' : '');
       el.className = 'counter' + (f && f.max && len > f.max * 0.9 ? ' near' : '');
     });
   }
