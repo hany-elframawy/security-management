@@ -11,7 +11,7 @@
   var CONFIG = {
     appName: 'Security management all in one',
     organisation: 'Security management all in one',
-    version: '0.3.0',
+    version: '0.4.0',
     /* Data source.
        Project "security-management" (Supabase, eu-central-1 Frankfurt) is live:
        schema created, row level security on every table, no anonymous access,
@@ -533,9 +533,9 @@
           '<p>Security incident reporting, live statistics and formal reports in one place. ' +
           'Every section of the workspace opens from a button below.</p>' +
           '<div class="hero-meta">' +
-            '<span class="chip pending"><span class="dot"></span>Form fields pending your template</span>' +
-            '<span class="chip">Database not connected</span>' +
-            '<span class="chip ok">Reports ready</span>' +
+            '<span class="chip ok"><span class="dot"></span>Theft form ready</span>' +
+            '<span class="chip">Sabotage and Fire fields pending</span>' +
+            '<span class="chip ok">Database ready · Frankfurt</span>' +
           '</div>' +
         '</section>' +
         '<div class="page-head"><div><h1>Sections</h1>' +
