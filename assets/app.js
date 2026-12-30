@@ -41,6 +41,8 @@
   var THEFT_SCHEMA = [
     { id: 'incident', title: 'Incident', fields: [
       { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
+      { id: 'where', label: 'Where', type: 'text', required: true, wide: true,
+        hint: 'Where this record sits, in your own words' },
       { id: 'incident_at', label: 'Date and time of incident', type: 'datetime', required: true },
       { id: 'reported_at', label: 'Date and time reported', type: 'datetime', required: true },
       { id: 'reported_by_name', label: 'Reported by (name)', type: 'text', required: true },
@@ -52,11 +54,14 @@
       { id: 'area_type', label: 'Area type', type: 'select', required: true,
         options: ['Office', 'Store', 'Car park', 'Site'] }
     ] },
+    { id: 'people', title: 'Who is involved', fields: [
+      { id: 'people_block', label: 'People involved', type: 'repeatPeople', wide: true,
+        hint: 'One person per block. Add as many as the incident needs.' }
+    ] },
     { id: 'property', title: 'Property', fields: [
-      { id: 'property_description', label: 'Property description', type: 'text', required: true, wide: true },
-      { id: 'quantity', label: 'Quantity', type: 'number', required: true, min: 1, value: 1 },
+      { id: 'items_block', label: 'Items taken', type: 'repeatItems', wide: true,
+        hint: 'One line per item, with the count and its value in EGP.' },
       { id: 'serial', label: 'Serial or ID', type: 'text' },
-      { id: 'value', label: 'Estimated value', type: 'money', required: true, step: '0.01' },
       { id: 'owner', label: 'Owner of the property', type: 'text', required: true }
     ] },
     { id: 'circumstances', title: 'Circumstances', fields: [
@@ -501,13 +506,16 @@
   }
 
   function renderForm(t, schema) {
+    resetRepeat();
     var ref = t.code + '-' + new Date().getFullYear() + '-0001';
     var sections = schema.map(function (sec, i) {
       var required = sec.fields.filter(function (f) { return f.required; }).length;
+      var repeatOnly = sec.fields.every(function (f) { return f.type === 'repeatPeople' || f.type === 'repeatItems'; });
+      var chipText = repeatOnly ? 'Repeatable block'
+        : sec.fields.length + (sec.fields.length === 1 ? ' field' : ' fields') + (required ? ' · ' + required + ' required' : '');
       return '<section class="card f-section">' +
         '<div class="card-head"><h2><span class="sec-n">' + (i + 1) + '</span>' + esc(sec.title) + '</h2>' +
-          '<div class="right"><span class="chip">' + sec.fields.length + (sec.fields.length === 1 ? ' field' : ' fields') +
-          (required ? ' · ' + required + ' required' : '') + '</span></div></div>' +
+          '<div class="right"><span class="chip">' + chipText + '</span></div></div>' +
         '<div class="card-body"><div class="f-grid">' +
           sec.fields.map(function (f) { return renderField(f, ref); }).join('') +
         '</div></div></section>';
@@ -571,6 +579,14 @@
           return '<label class="chk"><input type="checkbox" name="' + f.id + '" data-field="' + f.id + '" value="' + esc(o) + '"><span>' + esc(o) + '</span></label>';
         }).join('') + '</div>';
         break;
+      case 'repeatPeople':
+        group = true;
+        control = renderPeopleBlock();
+        break;
+      case 'repeatItems':
+        group = true;
+        control = renderItemsBlock();
+        break;
       case 'files':
         group = true;
         control = '<div class="file-drop"><input type="file" multiple disabled id="' + id + '">' +
@@ -585,6 +601,91 @@
       (f.hint ? '<div class="hint">' + esc(f.hint) + '</div>' : '') +
       '<div class="err" id="e-' + f.id + '" role="alert"></div>' +
     '</div>';
+  }
+
+  /* ---- repeatable blocks: people and items ---- */
+  var REPEAT = { people: [], items: [] };
+
+  function emptyPerson() { return { name: '', role: '', contact: '' }; }
+  function emptyItem() { return { item: '', count: '1', value: '' }; }
+
+  function resetRepeat() {
+    REPEAT.people = [emptyPerson()];
+    REPEAT.items = [emptyItem()];
+  }
+
+  function money(n) {
+    var v = Number(n);
+    if (!isFinite(v)) v = 0;
+    return 'EGP ' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function itemsTotal() {
+    return REPEAT.items.reduce(function (sum, r) {
+      var v = Number(r.value);
+      var q = Number(r.count);
+      if (!isFinite(v)) v = 0;
+      if (!isFinite(q) || q <= 0) q = 1;
+      return sum + v;
+    }, 0);
+  }
+
+  function renderPeopleBlock() {
+    var rows = REPEAT.people.map(function (p, i) {
+      return '<div class="rep-row rep-person" data-idx="' + i + '">' +
+        '<input class="inp" type="text" placeholder="Name" aria-label="Person ' + (i + 1) + ' name" data-kind="people" data-idx="' + i + '" data-repeat-field="name" value="' + esc(p.name) + '">' +
+        '<input class="inp" type="text" placeholder="Role or relationship" aria-label="Person ' + (i + 1) + ' role" data-kind="people" data-idx="' + i + '" data-repeat-field="role" value="' + esc(p.role) + '">' +
+        '<input class="inp" type="text" placeholder="Contact" aria-label="Person ' + (i + 1) + ' contact" data-kind="people" data-idx="' + i + '" data-repeat-field="contact" value="' + esc(p.contact) + '">' +
+        (REPEAT.people.length > 1
+          ? '<button class="rep-del" type="button" data-repeat-remove="people" data-idx="' + i + '" aria-label="Remove person ' + (i + 1) + '">' + icon('i-x') + '</button>'
+          : '<span class="rep-del ghost"></span>') +
+      '</div>';
+    }).join('');
+    return '<div class="rep" data-repeat="people">' +
+      '<div class="rep-head rep-head-person"><span>Name</span><span>Role or relationship</span><span>Contact</span><span></span></div>' +
+      rows +
+      '<div class="rep-foot">' +
+        '<button class="btn btn-sm" type="button" data-repeat-add="people">' + icon('i-plus') + 'Add another person</button>' +
+        '<span class="rep-note">' + REPEAT.people.length + (REPEAT.people.length === 1 ? ' person' : ' people') + '</span>' +
+      '</div>' +
+      '<div class="err" id="e-people_block" role="alert"></div>' +
+    '</div>';
+  }
+
+  function renderItemsBlock() {
+    var rows = REPEAT.items.map(function (r, i) {
+      return '<div class="rep-row rep-item" data-idx="' + i + '">' +
+        '<input class="inp" type="text" placeholder="Item" aria-label="Item ' + (i + 1) + '" data-kind="items" data-idx="' + i + '" data-repeat-field="item" value="' + esc(r.item) + '">' +
+        '<input class="inp" type="number" min="1" step="1" aria-label="Item ' + (i + 1) + ' count" data-kind="items" data-idx="' + i + '" data-repeat-field="count" value="' + esc(r.count) + '">' +
+        '<input class="inp" type="number" min="0" step="0.01" placeholder="0.00" aria-label="Item ' + (i + 1) + ' value" data-kind="items" data-idx="' + i + '" data-repeat-field="value" value="' + esc(r.value) + '">' +
+        (REPEAT.items.length > 1
+          ? '<button class="rep-del" type="button" data-repeat-remove="items" data-idx="' + i + '" aria-label="Remove item ' + (i + 1) + '">' + icon('i-x') + '</button>'
+          : '<span class="rep-del ghost"></span>') +
+      '</div>';
+    }).join('');
+    return '<div class="rep" data-repeat="items">' +
+      '<div class="rep-head rep-head-item"><span>Item</span><span>Count</span><span>Value (EGP)</span><span></span></div>' +
+      rows +
+      '<div class="rep-total-row"><span class="rep-total-label">Running total</span><span class="rep-total" id="items-total">' + money(itemsTotal()) + '</span></div>' +
+      '<div class="rep-foot">' +
+        '<button class="btn btn-sm" type="button" data-repeat-add="items">' + icon('i-plus') + 'Add another item</button>' +
+        '<span class="rep-note">' + REPEAT.items.length + (REPEAT.items.length === 1 ? ' item' : ' items') + '</span>' +
+      '</div>' +
+      '<div class="err" id="e-items_block" role="alert"></div>' +
+    '</div>';
+  }
+
+  function refreshRepeat(kind) {
+    var host = document.querySelector('[data-repeat="' + kind + '"]');
+    if (!host) return;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = kind === 'people' ? renderPeopleBlock() : renderItemsBlock();
+    host.replaceWith(wrap.firstElementChild);
+  }
+
+  function updateTotal() {
+    var el = document.getElementById('items-total');
+    if (el) el.textContent = money(itemsTotal());
   }
 
   function currentSchema() {
@@ -662,6 +763,25 @@
         if (f.required && !empty && !msg) done += 1;
       });
     });
+    if (document.querySelector('[data-repeat="items"]')) {
+      total += 1;
+      var itemOk = REPEAT.items.filter(function (r) {
+        return String(r.item || '').trim() && String(r.value || '').trim() !== '';
+      }).length;
+      if (itemOk) done += 1;
+      if (showErrors) setError('items_block', itemOk ? '' : 'Add at least one item with a name and a value.');
+      if (!itemOk) invalid += 1;
+    }
+    if (document.querySelector('[data-repeat="people"]')) {
+      var nameless = REPEAT.people.filter(function (p) {
+        var any = String(p.name || '').trim() || String(p.role || '').trim() || String(p.contact || '').trim();
+        return any && !String(p.name || '').trim();
+      }).length;
+      if (showErrors) setError('people_block', nameless
+        ? (nameless === 1 ? 'One person needs a name.' : nameless + ' people need a name.') : '');
+      if (nameless) invalid += 1;
+    }
+
     var counter = document.getElementById('form-count');
     if (counter) {
       counter.className = 'form-count' + (invalid ? ' bad' : '');
@@ -966,18 +1086,39 @@
   /* ------------------------------------------------------------- bootstrap */
 
   document.addEventListener('click', function (e) {
-    var el = e.target.closest('[data-action]');
+    var el = e.target.closest('[data-action],[data-repeat-add],[data-repeat-remove]');
     if (!el) return;
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
     if (action === 'print') { window.print(); }
     if (action === 'validate') { syncConditions(); var r = validateAll(); focusFirstError(); el.blur(); }
+    var addKind = el.getAttribute('data-repeat-add');
+    if (addKind) {
+      if (addKind === 'people') REPEAT.people.push(emptyPerson()); else REPEAT.items.push(emptyItem());
+      refreshRepeat(addKind); validateAll();
+    }
+    var remKind = el.getAttribute('data-repeat-remove');
+    if (remKind) {
+      var idx = Number(el.getAttribute('data-idx'));
+      var list = remKind === 'people' ? REPEAT.people : REPEAT.items;
+      if (list.length > 1) list.splice(idx, 1);
+      refreshRepeat(remKind); validateAll();
+    }
   });
 
   document.addEventListener('input', function (e) {
-    if (e.target && e.target.getAttribute && e.target.getAttribute('data-field')) {
-      syncConditions(); validateAll();
+    var t = e.target;
+    if (!t || !t.getAttribute) return;
+    var rf = t.getAttribute('data-repeat-field');
+    if (rf) {
+      var kind = t.getAttribute('data-kind');
+      var i = Number(t.getAttribute('data-idx'));
+      if (REPEAT[kind] && REPEAT[kind][i]) REPEAT[kind][i][rf] = t.value;
+      if (kind === 'items') updateTotal();
+      validateAll();
+      return;
     }
+    if (t.getAttribute('data-field')) { syncConditions(); validateAll(); }
   });
 
   document.addEventListener('change', function (e) {
