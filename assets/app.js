@@ -61,7 +61,7 @@
         hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done. Full sentences, not abbreviations.' }
     ] },
     { id: 'location', title: 'Location', fields: [
-      { id: 'site', label: 'Site / building / floor', type: 'text', required: true },
+      { id: 'site', label: 'Site / location', type: 'location', required: true },
       { id: 'area_type', label: 'Area type', type: 'select', required: true,
         options: ['Office', 'Store', 'Car park', 'Site'] }
     ] },
@@ -165,6 +165,10 @@
     },
     /* The risk register comes from the risks table once sign-in exists. */
     listRisks: function () {
+      return [];
+    },
+    /* Locations come from the locations table once sign-in exists. */
+    listLocations: function () {
       return [];
     },
     list: function () {
@@ -305,6 +309,10 @@
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
+    { re: /^\/risk\/dashboard$/,    view: viewRiskDashboard, nav: 'risk',      title: 'Risk dashboard',
+      crumb: ['Risk', 'Risk dashboard'] },
+    { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Locations',
+      crumb: ['Settings', 'Locations'] },
     { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
       crumb: ['Risk', 'New risk'] },
     { re: /^\/risk$/,               view: viewRisks,       nav: 'risk',        title: 'Risk Assessment',
@@ -517,43 +525,83 @@
 
   var RISK_CATEGORIES = ['Security', 'Safety', 'Fire', 'Access', 'Theft', 'Sabotage', 'Other'];
 
+  /* One list of places, maintained on the Locations screen and used by every
+     form that records a place. Retired locations stay on old records but drop
+     out of the dropdowns. */
+  var LOCATIONS_EXAMPLE = [
+    { id: 'loc-store',     name: 'Store room',  active: true },
+    { id: 'loc-yard',      name: 'North yard',  active: true },
+    { id: 'loc-bay',       name: 'Loading bay', active: true },
+    { id: 'loc-gate',      name: 'Gate house',  active: true },
+    { id: 'loc-counter',   name: 'Front counter', active: true },
+    { id: 'loc-site',      name: 'Whole site',  active: true },
+    { id: 'loc-office',    name: 'Office block', active: true },
+    { id: 'loc-old-yard',  name: 'Old south yard', active: false }
+  ];
+
+  var locationsState = null;
+
+  function locations() {
+    if (!locationsState) {
+      var real = Store.listLocations();
+      locationsState = (real && real.length) ? real.slice() : LOCATIONS_EXAMPLE.slice();
+    }
+    return locationsState;
+  }
+
+  function activeLocations() {
+    return locations().filter(function (l) { return l.active; });
+  }
+
+  function locationName(idOrName) {
+    var hit = locations().filter(function (l) { return l.id === idOrName || l.name === idOrName; })[0];
+    return hit ? hit.name : (idOrName || '—');
+  }
+
   var RISK_EXAMPLES = [
     { ref: 'RSK-2026-0001', title: 'Store room left unlocked overnight', category: 'Theft',
       description: 'The store room door is found unlocked on morning rounds two or three times a month, with tools and consumables inside.',
-      location: 'Main site · ground floor store room', owner: 'Facilities supervisor',
-      raised: '2026-02-10', review: '2026-05-10', status: 'Open',
-      likelihood: 4, impact: 4, mitigations: 'Self-closing lock fitted; key holder list cut to three people; nightly lock check logged.',
-      action_owner: 'Deputy Security Manager 1', incident: 'THF-2026-0001', example: true },
+      location: 'Store room', owner: 'Facilities supervisor',
+      raised: '2026-02-10', review: '2026-12-10', status: 'Open',
+      likelihood: 4, impact: 4, existing_controls: 'Locked door with a key holder list; nightly patrol passes the door.',
+      mitigations: 'Self-closing lock fitted; key holder list cut to three people; nightly lock check logged.',
+      action_owner: 'Deputy Security Manager 1', target: '2026-11-30', incident: 'THF-2026-0001', example: true },
     { ref: 'RSK-2026-0002', title: 'Perimeter fence cut at the north yard', category: 'Access',
       description: 'Two cuts in the north yard fence were found during a patrol; the yard holds fuel and plant.',
-      location: 'North yard · perimeter', owner: 'Site manager',
-      raised: '2026-03-02', review: '2026-04-02', status: 'Open',
-      likelihood: 4, impact: 5, mitigations: 'Temporary weld repair; fence line added to the hourly patrol; quote requested for full replacement.',
-      action_owner: 'Deputy Security Manager 2', incident: 'SAB-2026-0003', example: true },
+      location: 'North yard', owner: 'Site manager',
+      raised: '2026-03-02', review: '2026-11-02', status: 'Open',
+      likelihood: 4, impact: 5, existing_controls: 'Hourly patrol along the fence line.',
+      mitigations: 'Temporary weld repair; fence line added to the hourly patrol; quote requested for full replacement.',
+      action_owner: 'Deputy Security Manager 2', target: '2026-12-20', incident: 'SAB-2026-0003', example: true },
     { ref: 'RSK-2026-0003', title: 'Smoke detector overdue for service', category: 'Fire',
       description: 'Two detectors in the loading bay are past their service date, so a fire there could go unnoticed out of hours.',
       location: 'Loading bay', owner: 'Fire safety officer',
-      raised: '2026-01-18', review: '2026-02-18', status: 'Open',
-      likelihood: 3, impact: 5, mitigations: 'Service booked; temporary heat detector installed; bay closed to vehicles overnight.',
-      action_owner: 'Deputy Security Manager 3', incident: '', example: true },
+      raised: '2026-01-18', review: '2026-10-18', status: 'Open',
+      likelihood: 3, impact: 5, existing_controls: 'Monthly alarm test; extinguishers serviced.',
+      mitigations: 'Service booked; temporary heat detector installed; bay closed to vehicles overnight.',
+      action_owner: 'Deputy Security Manager 3', target: '2026-12-15', incident: '', example: true },
     { ref: 'RSK-2026-0004', title: 'Delivery drivers sign in unsupervised', category: 'Security',
       description: 'Drivers reach the warehouse without an escort because the gate house is unmanned at shift change.',
       location: 'Gate house', owner: 'Logistics manager',
       raised: '2026-04-06', review: '2027-04-06', status: 'Under review',
-      likelihood: 3, impact: 3, mitigations: 'Sign-in book moved inside; gate house covered during shift change.',
-      action_owner: 'Deputy Security Manager 1', incident: '', example: true },
+      likelihood: 3, impact: 3, existing_controls: 'Paper sign-in book at the gate.',
+      mitigations: 'Sign-in book moved inside; gate house covered during shift change.',
+      action_owner: 'Deputy Security Manager 1', target: '2027-02-01', incident: '', example: true },
     { ref: 'RSK-2026-0005', title: 'Cash counted at the open counter', category: 'Theft',
       description: 'End-of-day cash is counted at the front counter in view of the entrance.',
       location: 'Front counter', owner: 'Retail manager',
-      raised: '2026-05-12', review: '2027-05-12', status: 'Closed',
-      likelihood: 2, impact: 2, mitigations: 'Counting moved to the back office with the door closed.',
-      action_owner: 'Deputy Security Manager 2', incident: '', example: true },
+      raised: '2026-05-12', review: '2026-08-12', status: 'Resolved',
+      likelihood: 2, impact: 2, existing_controls: 'Two staff present at cash-up.',
+      mitigations: 'Counting moved to the back office with the door closed.',
+      action_owner: 'Deputy Security Manager 2', target: '2026-06-30', incident: '',
+      resolution_date: '2026-07-02', resolved_by: 'Security Manager', example: true },
     { ref: 'RSK-2026-0006', title: 'No lone-working rule for night patrols', category: 'Safety',
       description: 'Night patrols are sometimes run by one officer across the whole site, with no check-in.',
-      location: 'Whole site · night shift', owner: 'Security Manager',
-      raised: '2026-06-01', review: '2026-07-01', status: 'Open',
-      likelihood: 2, impact: 3, mitigations: 'Check-in call every hour; patrol pairs on the outer route.',
-      action_owner: 'Security Manager', incident: '', example: true }
+      location: 'Whole site', owner: 'Security Manager',
+      raised: '2026-06-01', review: '2026-12-01', status: 'Open',
+      likelihood: 2, impact: 3, existing_controls: 'Radio on the officer, base manned overnight.',
+      mitigations: 'Check-in call every hour; patrol pairs on the outer route.',
+      action_owner: 'Security Manager', target: '2027-01-15', incident: '', example: true }
   ];
 
   /* Which heat-map cell is selected, if any. */
@@ -586,7 +634,10 @@
 
   function viewRisks() {
     var set = riskSet();
-    var rows = set.rows.slice().sort(function (a, b) { return riskScore(b) - riskScore(a); });
+    var resolved = set.rows.filter(function (r) { return r.status === 'Resolved'; })
+      .sort(function (a, b) { return String(b.resolution_date).localeCompare(String(a.resolution_date)); });
+    var rows = set.rows.filter(function (r) { return r.status !== 'Resolved'; })
+      .sort(function (a, b) { return riskScore(b) - riskScore(a); });
     var counts = { low: 0, medium: 0, high: 0, critical: 0 };
     rows.forEach(function (r) { counts[riskBand(riskScore(r)).id] += 1; });
     var openHigh = rows.filter(function (r) {
@@ -727,9 +778,27 @@
 
         '<div class="risk-bands">' + bandCards + '</div>' +
 
-        '<section class="card"><div class="card-head"><div><h2>Register</h2>' +
-          '<div class="sub">' + rows.length + ' risks, highest score first</div></div></div>' +
+        '<section class="card"><div class="card-head"><div><h2>Current risks</h2>' +
+          '<div class="sub">' + rows.length + ' unresolved, highest score first</div></div>' +
+          '<div class="right"><a class="btn btn-sm" href="#/risk/dashboard">Risk dashboard</a></div></div>' +
           filterNote + table + '</section>' +
+
+        '<section class="card"><div class="card-head"><div><h2>Resolved risks</h2>' +
+          '<div class="sub">' + resolved.length + ' resolved · kept readable with the date and who closed them</div></div></div>' +
+          (resolved.length
+            ? '<div class="table-wrap"><table class="data"><thead><tr>' +
+                '<th>Reference</th><th>Risk</th><th>Priority</th><th>Category</th><th>Location</th>' +
+                '<th class="num">Resolved on</th><th>Closed by</th></tr></thead><tbody>' +
+                resolved.map(function (r) {
+                  var score = riskScore(r);
+                  return '<tr><td class="mono">' + esc(r.ref) + '</td><td>' + esc(r.title) + '</td>' +
+                    '<td>' + bandPill(score) + '</td><td>' + esc(r.category) + '</td>' +
+                    '<td class="muted">' + esc(r.location) + '</td>' +
+                    '<td class="num">' + esc(r.resolution_date || '—') + '</td>' +
+                    '<td class="muted">' + esc(r.resolved_by || '—') + '</td></tr>';
+                }).join('') + '</tbody></table></div>'
+            : '<div class="card-body"><p class="muted small">No risk has been resolved yet.</p></div>') +
+        '</section>' +
 
         '<section class="card"><div class="card-head"><div><h2>Risk records</h2>' +
           '<div class="sub">Each record carries its mitigations, its action owner and the incident it came from</div></div></div>' +
@@ -750,7 +819,7 @@
       { id: 'risk_title', label: 'Risk title', type: 'text', required: true, wide: true,
         hint: 'One line naming the risk, for example “Store room left unlocked overnight”' },
       { id: 'category', label: 'Category', type: 'select', required: true, options: RISK_CATEGORIES },
-      { id: 'location', label: 'Location', type: 'text', required: true },
+      { id: 'location', label: 'Location', type: 'location', required: true },
       { id: 'owner', label: 'Risk owner', type: 'text', required: true,
         hint: 'The person accountable for the risk being managed' },
       { id: 'raised', label: 'Date raised', type: 'date', required: true },
@@ -831,6 +900,178 @@
     };
   }
 
+  /* --------------------------------------------------- risk dashboard */
+
+  function riskHeatMap(rows) {
+    return '<div class="matrix">' +
+      '<div class="mx-corner"><span class="mx-ax">Impact</span><span class="mx-ax2">Likelihood →</span></div>' +
+      [5, 4, 3, 2, 1].map(function (imp) {
+        var head = '<div class="mx-lab"><strong>' + imp + '</strong> ' + esc(levelName(IMPACT, imp)) + '</div>';
+        var cells = [1, 2, 3, 4, 5].map(function (lik) {
+          var score = imp * lik, b = riskBand(score);
+          var hits = rows.filter(function (r) { return Number(r.likelihood) === lik && Number(r.impact) === imp; });
+          var on = riskCell && riskCell.lik === lik && riskCell.imp === imp;
+          return '<button type="button" class="mx-cell' + (on ? ' on' : '') + '" data-action="risk-cell" data-lik="' + lik + '" data-imp="' + imp + '" ' +
+            'style="background:' + b.colour + '" title="Likelihood ' + lik + ' × impact ' + imp + ' = ' + score + ' · ' + b.name + '">' +
+            '<span class="c">' + (hits.length ? hits.length : '') + '</span><span class="s">' + score + '</span>' +
+            hits.map(function (r) { return '<span class="rr">' + esc(r.ref.replace('RSK-', '')) + '</span>'; }).join('') +
+          '</button>';
+        }).join('');
+        return head + cells;
+      }).join('') +
+      '<div></div>' + [1, 2, 3, 4, 5].map(function (lik) {
+        return '<div class="mx-h"><strong>' + lik + '</strong> ' + esc(levelName(LIKELIHOOD, lik)) + '</div>';
+      }).join('') +
+    '</div>';
+  }
+
+  function viewRiskDashboard() {
+    var set = riskSet();
+    var all = set.rows;
+    var current = all.filter(function (r) { return r.status !== 'Resolved'; });
+    var today = new Date().toISOString().slice(0, 10);
+
+    var byBand = { low: 0, medium: 0, high: 0, critical: 0 };
+    current.forEach(function (r) { byBand[riskBand(riskScore(r)).id] += 1; });
+
+    function tally(list, key) {
+      var out = {};
+      list.forEach(function (r) { var k = r[key] || '—'; out[k] = (out[k] || 0) + 1; });
+      return out;
+    }
+
+    function bars(obj, colour) {
+      var keys = Object.keys(obj).sort(function (a, b) { return obj[b] - obj[a]; });
+      var max = Math.max.apply(null, keys.map(function (k) { return obj[k]; }).concat([1]));
+      return keys.map(function (k) {
+        return '<div class="hbar"><div class="hb-top"><span>' + esc(k) + '</span><span class="val">' + obj[k] + '</span></div>' +
+          '<div class="track"><span style="width:' + Math.round(obj[k] / max * 100) + '%;background:' + colour + '"></span></div></div>';
+      }).join('');
+    }
+
+    var bandTiles = RISK_BANDS.map(function (b) {
+      return '<div class="rb-item" style="border-top:3px solid ' + b.colour + '">' +
+        '<div class="rb-n">' + byBand[b.id] + '</div>' +
+        '<div class="rb-l" style="color:' + b.colour + '">' + b.name + '</div></div>';
+    }).join('');
+
+    var overdueReviews = current.filter(function (r) { return r.review && r.review < today; });
+    var overdueActions = current.filter(function (r) { return r.target && r.target < today; });
+
+    function overdueTable(list, dateField, label) {
+      if (!list.length) return '<p class="muted small">Nothing overdue.</p>';
+      return '<div class="table-wrap"><table class="data"><thead><tr><th>Reference</th><th>Risk</th><th>Priority</th><th>Owner</th>' +
+        '<th class="num">' + label + '</th></tr></thead><tbody>' +
+        list.map(function (r) {
+          return '<tr><td class="mono">' + esc(r.ref) + '</td><td>' + esc(r.title) + '</td>' +
+            '<td>' + bandPill(riskScore(r)) + '</td><td class="muted">' + esc(r.action_owner || r.owner) + '</td>' +
+            '<td class="num">' + esc(r[dateField]) + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    }
+
+    /* Trends: risks raised per month over the last 12 months. */
+    var now = new Date(), months = [];
+    for (var i = 11; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      months.push({ key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'),
+        label: d.toLocaleString('en-US', { month: 'short' }), count: 0 });
+    }
+    all.forEach(function (r) {
+      var m = months.filter(function (x) { return x.key === String(r.raised).slice(0, 7); })[0];
+      if (m) m.count += 1;
+    });
+    var maxMonth = Math.max(1, Math.max.apply(null, months.map(function (m) { return m.count; })));
+    var trend = months.map(function (m) {
+      return '<div class="col" title="' + esc(m.label) + ': ' + m.count + '"><div class="bar' + (m.count ? ' has' : '') +
+        '" style="height:' + Math.max(3, Math.round(m.count / maxMonth * 100)) + '%"></div></div>';
+    }).join('');
+
+    return {
+      title: 'Risk dashboard',
+      html: '<div class="page-head"><div><p class="eyebrow">Risk</p><h1>Risk dashboard</h1>' +
+          '<p class="lede">The register at a glance: bands, categories, status, places, trends, and what is overdue.</p></div>' +
+          '<div class="actions"><a class="btn" href="#/risk">' + icon('i-back') + 'Risk Assessment</a>' +
+          '<a class="btn btn-accent" href="#/risk/new">' + icon('i-alert') + 'New risk</a></div></div>' +
+
+        '<div class="risk-block">' + bandTiles +
+          '<div class="rb-open"><div class="rb-n">' + (byBand.high + byBand.critical) + '</div>' +
+          '<div class="rb-l">High and Critical open</div></div></div>' +
+
+        '<div class="charts">' +
+          '<section class="chart-card"><h3>By category</h3><div class="hint">Current risks</div>' +
+            '<div class="hbars">' + bars(tally(current, 'category'), '#1d4ed8') + '</div></section>' +
+          '<section class="chart-card"><h3>By status</h3><div class="hint">All risks</div>' +
+            '<div class="hbars">' + bars(tally(all, 'status'), '#0f766e') + '</div></section>' +
+          '<section class="chart-card"><h3>By location</h3><div class="hint">Current risks</div>' +
+            '<div class="hbars">' + bars(tally(current, 'location'), '#7c3aed') + '</div></section>' +
+        '</div>' +
+
+        '<section class="card"><div class="card-head"><div><h2>Raised over time</h2>' +
+          '<div class="sub">Risks raised per month, last 12 months</div></div></div>' +
+          '<div class="card-body"><div class="cols">' + trend + '</div>' +
+          '<div class="col-labels">' + months.map(function (m) { return '<span>' + esc(m.label.charAt(0)) + '</span>'; }).join('') + '</div>' +
+          '</div></section>' +
+
+        '<section class="card heatmap-card"><div class="card-head"><div><h2>Heat map</h2>' +
+          '<div class="sub">Current risks only; click a cell to open it in the register</div></div>' +
+          '<div class="right"><button class="btn btn-sm" data-action="print-heatmap">' + icon('i-print') + 'Print heat map</button></div></div>' +
+          '<div class="card-body">' + riskHeatMap(current) + '</div></section>' +
+
+        '<div class="charts">' +
+          '<section class="card"><div class="card-head"><div><h2>Overdue reviews</h2>' +
+            '<div class="sub">' + overdueReviews.length + ' past their review date</div></div></div>' +
+            overdueTable(overdueReviews, 'review', 'Review date') + '</section>' +
+          '<section class="card"><div class="card-head"><div><h2>Overdue actions</h2>' +
+            '<div class="sub">' + overdueActions.length + ' past their target date</div></div></div>' +
+            overdueTable(overdueActions, 'target', 'Target date') + '</section>' +
+        '</div>',
+      actions: ''
+    };
+  }
+
+  /* ----------------------------------------------------------- locations */
+
+  function viewLocations() {
+    var list = locations();
+    function usage(name) {
+      var r = riskSet().rows.filter(function (x) { return x.location === name; }).length;
+      var i = records().filter(function (x) { return x.site === name; }).length;
+      return { risks: r, incidents: i };
+    }
+    var rows = list.map(function (l) {
+      var u = usage(l.name);
+      return '<tr><td><input class="inp inp-sm" id="loc-' + esc(l.id) + '" value="' + esc(l.name) + '" aria-label="Location name"></td>' +
+        '<td>' + (l.active ? '<span class="chip ok">Active</span>' : '<span class="chip">Retired</span>') + '</td>' +
+        '<td class="num muted">' + u.risks + '</td><td class="num muted">' + u.incidents + '</td>' +
+        '<td class="right">' +
+          '<button class="btn btn-sm" data-action="loc-rename" data-loc="' + esc(l.id) + '">Rename</button> ' +
+          '<button class="btn btn-sm btn-ghost" data-action="loc-toggle" data-loc="' + esc(l.id) + '">' +
+            (l.active ? 'Retire' : 'Restore') + '</button>' +
+        '</td></tr>';
+    }).join('');
+
+    return {
+      title: 'Locations',
+      html: '<div class="page-head"><div><p class="eyebrow">Settings</p><h1>Locations</h1>' +
+          '<p class="lede">One list of places, used by every form that records a place, so the same site is never spelled two ways. ' +
+          'A retired location stays on old records but leaves the dropdowns.</p></div></div>' +
+        '<section class="card"><div class="card-head"><div><h2>Add a location</h2>' +
+          '<div class="sub">Only an admin can change this list</div></div>' +
+          '<div class="right"><span class="chip">Not saved yet</span></div></div>' +
+          '<div class="card-body"><div class="loc-add">' +
+            '<input class="inp" id="loc-new" placeholder="Location name, for example “West gate”" aria-label="New location name">' +
+            '<button class="btn btn-accent" data-action="loc-add">Add location</button>' +
+          '</div></div></section>' +
+        '<section class="card"><div class="card-head"><div><h2>Locations</h2>' +
+          '<div class="sub">' + list.filter(function (l) { return l.active; }).length + ' active · ' +
+          list.filter(function (l) { return !l.active; }).length + ' retired</div></div></div>' +
+          '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Status</th>' +
+          '<th class="num">Risks</th><th class="num">Incidents</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '</section>',
+      actions: ''
+    };
+  }
+
   function viewHome() {
     var rows = records();
     var s = computeStats(rows);
@@ -847,6 +1088,9 @@
       { href: '#/hierarchy', icon: 'i-grid', title: 'Hierarchy',
         desc: 'Who reports to whom: the deputies below, the Security Manager above.',
         chip: '<span class="chip">Reporting line</span>' },
+      { href: '#/locations', icon: 'i-home', title: 'Locations',
+        desc: 'The one list of places every form uses, with retired places kept on old records.',
+        chip: '<span class="chip">Admin</span>' },
       { href: '#/users', icon: 'i-db', title: 'Users & accounts',
         desc: 'The team list and the screen that creates an account and issues its sign-in.',
         chip: '<span class="chip pending">Sign-in next</span>' },
@@ -1091,6 +1335,15 @@
         control = '<textarea class="inp ta' + (f.tall ? ' ta-lg' : '') + '" rows="' + (f.rows || 3) + '"' +
           (f.max ? ' maxlength="' + f.max + '"' : '') + attrs + '></textarea>' +
           (f.counter ? '<div class="counter" id="c-' + f.id + '" aria-live="polite"></div>' : '');
+        break;
+      case 'location':
+        control = '<select class="inp"' + attrs + '><option value="">Select a location</option>' +
+          activeLocations().map(function (l) {
+            return '<option' + (f.value === l.name ? ' selected' : '') + '>' + esc(l.name) + '</option>';
+          }).join('') +
+          (f.value && !activeLocations().some(function (l) { return l.name === f.value; })
+            ? '<option selected>' + esc(f.value) + ' (retired)</option>' : '') +
+          '</select>';
         break;
       case 'select':
         control = '<select class="inp"' + attrs + '><option value="">Select</option>' +
@@ -1636,6 +1889,26 @@
       if ((location.hash || '').indexOf('/risk') === -1) { go('#/risk'); } else { route(); }
     }
     if (action === 'risk-cell-clear') { riskCell = null; route(); }
+    if (action === 'loc-add') {
+      var field = document.getElementById('loc-new');
+      var name = field ? field.value.trim() : '';
+      if (name) {
+        locations().push({ id: 'loc-' + Date.now(), name: name, active: true });
+        route();
+      }
+    }
+    if (action === 'loc-rename') {
+      var lid = el.getAttribute('data-loc');
+      var input = document.getElementById('loc-' + lid);
+      var newName = input ? input.value.trim() : '';
+      var hit = locations().filter(function (l) { return l.id === lid; })[0];
+      if (hit && newName && newName !== hit.name) { hit.name = newName; route(); }
+    }
+    if (action === 'loc-toggle') {
+      var tid = el.getAttribute('data-loc');
+      var target = locations().filter(function (l) { return l.id === tid; })[0];
+      if (target) { target.active = !target.active; route(); }
+    }
     if (action === 'print-heatmap') {
       document.body.classList.add('print-heatmap');
       window.print();
