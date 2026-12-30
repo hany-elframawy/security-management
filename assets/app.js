@@ -2757,7 +2757,7 @@
     }
     if (action === 'sign-in') {
       var u = (document.getElementById('li-user') || {}).value || '';
-      var pw = (document.getElementById('li-pass') || {}).value || '';
+      var pw = ((document.getElementById('li-pass') || {}).value || '').trim();
       var err = document.getElementById('li-err');
       if (err) err.textContent = '';
       AUTH.signIn(u, pw).then(function (sess) {
