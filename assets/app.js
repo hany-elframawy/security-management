@@ -8,25 +8,13 @@
 
   /* ---------------------------------------------------------------- config */
 
-  var CONFIG = {
+  /* Everything host-specific lives in config.js. Nothing here is a secret. */
+  var CONFIG = window.SMAO_CONFIG || {
     appName: 'Security management all in one',
     organisation: 'Security management all in one',
-    version: '0.4.0',
-    /* Data source.
-       Project "security-management" (Supabase, eu-central-1 Frankfurt) is live:
-       schema created, row level security on every table, no anonymous access,
-       incident data readable only by a signed-in user holding a staff role.
-       mode stays 'local' and writes stay closed until the client signs off the
-       remaining field lists and a sign-in screen is added. */
-    db: {
-      mode: 'local',            // 'local' | 'supabase'
-      supabaseUrl: 'https://ddgmoogyaktqewgkdptt.supabase.co',
-      supabaseAnonKey: 'sb_publishable_woeLMCgI7M041iUd83U82A_Tls6t24O', // publishable key: safe in the browser, RLS enforces access
-      project: 'security-management',
-      region: 'eu-central-1 (Frankfurt)',
-      table: 'incidents',
-      writesEnabled: false      // flipped only when the client approves saving
-    }
+    version: '0.6.0',
+    db: { mode: 'local', supabaseUrl: '', supabaseAnonKey: '', table: 'incidents', writesEnabled: false },
+    demoAccounts: []
   };
 
   /* The three forms. Field lists are deliberately absent: they come from the
@@ -309,6 +297,8 @@
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
+    { re: /^\/login$/,             view: viewLogin,       nav: '',            title: 'Sign in',
+      crumb: ['Sign in'] },
     { re: /^\/risk\/dashboard$/,    view: viewRiskDashboard, nav: 'risk',      title: 'Risk dashboard',
       crumb: ['Risk', 'Risk dashboard'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Locations',
@@ -331,6 +321,60 @@
 
   var lastCrumbExtra = null;
 
+  /* --------------------------------------------------------------- sign in */
+
+  /* Nothing in this app renders before a session exists. The check is here,
+     in one place, so every route is behind it. */
+  var AUTH = {
+    key: 'smao.session.v1',
+    session: function () {
+      try { return JSON.parse(window.sessionStorage.getItem(this.key) || 'null'); } catch (e) { return null; }
+    },
+    signIn: function (username, password) {
+      var list = CONFIG.demoAccounts || [];
+      var hit = list.filter(function (a) {
+        return String(a.username).toLowerCase() === String(username).toLowerCase() && a.password === password;
+      })[0];
+      if (!hit) return null;
+      var session = { username: hit.username, name: hit.name, role: hit.role, at: new Date().toISOString() };
+      try { window.sessionStorage.setItem(this.key, JSON.stringify(session)); } catch (e) {}
+      return session;
+    },
+    signOut: function () {
+      try { window.sessionStorage.removeItem(this.key); } catch (e) {}
+    }
+  };
+
+  function viewLogin() {
+    return {
+      title: 'Sign in',
+      html: '<div class="login-wrap"><div class="login-card">' +
+          '<div class="login-brand"><span class="brand-mark" aria-hidden="true">' +
+            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.8-7 9-4.1-1.2-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>' +
+          '</span><div><strong>' + esc(CONFIG.appName) + '</strong><em>Confidential</em></div></div>' +
+          '<h1>Sign in</h1>' +
+          '<p class="lede">This application holds incident and risk records. Nothing opens until you sign in.</p>' +
+          '<div class="login-form">' +
+            '<div class="fld"><label class="f-lbl" for="li-user">Username</label>' +
+              '<input class="inp" id="li-user" type="text" autocomplete="username" autocapitalize="none"></div>' +
+            '<div class="fld"><label class="f-lbl" for="li-pass">Password</label>' +
+              '<input class="inp" id="li-pass" type="password" autocomplete="current-password"></div>' +
+            '<div class="login-err" id="li-err" role="alert"></div>' +
+            '<button class="btn btn-accent login-btn" data-action="sign-in">Sign in</button>' +
+          '</div>' +
+          '<div class="login-foot">' +
+            '<p class="small muted">Accounts are created by the Security Manager inside the app. ' +
+            'No account is created here, and nothing is sent by email.</p>' +
+            ((CONFIG.demoAccounts || []).length
+              ? '<p class="small demo-note">Review logins, for the demo only: <code>manager</code> or <code>deputy</code> ' +
+                'with password <code>demo-2026</code>. They are removed when real accounts exist.</p>'
+              : '') +
+          '</div>' +
+        '</div></div>',
+      actions: ''
+    };
+  }
+
   function route() {
     var path = (location.hash || '#/').replace(/^#/, '') || '/';
     var match = null, params = null;
@@ -340,6 +384,12 @@
     }
     if (!match) { location.replace('#/'); return; }
 
+    var session = AUTH.session();
+    if (!session && path !== '/login') { location.replace('#/login'); return; }
+    if (session && path === '/login') { location.replace('#/'); return; }
+
+    document.body.classList.toggle('signed-out', !session);
+
     var out = match.view(params);
     document.getElementById('view').innerHTML = out.html;
     document.getElementById('view').focus({ preventScroll: true });
@@ -347,7 +397,13 @@
     var crumbs = (lastCrumbExtra || match.crumb).slice();
     lastCrumbExtra = null;
     document.getElementById('crumbs').innerHTML = renderCrumbs(crumbs);
-    document.getElementById('topbar-actions').innerHTML = out.actions || '';
+    var top = out.actions || '';
+    if (session) {
+      top += '<span class="user-chip"><span class="uc-name">' + esc(session.name) + '</span>' +
+        '<span class="uc-role">' + esc(ROLE_LABEL[session.role] || session.role) + '</span>' +
+        '<button class="btn btn-sm btn-ghost" data-action="sign-out">Sign out</button></span>';
+    }
+    document.getElementById('topbar-actions').innerHTML = top;
 
     Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
       if (a.getAttribute('data-nav') === match.nav) a.setAttribute('aria-current', 'page');
@@ -1883,6 +1939,25 @@
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
     if (action === 'print') { window.print(); }
+    if (action === 'sign-in') {
+      var u = (document.getElementById('li-user') || {}).value || '';
+      var pw = (document.getElementById('li-pass') || {}).value || '';
+      var sess = AUTH.signIn(u, pw);
+      var err = document.getElementById('li-err');
+      if (!sess) {
+        if (err) err.textContent = 'That username and password do not match an account.';
+        return;
+      }
+      location.replace('#/');
+      route();
+      return;
+    }
+    if (action === 'sign-out') {
+      AUTH.signOut();
+      location.replace('#/login');
+      route();
+      return;
+    }
     if (action === 'risk-cell') {
       var lik = Number(el.getAttribute('data-lik')), imp = Number(el.getAttribute('data-imp'));
       riskCell = (riskCell && riskCell.lik === lik && riskCell.imp === imp) ? null : { lik: lik, imp: imp };
