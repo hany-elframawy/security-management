@@ -3,16 +3,18 @@
 A web application for security incident management: incident reporting, live
 statistics, and formal report output.
 
-**Status: shell, v0.1.0.** The frame is complete. The three incident forms are
-deliberately empty: their fields come from the client's incident template,
-which is analysed and agreed before any field is built.
+**Status: shell, v0.2.0.** The frame is complete and the Theft Incident form is
+built with the field list the client approved (36 fields across 9 sections).
+Sabotage incident and Fire incident stay as placeholders until their fields are
+agreed. Saving is disabled on every form: nothing is written to a server or to
+the browser until the incident schema and its access rules are settled.
 
 ## Sections
 
 | Section | What it does |
 | --- | --- |
 | Home | Every section as a button. |
-| Security incident report | The three incident forms: Theft Incident, Sabotage incident, Fire incident. |
+| Security incident report | Theft Incident (built), Sabotage incident and Fire incident (fields pending). |
 | Dashboard | Live counts: totals, by type, by month, by status, recent records. |
 | Individual report | One incident as a formal report, printable or saved as PDF. |
 | Statistical report | Period statistics by type, status and month, printable or saved as PDF. |
@@ -37,7 +39,9 @@ with clearly labelled sample rows for layout review; those rows are never saved.
 `assets/app.js` holds the two extension points:
 
 - `INCIDENT_TYPES` and `FORM_SCHEMA` — the three forms and their fields.
-  `FORM_SCHEMA` stays `null` until the template is analysed.
+  `FORM_SCHEMA.theft` holds the agreed Theft schema (sections, fields, types,
+  options, conditional rules); the other two stay `null` until agreed.
+  Add a schema there and the form page renders it automatically.
 - `CONFIG.db` — the data source. `mode: 'local'` today; `'supabase'` with the
   project URL and publishable key once the schema exists. The write path is
   intentionally closed in `Store.write`.
