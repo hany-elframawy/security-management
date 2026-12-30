@@ -612,3 +612,28 @@ body.signed-out #view{max-width:none}
 .who-login{margin:10px 0 0;border-color:#e2e8f0;background:#f8fafc;border-radius:8px}
 .who-login span{color:#475569}
 .who-login b{color:#0b1220}
+
+/* report sheets: the inventory and risk reports, on screen and in print */
+.k-report{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:22px 26px;box-shadow:0 1px 3px rgba(15,26,43,.06);color:#0f1a2b}
+.k-sheet-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f1a2b;padding-bottom:10px;margin-bottom:6px}
+.k-sheet-brand{display:flex;gap:10px;align-items:center}
+.k-sheet-mark{width:28px;height:28px;border-radius:7px;background:#0b1220;color:#fff;display:flex;align-items:center;justify-content:center}
+.k-org{font-size:15px;font-weight:700}.k-sub2{font-size:10px;color:#65758c}
+.k-sub3{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#65758c;margin-top:2px}
+.k-ref{text-align:right;font-size:10px;color:#65758c}
+.k-refbox{border:1px solid #94a3b8;border-radius:3px;padding:3px 8px;margin-top:4px;font-family:ui-monospace,monospace;color:#0f1a2b}
+.k-counts{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+.k-counts-report{margin:8px 0 14px}
+.k-count{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}
+.k-num{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.k-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b}
+.k-report h4{font-size:11px;margin:16px 0 6px;padding:4px 8px;background:#eef2f7;border-left:3px solid #0f1a2b;letter-spacing:.03em}
+.k-report .data{font-size:12px}
+.k-report-block{margin:0 0 14px;border:0;box-shadow:none}
+.k-filters{font-size:11px;color:#65758c;margin:8px 0 14px}
+.k-topact{display:flex;gap:10px;align-items:center;margin:0 0 14px}
+.k-sheet-foot{margin-top:18px;border-top:1px solid #cbd5e1;padding-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#8b99ab}
+.risk-heat .heat-cell{position:relative;padding:6px 8px}
+.heat-score{font-size:10px;color:#94a3b8;margin-right:6px}
+.heat-n{font-weight:700}
+@media print{.k-report{border:0;box-shadow:none;padding:0}.k-topact,.no-print{display:none!important}}
