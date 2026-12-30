@@ -109,7 +109,7 @@
     ] },
     { id: 'attachments', title: 'Attachments', fields: [
       { id: 'files', label: 'Photos and documents', type: 'files', wide: true,
-        hint: 'Photo and document upload opens once the database is connected' }
+        hint: 'Photo and document upload opens when saving is switched on' }
     ] }
   ];
   FORM_SCHEMA.theft = THEFT_SCHEMA;
@@ -377,7 +377,7 @@
                  '<td>' + statusChip(r.status) + '</td><td class="muted">' + fmtDate(r.created_at) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : emptyState('No incidents recorded yet',
-          'Records appear here once the incident fields are agreed and the database is connected.');
+          'Records appear here once the field lists are agreed and saving is switched on.');
 
     return {
       title: 'Home',
@@ -455,7 +455,7 @@
                  '<td>' + statusChip(r.status) + '</td><td class="muted">' + fmtDate(r.created_at) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : emptyState('No incidents recorded yet',
-          'Records appear here once the form fields are agreed and the database is connected.');
+          'Records appear here once the field lists are agreed and saving is switched on.');
 
     return {
       html:
@@ -467,7 +467,7 @@
         '<div class="notice warn">' + icon('i-alert') +
           '<div><strong>Theft fields are in place; Sabotage and Fire are still pending</strong>' +
           '<p>Theft Incident is built with the field list you approved. Sabotage and Fire keep their placeholders until ' +
-          'their fields are agreed. Saving is disabled on every form until the incident schema and its access rules are settled.</p></div></div>' +
+          'their fields are agreed. Saving is disabled on every form until the field lists are agreed and sign-in is added.</p></div></div>' +
         '<div class="form-grid">' + cards + '</div>' +
         '<section class="card">' +
           '<div class="card-head"><div><h2>All incidents</h2>' +
@@ -522,11 +522,11 @@
       html: head +
         '<div class="notice info">' + icon('i-report') +
           '<div><strong>Fields in place: ' + countFields(schema) + ' across ' + schema.length + ' sections</strong>' +
-          '<p>Saving stays disabled until the incident schema and its access rules are settled, so nothing typed here is stored. ' +
+          '<p>The database is ready and closed to anyone without a staff role, but saving stays disabled until the field lists are agreed and sign-in is added, so nothing typed here is stored. ' +
           'The field list is the one you approved; tell me if any label or option needs changing.</p></div></div>' +
         '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema) + '</div>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the schema and access rules are settled">' + icon('i-report') + 'Save incident</button>' +
+          '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the field lists are agreed">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
           '<a class="btn btn-ghost" href="#/incidents">Cancel</a>' +
           '<span class="form-count" id="form-count"></span>' +
@@ -616,7 +616,7 @@
       case 'files':
         group = true;
         control = '<div class="file-drop"><input type="file" multiple disabled id="' + id + '">' +
-          '<span class="small muted">Upload is disabled until the database is connected</span></div>';
+          '<span class="small muted">Upload opens when saving is switched on</span></div>';
         break;
     }
     return '<div class="fld' + (f.wide ? ' wide' : '') + '"' + when + '>' +
