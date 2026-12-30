@@ -1,7 +1,7 @@
 {
-  "name": "HRE Solutions \u00b7 Security Management",
-  "short_name": "HRE Security",
-  "description": "Incident reporting, risk register and reports for security operations.",
+  "name": "HRE Solutions \u00b7 Security and Risk Management System",
+  "short_name": "HRE Solutions",
+  "description": "Security and Risk Management System by HRE Solutions: incidents, risk register, reports.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
