@@ -1797,8 +1797,7 @@
           '<p>Security incident reporting, live statistics and formal reports in one place. ' +
           'Every section of the workspace opens from a button below.</p>' +
           '<div class="hero-meta">' +
-            '<span class="chip ok"><span class="dot"></span>Theft form ready</span>' +
-            '<span class="chip ok">5 forms ready</span>' +
+            '<span class="chip ok"><span class="dot"></span>5 incident forms ready</span>' +
             '<span class="chip ok">Database ready · Frankfurt</span>' +
           '</div>' +
         '</section>' +
