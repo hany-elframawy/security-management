@@ -1,14 +1,15 @@
 /* ==========================================================================
-   Security management all in one — configuration.
+   HRE Solutions — Security Management. Configuration.
    This is the ONLY file to edit when the app moves to another host, another
    repository, or another Supabase project. Nothing here is a secret: the
    publishable key is designed to sit in a browser, and the database refuses
    anonymous traffic and enforces access by role.
    ========================================================================== */
 window.SMAO_CONFIG = {
-  appName: 'Security management all in one',
-  organisation: 'Security management all in one',
-  version: '0.6.0',
+  appName: 'HRE Solutions',
+  organisation: 'HRE Solutions',
+  subName: 'Security Management',
+  version: '0.7.0',
 
   /* Data source: project security-management, eu-central-1 (Frankfurt). */
   db: {
