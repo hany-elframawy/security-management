@@ -9,6 +9,9 @@ window.SMAO_CONFIG = {
   appName: 'HRE Solutions',
   organisation: 'HRE Solutions',
   subName: 'Security and Risk Management System',
+  slogan: 'Security, made simple and powerful.',
+  client: 'National Sky',
+  serviceProvider: 'Musanda Security Services',
   rights: 'All rights reserved to HRE Solutions · Hany Elframawy',
   version: '0.8.0',
 
