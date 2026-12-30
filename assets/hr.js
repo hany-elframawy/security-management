@@ -66,9 +66,10 @@
   function daysInMonth(month) { return new Date(YEAR, month + 1, 0).getDate(); }
 
   function monthRows(month) {
-    return PEOPLE.map(function (p, i) {
+    return STAFF.map(function (p, i) {
       var days = daysInMonth(month), cells = [], t = { D: 0, O: 0, L: 0, S: 0, PH: 0, COD: 0, A: 0 };
       for (var d = 1; d <= days; d++) {
+        if (!onRoll(p, month, d)) { cells.push(''); continue; }
         var c = dayCode(i, month, d);
         cells.push(c); t[c] += 1;
       }
@@ -112,7 +113,9 @@
 
   function attFiltered(month) {
     var q = attState.q.trim().toLowerCase();
+    var last = daysInMonth(month);
     return monthRows(month).filter(function (r) {
+      if (r.person.resigned && dayKey(month, 1) >= r.person.resigned) return false;  /* resigned before the month began */
       if (attState.role && r.person.role !== attState.role) return false;
       if (attState.site && (r.person.site || 'National Sky') !== attState.site) return false;
       if (!q) return true;
@@ -150,7 +153,9 @@
     }).join('');
 
     var body = rows.map(function (r) {
-      var cells = r.cells.map(function (c) { return '<td class="att-cell ' + c.toLowerCase() + '">' + c + '</td>'; }).join('');
+      var cells = r.cells.map(function (c) {
+        return '<td class="att-cell ' + (c ? c.toLowerCase() : 'gone') + '">' + (c || '') + '</td>';
+      }).join('');
       return '<tr><td class="att-sn">' + r.person.sn + '</td>' +
         '<td class="att-name"><strong>' + esc(r.person.name + ' ' + r.person.family) + '</strong>' +
         '<div class="small muted">' + esc(r.person.role) + ' · ' + esc(r.person.code) + '</div></td>' +
@@ -237,8 +242,18 @@
      The people on site: SN, Name, Middle Name, Family name, role, Employee Code.
      Kept apart from Users & accounts, which holds the logins. */
   var STAFF = PEOPLE.map(function (p) {
-    return { sn: p.sn, name: p.name, middle: p.middle, family: p.family, role: p.role, code: p.code, site: 'National Sky' };
+    return { sn: p.sn, name: p.name, middle: p.middle, family: p.family, role: p.role, code: p.code,
+             site: 'National Sky', resigned: null };
   });
+  function activeStaff() { return STAFF.filter(function (p) { return !p.resigned; }); }
+  function archivedStaff() { return STAFF.filter(function (p) { return !!p.resigned; }); }
+  function dayKey(month, day) {
+    return YEAR + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+  }
+  function onRoll(p, month, day) {
+    if (!p.resigned) return true;
+    return dayKey(month, day) < p.resigned;   /* gone from the resignation date onward */
+  }
   var staffState = { q: '', role: '', site: '', page: 0, size: 25 };
 
   function fullName(p) { return [p.name, p.middle, p.family].filter(Boolean).join(' '); }
@@ -268,8 +283,29 @@
       }).join('') + '</tbody></table></div>';
   }
 
+  function staffTable(list, archived) {
+    if (!list.length) {
+      return '<div class="k-empty"><p><strong>' + (archived ? 'Nobody has been archived.' : 'Nobody matches that search.') + '</strong></p>' +
+        '<p class="small muted">' + (archived ? 'A person moves here when they are marked resigned.' : 'Clear the search to see the whole register.') + '</p></div>';
+    }
+    return '<div class="table-wrap"><table class="data"><thead><tr>' +
+      '<th class="num">SN</th><th>Name</th><th>Middle name</th><th>Family name</th><th>Role</th><th>Employee code</th>' +
+      (archived ? '<th>Resigned</th>' : '') + '<th></th></tr></thead><tbody>' +
+      list.map(function (p) {
+        return '<tr><td class="num muted">' + p.sn + '</td><td><strong>' + esc(p.name) + '</strong></td>' +
+          '<td>' + esc(p.middle || '—') + '</td><td>' + esc(p.family || '—') + '</td>' +
+          '<td class="muted">' + esc(p.role) + '</td><td class="mono">' + esc(p.code) + '</td>' +
+          (archived ? '<td class="muted">' + esc(p.resigned) + '</td>' : '') +
+          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/manpower/' + encodeURIComponent(p.code) + '">Open</a>' +
+          (archived ? ' <button class="btn btn-sm" data-kaction="staff-restore" data-code="' + esc(p.code) + '">Restore</button>' : '') +
+          '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
   function viewManpower() {
     var list = staffFiltered();
+    var active = list.filter(function (p) { return !p.resigned; });
+    var archived = list.filter(function (p) { return !!p.resigned; });
     var roles = STAFF.map(function (p) { return p.role; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
     return head('Workspace', 'Manpower',
         'The people on site, held by the administrator. This is the register the attendance sheets read from. ' +
@@ -285,10 +321,16 @@
         '<select class="inp" id="m-role" aria-label="Filter by role"><option value="">All roles</option>' +
         roles.map(function (r) { return '<option value="' + esc(r) + '"' + (staffState.role === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') +
         '</select></div>' +
-        '<div id="m-body">' + staffRowsHtml(list.slice(staffState.page * staffState.size, (staffState.page + 1) * staffState.size)) + '</div>' +
+        '<div id="m-body">' + staffTable(active.slice(staffState.page * staffState.size, (staffState.page + 1) * staffState.size), false) + '</div>' +
         '<div class="att-pager no-print"><button class="btn btn-sm" data-kaction="staff-page" data-dir="-1"' + (staffState.page === 0 ? ' disabled' : '') + '>Previous</button>' +
-          '<span>Showing ' + (list.length ? staffState.page * staffState.size + 1 : 0) + '–' + Math.min(list.length, (staffState.page + 1) * staffState.size) + ' of ' + list.length + '</span>' +
-          '<button class="btn btn-sm" data-kaction="staff-page" data-dir="1"' + ((staffState.page + 1) * staffState.size >= list.length ? ' disabled' : '') + '>Next</button></div>' +
+          '<span>Showing ' + (active.length ? staffState.page * staffState.size + 1 : 0) + '–' + Math.min(active.length, (staffState.page + 1) * staffState.size) + ' of ' + active.length + ' active</span>' +
+          '<button class="btn btn-sm" data-kaction="staff-page" data-dir="1"' + ((staffState.page + 1) * staffState.size >= active.length ? ' disabled' : '') + '>Next</button></div>' +
+        '</section>' +
+      '<section class="card"><div class="card-head"><div><h2>Archived</h2>' +
+        '<div class="sub">' + archivedStaff().length + ' resigned · still searchable, out of the attendance sheet</div></div>' +
+        '<div class="right"><span class="chip">Archive</span></div></div>' +
+        (archived.length ? staffTable(archived, true)
+          : '<div class="k-empty"><p><strong>Nobody is archived.</strong></p><p class="small muted">Marking a person resigned moves them here, with the date.</p></div>') +
         '</section>' +
       '<section class="card"><div class="card-head"><div><h2>Bulk import</h2>' +
         '<div class="sub">Paste rows from a spreadsheet, one person per line</div></div></div>' +
@@ -318,7 +360,16 @@
           row('SN', p.sn) + row('Name', esc(p.name)) + row('Middle name', esc(p.middle || '—')) +
           row('Family name', esc(p.family || '—')) + row('Role', esc(p.role)) +
           row('Employee code', esc(p.code), true) + row('Site', esc(p.site)) +
-        '</tbody></table></div></section>';
+          row('Status', p.resigned ? '<span class="chip">Resigned ' + esc(p.resigned) + '</span>' : '<span class="chip ok">Active</span>') +
+        '</tbody></table></div>' +
+        '<div class="card-body">' + (p.resigned
+          ? '<p class="small muted">Archived on ' + esc(p.resigned) + '. Their attendance before that date is kept, and they no longer appear in the sheet or the counts.</p>' +
+            '<button class="btn" data-kaction="staff-restore" data-code="' + esc(p.code) + '">Restore to the active register</button>'
+          : '<label class="f-lbl" for="m-resign">Mark as resigned, from this date</label>' +
+            '<div class="k-actions" style="margin-top:6px"><input class="inp" id="m-resign" type="date" style="max-width:200px">' +
+            '<button class="btn" data-kaction="staff-resign" data-code="' + esc(p.code) + '">Mark resigned</button>' +
+            '<span class="small muted">They move to Archived, and leave the attendance sheet from that date.</span></div>') +
+        '</div></section>';
   }
 
   function staffField(id, label, value) {
@@ -338,7 +389,7 @@
         staffField('ms-sn', 'SN', p.sn) + staffField('ms-code', 'Employee code', p.code) +
         staffField('ms-name', 'Name', p.name) + staffField('ms-middle', 'Middle name', p.middle) +
         staffField('ms-family', 'Family name', p.family) + staffField('ms-role', 'Role', p.role) +
-        staffField('ms-site', 'Site', p.site) +
+        staffField('ms-site', 'Site', p.site) + staffField('ms-resigned', 'Resigned on (leave empty while active)', p.resigned || '') +
       '</div>' +
       '<div class="k-actions"><button class="btn btn-accent" data-kaction="staff-save" data-code="' + esc(p.code) + '">' +
         (editing ? 'Save changes' : 'Add to the register') + '</button>' +
@@ -349,7 +400,8 @@
   function readStaff() {
     function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
     return { sn: parseInt(v('ms-sn'), 10) || (STAFF.length + 1), name: v('ms-name'), middle: v('ms-middle'),
-             family: v('ms-family'), role: v('ms-role'), code: v('ms-code'), site: v('ms-site') || 'National Sky' };
+             family: v('ms-family'), role: v('ms-role'), code: v('ms-code'), site: v('ms-site') || 'National Sky',
+             resigned: v('ms-resigned') || null };
   }
 
   var booted = false;
@@ -395,6 +447,7 @@
         if (hit) {
           hit.sn = data.sn; hit.name = data.name; hit.middle = data.middle;
           hit.family = data.family; hit.role = data.role; hit.code = data.code || hit.code; hit.site = data.site;
+          hit.resigned = data.resigned;
           location.hash = '#/manpower/' + hit.code;
         } else if (data.name) {
           STAFF.push(data);
@@ -408,6 +461,25 @@
         var path = (location.hash || '').replace(/^#/, '');
         var mm = path.match(/^\/attendance\/\d{4}\/(\d{1,2})$/);
         if (mm) { var host = document.getElementById('view'); if (host) { var out = viewMonth(Number(mm[1])); host.innerHTML = out.html; } }
+      }
+      if (ka === 'staff-resign') {
+        var code2 = el.getAttribute('data-code');
+        var when = (document.getElementById('m-resign') || {}).value || '';
+        var rec2 = STAFF.filter(function (x) { return x.code === code2; })[0];
+        if (rec2 && when) {
+          rec2.resigned = when;
+          var hostR = document.getElementById('view');
+          if (hostR) hostR.innerHTML = viewStaff(code2).html;
+        }
+      }
+      if (ka === 'staff-restore') {
+        var code3 = el.getAttribute('data-code');
+        var rec3 = STAFF.filter(function (x) { return x.code === code3; })[0];
+        if (rec3) {
+          rec3.resigned = null;
+          var hostS = document.getElementById('view');
+          if (hostS) hostS.innerHTML = viewManpower().html;
+        }
       }
       if (ka === 'staff-page') {
         staffState.page += Number(el.getAttribute('data-dir'));
@@ -478,6 +550,7 @@
       '.att-count{font-size:10.5px;font-weight:700;color:#cbd5e1}',
       '.att-count.on{color:#0f1a2b}',
       '.att-countspacer{background:#fff}',
+      '.att-cell.gone{background:#f1f5f9}',
       '@media print{.att-table tfoot tr{position:static}}',
       '.k-tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;align-items:center}',
       '.k-tools .inp{max-width:240px}',
