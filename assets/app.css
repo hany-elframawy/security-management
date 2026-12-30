@@ -8,6 +8,7 @@
   --sabotage:#6d28d9; --sabotage-soft:#f3eefe;
   --fire:#b91c1c; --fire-soft:#fdecec;
   --injury:#0e7490; --injury-soft:#e8f6fa;
+  --collision:#1d4ed8; --collision-soft:#e8eefc;
   --ok:#0f766e; --ok-soft:#e6f4f1;
   --warn:#a16207; --warn-soft:#fdf6e3;
   --radius:12px; --radius-sm:8px;
@@ -147,6 +148,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .t-sabotage .swatch{background:var(--sabotage)} .t-sabotage{color:var(--sabotage)}
 .t-fire .swatch{background:var(--fire)} .t-fire{color:var(--fire)}
 .t-injury .swatch{background:var(--injury)} .t-injury{color:var(--injury)}
+.t-collision .swatch{background:var(--collision)} .t-collision{color:var(--collision)}
 
 /* ---------- home ---------- */
 .hero{
@@ -220,6 +222,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .fc-sabotage .fc-icon{background:var(--sabotage-soft);color:var(--sabotage)}
 .fc-fire .fc-icon{background:var(--fire-soft);color:var(--fire)}
 .fc-injury .fc-icon{background:var(--injury-soft);color:var(--injury)}
+.fc-collision .fc-icon{background:var(--collision-soft);color:var(--collision)}
 .form-card h3{font-size:14.5px;font-weight:650;letter-spacing:-.01em}
 .form-card p{margin-top:5px;color:var(--muted);font-size:12.5px;line-height:1.45}
 .form-card .fc-body{padding:14px 16px 0;flex:1}
