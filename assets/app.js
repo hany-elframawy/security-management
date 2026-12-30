@@ -524,7 +524,7 @@
       title: 'Sign in',
       html: '<div class="login-wrap"><div class="login-card">' +
           '<div class="login-brand"><div><strong>' + esc(CONFIG.appName) + '</strong><em>' + esc(CONFIG.subName || '') + '</em></div>' +
-          '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M13 11h10v18h18V11h10v42H41V37H23v16H13z" fill="currentColor"/><rect x="13" y="57" width="38" height="3" fill="#1d4ed8"/></svg></span></div>' +
+          '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="#1d4ed8"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span></div>' +
           '<h1>Sign in</h1>' +
           '<p class="lede">This application holds incident and risk records. Nothing opens until you sign in.</p>' +
           '<div class="login-form">' +
