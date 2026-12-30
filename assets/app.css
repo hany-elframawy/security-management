@@ -163,7 +163,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .hero .chip.pending{background:rgba(245,158,11,.16);color:#fbd38d;border-color:rgba(245,158,11,.3)}
 .hero .chip.ok{background:rgba(16,185,129,.14);color:#7ee2c4;border-color:rgba(16,185,129,.26)}
 
-.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:26px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin-bottom:26px;grid-auto-rows:1fr;align-items:stretch}
 .tile{
   display:flex;gap:14px;align-items:flex-start;text-align:left;padding:18px;border-radius:var(--radius);
   background:#fff;border:1px solid var(--line);box-shadow:var(--shadow);cursor:pointer;font:inherit;color:inherit;
@@ -176,9 +176,10 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
   background:var(--accent-soft);color:var(--accent-ink);
 }
 .tile-icon svg{width:21px;height:21px}
-.tile h3{font-size:14.5px;font-weight:650;letter-spacing:-.01em}
-.tile p{margin-top:4px;color:var(--muted);font-size:12.8px;line-height:1.45}
-.tile .tile-foot{margin-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tile{min-height:118px;height:100%}
+.tile h3{font-size:14.5px;font-weight:650;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.6em}
+.tile p{margin-top:4px;color:var(--muted);font-size:12.8px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.tile .tile-foot{margin-top:auto;padding-top:10px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .tile .go{margin-left:auto;align-self:center;color:#b8c4d4}
 
 .two-col{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:16px;align-items:start}
