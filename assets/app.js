@@ -506,7 +506,7 @@
       var required = sec.fields.filter(function (f) { return f.required; }).length;
       return '<section class="card f-section">' +
         '<div class="card-head"><h2><span class="sec-n">' + (i + 1) + '</span>' + esc(sec.title) + '</h2>' +
-          '<div class="right"><span class="chip">' + sec.fields.length + ' fields' +
+          '<div class="right"><span class="chip">' + sec.fields.length + (sec.fields.length === 1 ? ' field' : ' fields') +
           (required ? ' · ' + required + ' required' : '') + '</span></div></div>' +
         '<div class="card-body"><div class="f-grid">' +
           sec.fields.map(function (f) { return renderField(f, ref); }).join('') +
