@@ -2316,6 +2316,7 @@
   }
 
   function renderForm(t, schema) {
+    touchedFields = {};
     var ref = t.code + '-' + new Date().getFullYear() + '-0001';
     var sections = schema.map(function (sec, i) {
       var required = sec.fields.filter(function (f) { return f.required; }).length;
@@ -2495,6 +2496,8 @@
     });
   }
 
+  var touchedFields = {};
+
   function validateAll(showErrors) {
     var schema = currentSchema();
     if (!schema) return { invalid: 0, done: 0, total: 0 };
@@ -2519,7 +2522,8 @@
           var other = f.id === 'reported_at' ? fieldValue('incident_at') : '';
           if (other && new Date(v) < new Date(other)) msg = 'Reported time is before the incident time.';
         }
-        if (showErrors) setError(f.id, msg);
+        if (showErrors === true || (showErrors === 'touched' && touchedFields[f.id])) setError(f.id, msg);
+        else if (!msg) setError(f.id, '');
         if (msg) invalid += 1;
         if (f.required && !empty && !msg) done += 1;
       });
@@ -2528,7 +2532,7 @@
     if (counter) {
       counter.className = 'form-count' + (invalid ? ' bad' : '');
       counter.innerHTML = done + ' of ' + total + ' required fields complete' +
-        (invalid && showErrors ? ' <strong>· ' + invalid + ' to fix</strong>' : '');
+        (invalid && showErrors === true ? ' <strong>· ' + invalid + ' to fix</strong>' : '');
     }
     return { invalid: invalid, done: done, total: total };
   }
@@ -3506,13 +3510,15 @@
   document.addEventListener('input', function (e) {
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-field')) {
       if (e.target.getAttribute('data-field') === 'narrative') lastNarrative = e.target.value;
-      syncConditions(); validateAll(); updateCounters(); updatePriorityPanel();
+      touchedFields[e.target.getAttribute('data-field')] = true;
+      syncConditions(); validateAll('touched'); updateCounters(); updatePriorityPanel();
     }
   });
 
   document.addEventListener('change', function (e) {
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-field')) {
-      syncConditions(); validateAll(); updatePriorityPanel();
+      touchedFields[e.target.getAttribute('data-field')] = true;
+      syncConditions(); validateAll('touched'); updatePriorityPanel();
     }
     if (e.target.id === 'rec-select') { selectedRef = e.target.value; route(); }
     if (e.target.id === 'rec-type') { reportFilterType = e.target.value; selectedRef = null; route(); }
