@@ -487,11 +487,11 @@
 
   /* Priority is always computed: score = likelihood x impact, then banded. */
   var RISK_BANDS = [
-    { id: 'low',      name: 'Low',      min: 1,  max: 4,  colour: '#0f766e',
+    { id: 'low',      name: 'Low',      min: 1,  max: 4,  colour: '#15803d',
       action: 'Accept and review annually.' },
-    { id: 'medium',   name: 'Medium',   min: 5,  max: 9,  colour: '#a16207',
+    { id: 'medium',   name: 'Medium',   min: 5,  max: 9,  colour: '#ca8a04',
       action: 'Monitor and review quarterly.' },
-    { id: 'high',     name: 'High',     min: 10, max: 14, colour: '#c2410c',
+    { id: 'high',     name: 'High',     min: 10, max: 14, colour: '#ea580c',
       action: 'Action required, with an owner and a target date.' },
     { id: 'critical', name: 'Critical', min: 15, max: 25, colour: '#b91c1c',
       action: 'Immediate action, escalate to the Security Manager, review weekly.' }
@@ -554,6 +554,9 @@
       action_owner: 'Security Manager', incident: '', example: true }
   ];
 
+  /* Which heat-map cell is selected, if any. */
+  var riskCell = null;
+
   function riskScore(r) { return Number(r.likelihood) * Number(r.impact); }
 
   function riskBand(score) {
@@ -598,7 +601,9 @@
       '</div>';
     }).join('');
 
-    /* 5 x 5 matrix: impact up the side, likelihood across the top. */
+    /* 5 x 5 heat map: impact up the side, likelihood across the top. Clicking a
+       cell filters the register below to the risks in that cell. */
+    var cell = riskCell;
     var mx = '<div class="matrix">' +
       '<div class="mx-corner"><span class="mx-ax">Impact</span><span class="mx-ax2">Likelihood →</span></div>' +
       [5, 4, 3, 2, 1].map(function (imp) {
@@ -607,12 +612,16 @@
           var score = imp * lik;
           var b = riskBand(score);
           var hits = rows.filter(function (r) { return Number(r.likelihood) === lik && Number(r.impact) === imp; });
-          return '<div class="mx-cell" style="background:' + b.colour + ';opacity:' + (hits.length ? 1 : 0.55) + '" ' +
+          var on = cell && cell.lik === lik && cell.imp === imp;
+          return '<button type="button" class="mx-cell' + (on ? ' on' : '') + '" data-action="risk-cell" data-lik="' + lik + '" data-imp="' + imp + '" ' +
+            'style="background:' + b.colour + '" ' +
             'title="Likelihood ' + lik + ' x Impact ' + imp + ' = ' + score + ' (' + b.name + ')">' +
             '<span class="c">' + (hits.length ? hits.length : '') + '</span>' +
             '<span class="s">' + score + '</span>' +
-            hits.map(function (r) { return '<span class="rr">' + esc(r.ref.replace('RSK-', '')) + '</span>'; }).join('') +
-          '</div>';
+            hits.map(function (r) {
+              return '<span class="rr">' + esc(r.ref.replace('RSK-', '')) + ' ' + esc(r.title.length > 22 ? r.title.slice(0, 21) + '…' : r.title) + '</span>';
+            }).join('') +
+          '</button>';
         }).join('');
         return head + cells;
       }).join('') +
@@ -621,11 +630,19 @@
       }).join('') +
     '</div>';
 
+    var tableRows = cell
+      ? rows.filter(function (r) { return Number(r.likelihood) === cell.lik && Number(r.impact) === cell.imp; })
+      : rows;
+    var filterNote = cell
+      ? '<div class="filter-note">Showing ' + tableRows.length + (tableRows.length === 1 ? ' risk' : ' risks') +
+        ' at likelihood ' + cell.lik + ' × impact ' + cell.imp + ' (score ' + (cell.lik * cell.imp) + ')' +
+        ' <button type="button" class="btn btn-sm btn-ghost" data-action="risk-cell-clear">Clear</button></div>'
+      : '';
     var table = '<div class="table-wrap"><table class="data"><thead><tr>' +
         '<th>Reference</th><th>Risk</th><th>Category</th><th>Location</th><th>Owner</th>' +
         '<th class="num">L</th><th class="num">I</th><th class="num">Score</th><th>Priority</th><th>Status</th><th class="num">Review</th>' +
       '</tr></thead><tbody>' +
-      rows.map(function (r) {
+      (tableRows.length ? tableRows.map(function (r) {
         var score = riskScore(r);
         return '<tr><td class="mono">' + esc(r.ref) + '</td>' +
           '<td>' + esc(r.title) + '</td>' +
@@ -638,7 +655,7 @@
           '<td>' + bandPill(score) + '</td>' +
           '<td>' + esc(r.status) + '</td>' +
           '<td class="num muted">' + esc(r.review) + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+      }).join('') : '<tr><td colspan="11" class="muted">No risk sits in this cell.</td></tr>') + '</tbody></table></div>';
 
     var records = rows.map(function (r) {
       var score = riskScore(r), b = riskBand(score);
@@ -694,16 +711,22 @@
           (set.example ? '<span class="chip">Example register</span>' : '<span class="chip ok">Live register</span>') +
           '<a class="btn btn-ghost" href="#/dashboard">' + icon('i-chart') + 'Dashboard</a></div></div>' +
 
-        '<div class="risk-bands">' + bandCards + '</div>' +
+        '<section class="card heatmap-card"><div class="card-head"><div><h2>Risk heat map</h2>' +
+          '<div class="sub">Every risk on one grid. Click a cell to filter the register; print it on its own for a report.</div></div>' +
+          '<div class="right"><span class="chip">' + openHigh + ' High or Critical still open</span>' +
+          '<button class="btn btn-sm" data-action="print-heatmap">' + icon('i-print') + 'Print heat map</button></div></div>' +
+          '<div class="card-body">' + mx +
+          '<div class="mx-key">' + RISK_BANDS.map(function (b) {
+            return '<span class="k"><span class="sw" style="background:' + b.colour + '"></span>' + b.name +
+              ' (' + b.min + '–' + b.max + ')</span>';
+          }).join('') + '</div>' +
+          '</div></section>' +
 
-        '<section class="card"><div class="card-head"><div><h2>Risk matrix</h2>' +
-          '<div class="sub">Each cell counts the risks at that likelihood and impact, with their reference</div></div>' +
-          '<div class="right"><span class="chip">' + openHigh + ' High or Critical still open</span></div></div>' +
-          '<div class="card-body">' + mx + '</div></section>' +
+        '<div class="risk-bands">' + bandCards + '</div>' +
 
         '<section class="card"><div class="card-head"><div><h2>Register</h2>' +
           '<div class="sub">' + rows.length + ' risks, highest score first</div></div></div>' +
-          table + '</section>' +
+          filterNote + table + '</section>' +
 
         '<section class="card"><div class="card-head"><div><h2>Risk records</h2>' +
           '<div class="sub">Each record carries its mitigations, its action owner and the incident it came from</div></div></div>' +
@@ -1256,13 +1279,28 @@
         '<div class="rb-n">' + counts[b.id] + '</div>' +
         '<div class="rb-l" style="color:' + b.colour + '">' + b.name + '</div></div>';
     }).join('');
+
+    /* Small heat map: same grid, counts only, each cell opens that cell in the
+       Risk Assessment section. */
+    var mini = '<div class="mini-mx">' + [5, 4, 3, 2, 1].map(function (imp) {
+      return [1, 2, 3, 4, 5].map(function (lik) {
+        var score = imp * lik, b = riskBand(score);
+        var hits = set.rows.filter(function (r) { return Number(r.likelihood) === lik && Number(r.impact) === imp; });
+        return '<button type="button" class="mini-cell" data-action="risk-cell" data-lik="' + lik + '" data-imp="' + imp + '" ' +
+          'style="background:' + b.colour + ';opacity:' + (hits.length ? 1 : 0.4) + '" ' +
+          'title="Likelihood ' + lik + ' × impact ' + imp + ' = ' + score + ' · ' + b.name + '">' +
+          (hits.length ? hits.length : '') + '</button>';
+      }).join('');
+    }).join('') + '</div>';
     return '<section class="card"><div class="card-head"><div><h2>Risk register</h2>' +
       '<div class="sub">Risks by priority band' + (set.example ? ' · example register' : '') + '</div></div>' +
       '<div class="right"><a class="btn btn-sm" href="#/risk">Open Risk Assessment</a></div></div>' +
       '<div class="card-body"><div class="risk-block">' + tiles +
         '<div class="rb-open"><div class="rb-n">' + openHC + '</div>' +
         '<div class="rb-l">High and Critical still open</div></div>' +
-      '</div></div></section>';
+      '</div>' +
+      '<div class="mini-wrap"><div class="mini-lab">Heat map · likelihood across, impact up</div>' + mini + '</div>' +
+      '</div></section>';
   }
 
   function kpi(label, value, sub, pct) {
@@ -1500,6 +1538,17 @@
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
     if (action === 'print') { window.print(); }
+    if (action === 'risk-cell') {
+      var lik = Number(el.getAttribute('data-lik')), imp = Number(el.getAttribute('data-imp'));
+      riskCell = (riskCell && riskCell.lik === lik && riskCell.imp === imp) ? null : { lik: lik, imp: imp };
+      if ((location.hash || '').indexOf('/risk') === -1) { go('#/risk'); } else { route(); }
+    }
+    if (action === 'risk-cell-clear') { riskCell = null; route(); }
+    if (action === 'print-heatmap') {
+      document.body.classList.add('print-heatmap');
+      window.print();
+      window.setTimeout(function () { document.body.classList.remove('print-heatmap'); }, 800);
+    }
     if (action === 'validate') { syncConditions(); var r = validateAll(); focusFirstError(); el.blur(); }
   });
 
