@@ -134,6 +134,21 @@
       var wd = new Date(YEAR, idx, d).getDay();
       dayHead += '<th class="att-day' + (wd === 5 ? ' wk' : '') + '">' + d + '</th>';
     }
+    /* how many people carry each code on each day, counted from the cells */
+    var daily = CODES.map(function (c) {
+      var per = [];
+      for (var d = 0; d < days; d++) {
+        per.push(all.reduce(function (n, r) { return n + (r.cells[d] === c.code ? 1 : 0); }, 0));
+      }
+      return { code: c, per: per };
+    });
+    var foot = daily.map(function (row) {
+      return '<tr class="att-countrow"><td class="att-sn"><span class="att-code ' + row.code.cls + '">' + row.code.code + '</span></td>' +
+        '<td class="att-countlabel">' + esc(row.code.label) + '</td>' +
+        row.per.map(function (n) { return '<td class="att-cell att-count' + (n ? ' on ' + row.code.cls : '') + '">' + (n || '') + '</td>'; }).join('') +
+        '<td colspan="7" class="att-countspacer"></td></tr>';
+    }).join('');
+
     var body = rows.map(function (r) {
       var cells = r.cells.map(function (c) { return '<td class="att-cell ' + c.toLowerCase() + '">' + c + '</td>'; }).join('');
       return '<tr><td class="att-sn">' + r.person.sn + '</td>' +
@@ -171,7 +186,7 @@
         '<td class="att-tot d">' + tot.D + '</td><td class="att-tot o">' + tot.O + '</td><td class="att-tot l">' + tot.L + '</td>' +
         '<td class="att-tot s">' + tot.S + '</td><td class="att-tot ph">' + tot.PH + '</td><td class="att-tot cod">' + tot.COD + '</td><td class="att-tot a">' + tot.A + '</td>' +
         '<td class="att-tot"><strong>' + tot.hours + '</strong></td></tr>' +
-      '</tbody></table></div></section>' +
+      '</tbody><tfoot>' + foot + '</tfoot></table></div></section>' +
       '<div class="att-pager no-print"><button class="btn btn-sm" data-kaction="att-page" data-dir="-1"' + (attState.page === 0 ? ' disabled' : '') + '>Previous</button>' +
         '<span>Showing ' + (all.length ? (attState.page * attState.size + 1) : 0) + '–' + Math.min(all.length, (attState.page + 1) * attState.size) + ' of ' + all.length + '</span>' +
         '<button class="btn btn-sm" data-kaction="att-page" data-dir="1"' + (attState.page >= pages - 1 ? ' disabled' : '') + '>Next</button></div>' +
@@ -456,6 +471,14 @@
       '.att-sn{position:sticky;left:0;background:#fff;z-index:1}',
       '.att-table tbody tr:hover td{background:#f8fafc}',
       '.att-pager{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:12.5px;color:#475569}',
+      '.att-table tfoot tr{position:sticky;bottom:0;background:#fff;z-index:4}',
+      '.att-table tfoot td{border-top:1px solid #e2e8f0}',
+      '.att-countrow td{height:20px;padding:1px 0}',
+      '.att-countlabel{font-size:11px;color:#475569;white-space:nowrap;position:sticky;left:38px;background:#fff;z-index:5;box-shadow:1px 0 0 #e2e8f0}',
+      '.att-count{font-size:10.5px;font-weight:700;color:#cbd5e1}',
+      '.att-count.on{color:#0f1a2b}',
+      '.att-countspacer{background:#fff}',
+      '@media print{.att-table tfoot tr{position:static}}',
       '.k-tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;align-items:center}',
       '.k-tools .inp{max-width:240px}',
       '.k-actions{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}',
