@@ -37,6 +37,74 @@
 
   var FORM_SCHEMA = { theft: null, sabotage: null, fire: null };
 
+  /* Theft Incident — field list supplied by the client, grouped in his sections. */
+  var THEFT_SCHEMA = [
+    { id: 'incident', title: 'Incident', fields: [
+      { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
+      { id: 'incident_at', label: 'Date and time of incident', type: 'datetime', required: true },
+      { id: 'reported_at', label: 'Date and time reported', type: 'datetime', required: true },
+      { id: 'reported_by_name', label: 'Reported by (name)', type: 'text', required: true },
+      { id: 'reported_by_role', label: 'Reported by (role)', type: 'text', required: true },
+      { id: 'reported_by_contact', label: 'Reported by (contact)', type: 'text', required: true }
+    ] },
+    { id: 'location', title: 'Location', fields: [
+      { id: 'site', label: 'Site / building / floor', type: 'text', required: true },
+      { id: 'area_type', label: 'Area type', type: 'select', required: true,
+        options: ['Office', 'Store', 'Car park', 'Site'] }
+    ] },
+    { id: 'property', title: 'Property', fields: [
+      { id: 'property_description', label: 'Property description', type: 'text', required: true, wide: true },
+      { id: 'quantity', label: 'Quantity', type: 'number', required: true, min: 1, value: 1 },
+      { id: 'serial', label: 'Serial or ID', type: 'text' },
+      { id: 'value', label: 'Estimated value', type: 'money', required: true, step: '0.01' },
+      { id: 'owner', label: 'Owner of the property', type: 'text', required: true }
+    ] },
+    { id: 'circumstances', title: 'Circumstances', fields: [
+      { id: 'discovery', label: 'How it was discovered', type: 'textarea', required: true, wide: true },
+      { id: 'witnesses', label: 'Witnesses', type: 'textarea', hint: 'Names and contact details, or “none”', wide: true }
+    ] },
+    { id: 'security', title: 'Security at the time', fields: [
+      { id: 'measures', label: 'Measures in place', type: 'checks', wide: true,
+        options: ['CCTV', 'Access control', 'Security guard', 'Alarm system', 'Perimeter fence', 'Lighting', 'Locked storage'] },
+      { id: 'cctv', label: 'CCTV present', type: 'yesno' },
+      { id: 'camera_ref', label: 'Camera reference', type: 'text', when: { field: 'cctv', is: 'yes' } },
+      { id: 'alarm', label: 'Alarm fitted', type: 'yesno' },
+      { id: 'guard', label: 'Guard on duty', type: 'yesno' }
+    ] },
+    { id: 'suspect', title: 'Suspect', fields: [
+      { id: 'suspect_state', label: 'Suspect', type: 'radio', required: true,
+        options: [{ v: 'known', t: 'Known' }, { v: 'unknown', t: 'Unknown' }] },
+      { id: 'suspect_name', label: 'Suspect name', type: 'text', when: { field: 'suspect_state', is: 'known' } },
+      { id: 'suspect_description', label: 'Suspect description', type: 'textarea', wide: true,
+        when: { field: 'suspect_state', is: 'known' } }
+    ] },
+    { id: 'actions', title: 'Actions', fields: [
+      { id: 'immediate_action', label: 'Immediate action taken', type: 'textarea', required: true, wide: true },
+      { id: 'police', label: 'Police notified', type: 'yesno', required: true },
+      { id: 'police_station', label: 'Police station', type: 'text', when: { field: 'police', is: 'yes' } },
+      { id: 'police_report', label: 'Police report number', type: 'text', when: { field: 'police', is: 'yes' } },
+      { id: 'management_notified', label: 'Management notified', type: 'yesno', required: true },
+      { id: 'insurance_ref', label: 'Insurance claim reference', type: 'text' }
+    ] },
+    { id: 'assessment', title: 'Assessment', fields: [
+      { id: 'severity', label: 'Severity', type: 'select', required: true,
+        options: ['Low', 'Medium', 'High', 'Critical'] },
+      { id: 'status', label: 'Status', type: 'select', required: true,
+        options: ['Open', 'In review', 'Closed'], value: 'Open' },
+      { id: 'officer', label: 'Investigating officer', type: 'text', required: true },
+      { id: 'recommendations', label: 'Recommendations', type: 'textarea', wide: true },
+      { id: 'signoff_name', label: 'Sign-off name', type: 'text', required: true },
+      { id: 'signoff_date', label: 'Sign-off date', type: 'date', required: true }
+    ] },
+    { id: 'attachments', title: 'Attachments', fields: [
+      { id: 'files', label: 'Photos and documents', type: 'files', wide: true,
+        hint: 'Photo and document upload opens once the database is connected' }
+    ] }
+  ];
+  FORM_SCHEMA.theft = THEFT_SCHEMA;
+
+  var CURRENCIES = ['EGP', 'USD', 'EUR', 'GBP', 'AED'];
+
   var STATUS = {
     open:      { label: 'Open',      cls: '' },
     in_review: { label: 'In review', cls: 'info' },
@@ -319,6 +387,7 @@
     var rows = records();
     var cards = INCIDENT_TYPES.map(function (t) {
       var count = rows.filter(function (r) { return r.type === t.id; }).length;
+      var hasFields = !!FORM_SCHEMA[t.id];
       return '<article class="form-card fc-' + t.cls + '">' +
         '<div class="fc-top">' +
           '<div class="fc-icon">' + icon(t.icon) + '</div>' +
@@ -326,8 +395,11 @@
           '<p>' + esc(t.blurb) + '</p>' +
         '</div>' +
         '<div class="fc-body">' +
-          '<div class="tile-foot"><span class="chip pending">Fields pending</span>' +
-          '<span class="field-count">' + (FORM_SCHEMA[t.id] ? FORM_SCHEMA[t.id].length + ' fields' : 'No fields defined') + '</span></div>' +
+          '<div class="tile-foot">' + (hasFields
+            ? '<span class="chip ok">Form ready</span>' +
+              '<span class="field-count">' + countFields(FORM_SCHEMA[t.id]) + ' fields · ' + FORM_SCHEMA[t.id].length + ' sections</span>'
+            : '<span class="chip pending">Fields pending</span>' +
+              '<span class="field-count">No fields defined</span>') + '</div>' +
         '</div>' +
         '<div class="fc-foot">' +
           '<a class="btn btn-primary btn-sm" href="#/incidents/new/' + t.id + '">Open form</a>' +
@@ -353,9 +425,9 @@
           '<p class="lede">Three incident forms. Each one opens a report that feeds the dashboard and both reports.</p>' +
         '</div><div class="actions">' + previewToggle() + '</div></div>' +
         '<div class="notice warn">' + icon('i-alert') +
-          '<div><strong>Form fields are pending your incident template</strong>' +
-          '<p>The three forms are in place, but their fields are not defined yet. When the template arrives it is analysed, ' +
-          'the required elements are listed for your approval, and only then are the fields built into the forms.</p></div></div>' +
+          '<div><strong>Theft fields are in place; Sabotage and Fire are still pending</strong>' +
+          '<p>Theft Incident is built with the field list you approved. Sabotage and Fire keep their placeholders until ' +
+          'their fields are agreed. Saving is disabled on every form until the incident schema and its access rules are settled.</p></div></div>' +
         '<div class="form-grid">' + cards + '</div>' +
         '<section class="card">' +
           '<div class="card-head"><div><h2>All incidents</h2>' +
@@ -370,58 +442,238 @@
   function viewForm(params) {
     var t = typeOf(params[1]);
     crumbsFor(['Security incident report', t.name]);
-    var nextRef = t.code + '-' + new Date().getFullYear() + '-0001';
-    var disabled = ' disabled aria-disabled="true" title="Disabled until the form fields are agreed"';
+    var schema = FORM_SCHEMA[t.id];
+    var head = '<div class="page-head"><div>' +
+        '<p class="eyebrow">Security incident report</p>' +
+        '<h1>' + esc(t.name) + '</h1>' +
+        '<p class="lede">' + esc(t.blurb) + '</p>' +
+      '</div><div class="actions"><a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>';
 
-    return {
-      title: t.name,
-      html:
-        '<div class="page-head"><div>' +
-          '<p class="eyebrow">Security incident report</p>' +
-          '<h1>' + esc(t.name) + '</h1>' +
-          '<p class="lede">' + esc(t.blurb) + '</p>' +
-        '</div><div class="actions"><a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>' +
-        '<div class="notice warn">' + icon('i-alert') +
-          '<div><strong>This form has no fields yet</strong>' +
-          '<p>The field list is taken from your incident template and confirmed with you before anything is fixed here. ' +
-          'Until then the form cannot be saved, and no incident data is stored.</p></div></div>' +
-
-        '<section class="card" style="margin-bottom:16px">' +
-          '<div class="card-head"><h2>Record identity</h2>' +
-            '<div class="right"><span class="chip">System generated</span></div></div>' +
-          '<div class="card-body"><div class="meta-grid">' +
-            '<div class="meta-item"><div class="m-lbl">Reference</div><div class="m-val mono">' + esc(nextRef) + '</div></div>' +
-            '<div class="meta-item"><div class="m-lbl">Incident type</div><div class="m-val">' + esc(t.name) + '</div></div>' +
-            '<div class="meta-item"><div class="m-lbl">Status</div><div class="m-val">' + statusChip('open') + '</div></div>' +
-            '<div class="meta-item"><div class="m-lbl">Recorded</div><div class="m-val muted">Set on save</div></div>' +
-          '</div></div>' +
-        '</section>' +
-
-        '<section class="card">' +
-          '<div class="card-head"><div><h2>Form fields</h2>' +
+    if (!schema) {
+      return {
+        title: t.name,
+        html: head +
+          '<div class="notice warn">' + icon('i-alert') +
+            '<div><strong>This form has no fields yet</strong>' +
+            '<p>The field list is taken from your incident template and confirmed with you before anything is fixed here. ' +
+            'Until then the form cannot be saved, and no incident data is stored.</p></div></div>' +
+          '<section class="card"><div class="card-head"><div><h2>Form fields</h2>' +
             '<div class="sub">Populated from the incident template</div></div>' +
             '<div class="right"><span class="chip pending">Pending</span></div></div>' +
-          '<div class="card-body">' +
-            '<div class="pending-box">' +
+            '<div class="card-body"><div class="pending-box">' +
               '<div class="pb-icon">' + icon('i-report') + '</div>' +
               '<h4>Field set pending</h4>' +
-              '<p>The sections and fields of the template will be listed here, in the template’s own order, for your review before they are built.</p>' +
+              '<p>The sections and fields of the template will be listed here, in the template own order, for your review before they are built.</p>' +
               '<div class="skeleton" aria-hidden="true">' +
                 '<div class="sk-row"><span class="sk-lbl"></span><span class="sk-in"></span></div>' +
                 '<div class="sk-row"><span class="sk-lbl"></span><span class="sk-in"></span></div>' +
                 '<div class="sk-row"><span class="sk-lbl"></span><span class="sk-in"></span></div>' +
                 '<div class="sk-row"><span class="sk-lbl"></span><span class="sk-in"></span></div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
-          '<div class="card-foot">' +
-            '<button class="btn btn-accent" ' + disabled + '>Save incident</button>' +
-            '<button class="btn" ' + disabled + '>Save draft</button>' +
-            '<a class="btn btn-ghost" href="#/incidents">Cancel</a>' +
-          '</div>' +
-        '</section>',
-      actions: ''
+              '</div></div></div>' +
+            '<div class="card-foot">' +
+              '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the form fields are agreed">Save incident</button>' +
+              '<a class="btn btn-ghost" href="#/incidents">Cancel</a></div></section>',
+        actions: ''
+      };
+    }
+
+    return {
+      title: t.name,
+      html: head +
+        '<div class="notice info">' + icon('i-report') +
+          '<div><strong>Fields in place: ' + countFields(schema) + ' across ' + schema.length + ' sections</strong>' +
+          '<p>Saving stays disabled until the incident schema and its access rules are settled, so nothing typed here is stored. ' +
+          'The field list is the one you approved; tell me if any label or option needs changing.</p></div></div>' +
+        '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema) + '</div>' +
+        '<div class="form-actions">' +
+          '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the schema and access rules are settled">' + icon('i-report') + 'Save incident</button>' +
+          '<button class="btn" data-action="validate">Review fields</button>' +
+          '<a class="btn btn-ghost" href="#/incidents">Cancel</a>' +
+          '<span class="form-count" id="form-count"></span>' +
+        '</div>',
+      actions: '',
+      after: function () { syncConditions(); validateAll(false); }
     };
+  }
+
+  function countFields(schema) {
+    return schema.reduce(function (n, sec) { return n + sec.fields.length; }, 0);
+  }
+
+  function renderForm(t, schema) {
+    var ref = t.code + '-' + new Date().getFullYear() + '-0001';
+    var sections = schema.map(function (sec, i) {
+      var required = sec.fields.filter(function (f) { return f.required; }).length;
+      return '<section class="card f-section">' +
+        '<div class="card-head"><h2><span class="sec-n">' + (i + 1) + '</span>' + esc(sec.title) + '</h2>' +
+          '<div class="right"><span class="chip">' + sec.fields.length + ' fields' +
+          (required ? ' · ' + required + ' required' : '') + '</span></div></div>' +
+        '<div class="card-body"><div class="f-grid">' +
+          sec.fields.map(function (f) { return renderField(f, ref); }).join('') +
+        '</div></div></section>';
+    }).join('');
+    return sections;
+  }
+
+  function renderField(f, ref) {
+    var id = 'f-' + f.id;
+    var attrs = ' id="' + id + '" name="' + f.id + '" data-field="' + f.id + '"';
+    var req = f.required ? '<span class="req" aria-hidden="true">*</span>' : '';
+    var when = f.when ? ' data-when="' + f.when.field + ':' + f.when.is + '"' : '';
+    var control = '', group = false;
+    switch (f.type) {
+      case 'auto':
+        control = '<div class="inp auto" id="' + id + '">' + esc(ref) + '</div>';
+        break;
+      case 'text':
+        control = '<input class="inp" type="text" autocomplete="off"' + attrs + '>';
+        break;
+      case 'date':
+        control = '<input class="inp" type="date"' + attrs + '>';
+        break;
+      case 'datetime':
+        control = '<input class="inp" type="datetime-local"' + attrs + '>';
+        break;
+      case 'number':
+        control = '<input class="inp" type="number" min="' + (f.min === undefined ? 0 : f.min) +
+          '" step="' + (f.step || '1') + '"' + (f.value !== undefined ? ' value="' + f.value + '"' : '') + attrs + '>';
+        break;
+      case 'money':
+        control = '<div class="money"><input class="inp" type="number" min="0" step="' + (f.step || '0.01') + '"' + attrs + '>' +
+          '<select class="inp ccy" id="' + id + '-ccy" aria-label="Currency">' +
+          CURRENCIES.map(function (c) { return '<option' + (c === 'EGP' ? ' selected' : '') + '>' + c + '</option>'; }).join('') +
+          '</select></div>';
+        break;
+      case 'textarea':
+        control = '<textarea class="inp ta" rows="3"' + attrs + '></textarea>';
+        break;
+      case 'select':
+        control = '<select class="inp"' + attrs + '><option value="">Select</option>' +
+          f.options.map(function (o) {
+            return '<option' + (f.value === o ? ' selected' : '') + '>' + esc(o) + '</option>';
+          }).join('') + '</select>';
+        break;
+      case 'yesno':
+        group = true;
+        control = '<div class="radio-row">' + [['yes', 'Yes'], ['no', 'No']].map(function (o) {
+          return '<label class="rdo"><input type="radio" name="' + f.id + '" data-field="' + f.id + '" value="' + o[0] + '"><span>' + o[1] + '</span></label>';
+        }).join('') + '</div>';
+        break;
+      case 'radio':
+        group = true;
+        control = '<div class="radio-row">' + f.options.map(function (o) {
+          return '<label class="rdo"><input type="radio" name="' + f.id + '" data-field="' + f.id + '" value="' + esc(o.v) + '"><span>' + esc(o.t) + '</span></label>';
+        }).join('') + '</div>';
+        break;
+      case 'checks':
+        group = true;
+        control = '<div class="check-grid">' + f.options.map(function (o) {
+          return '<label class="chk"><input type="checkbox" name="' + f.id + '" data-field="' + f.id + '" value="' + esc(o) + '"><span>' + esc(o) + '</span></label>';
+        }).join('') + '</div>';
+        break;
+      case 'files':
+        group = true;
+        control = '<div class="file-drop"><input type="file" multiple disabled id="' + id + '">' +
+          '<span class="small muted">Upload is disabled until the database is connected</span></div>';
+        break;
+    }
+    return '<div class="fld' + (f.wide ? ' wide' : '') + '"' + when + '>' +
+      (group
+        ? '<span class="f-lbl">' + esc(f.label) + req + '</span>'
+        : '<label class="f-lbl" for="' + id + '">' + esc(f.label) + req + '</label>') +
+      control +
+      (f.hint ? '<div class="hint">' + esc(f.hint) + '</div>' : '') +
+      '<div class="err" id="e-' + f.id + '" role="alert"></div>' +
+    '</div>';
+  }
+
+  function currentSchema() {
+    var host = document.querySelector('[data-form]');
+    return host ? FORM_SCHEMA[host.getAttribute('data-form')] : null;
+  }
+
+  function fieldNodes(fid) {
+    return Array.prototype.slice.call(document.querySelectorAll('[data-field="' + fid + '"]'));
+  }
+
+  function fieldValue(fid) {
+    var els = fieldNodes(fid);
+    if (!els.length) return '';
+    var el = els[0];
+    if (el.type === 'checkbox') {
+      return els.filter(function (e) { return e.checked; }).map(function (e) { return e.value; });
+    }
+    if (el.type === 'radio') {
+      var picked = els.filter(function (e) { return e.checked; })[0];
+      return picked ? picked.value : '';
+    }
+    return String(el.value || '').trim();
+  }
+
+  function isVisible(f) {
+    if (!f.when) return true;
+    return fieldValue(f.when.field) === f.when.is;
+  }
+
+  function setError(fid, msg) {
+    var box = document.getElementById('e-' + fid);
+    var els = fieldNodes(fid);
+    if (box) box.textContent = msg || '';
+    els.forEach(function (el) {
+      if (msg) el.setAttribute('aria-invalid', 'true'); else el.removeAttribute('aria-invalid');
+    });
+    var wrap = box && box.parentElement;
+    if (wrap) wrap.classList.toggle('has-error', !!msg);
+  }
+
+  function syncConditions() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-when]'), function (el) {
+      var parts = el.getAttribute('data-when').split(':');
+      el.hidden = fieldValue(parts[0]) !== parts[1];
+    });
+  }
+
+  function validateAll(showErrors) {
+    var schema = currentSchema();
+    if (!schema) return { invalid: 0, done: 0, total: 0 };
+    if (showErrors === undefined) showErrors = true;
+    var invalid = 0, done = 0, total = 0;
+    schema.forEach(function (sec) {
+      sec.fields.forEach(function (f) {
+        if (f.type === 'auto' || f.type === 'files') return;
+        var visible = isVisible(f);
+        var v = fieldValue(f.id);
+        var empty = Array.isArray(v) ? v.length === 0 : v === '';
+        if (!visible) { setError(f.id, ''); return; }
+        if (f.required) total += 1;
+        var msg = '';
+        if (f.required && empty) msg = 'This field is required.';
+        else if (f.type === 'number' && !empty && Number(v) < (f.min === undefined ? 0 : f.min)) {
+          msg = 'Enter a number of ' + (f.min === undefined ? 0 : f.min) + ' or more.';
+        } else if (f.type === 'money' && !empty && Number(v) < 0) {
+          msg = 'Value cannot be negative.';
+        }
+        if (!msg && f.type === 'datetime' && !empty) {
+          var other = f.id === 'reported_at' ? fieldValue('incident_at') : '';
+          if (other && new Date(v) < new Date(other)) msg = 'Reported time is before the incident time.';
+        }
+        if (showErrors) setError(f.id, msg);
+        if (msg) invalid += 1;
+        if (f.required && !empty && !msg) done += 1;
+      });
+    });
+    var counter = document.getElementById('form-count');
+    if (counter) {
+      counter.className = 'form-count' + (invalid ? ' bad' : '');
+      counter.innerHTML = done + ' of ' + total + ' required fields complete' +
+        (invalid && showErrors ? ' <strong>· ' + invalid + ' to fix</strong>' : '');
+    }
+    return { invalid: invalid, done: done, total: total };
+  }
+
+  function focusFirstError() {
+    var el = document.querySelector('.fld.has-error .inp, .fld.has-error input');
+    if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
 
   /* ------------------------------------------------------------ dashboard */
@@ -719,9 +971,19 @@
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
     if (action === 'print') { window.print(); }
+    if (action === 'validate') { syncConditions(); var r = validateAll(); focusFirstError(); el.blur(); }
+  });
+
+  document.addEventListener('input', function (e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-field')) {
+      syncConditions(); validateAll();
+    }
   });
 
   document.addEventListener('change', function (e) {
+    if (e.target && e.target.getAttribute && e.target.getAttribute('data-field')) {
+      syncConditions(); validateAll();
+    }
     if (e.target.id === 'rec-select') { selectedRef = e.target.value; route(); }
     if (e.target.id === 'rec-type') { reportFilterType = e.target.value; selectedRef = null; route(); }
     if (e.target.id === 'stat-period') { statPeriod = e.target.value; route(); }
