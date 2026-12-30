@@ -718,7 +718,13 @@
     { id: 'users.manage',     label: 'Create accounts and set privileges', group: 'Settings' }
   ];
 
+  /* Helframawy belongs to Hany himself: the Security Manager's own account, full
+     privileges, and the name-combination generator steps around it. */
+  var RESERVED_USERNAMES = ['helframawy'];
+
   var ACCOUNTS = [
+    { id: 'acc-0', name: 'Hany Elframawy', username: 'helframawy', role: 'security_manager',
+      privileges: PRIVILEGES.map(function (p) { return p.id; }), reserved: true },
     { id: 'acc-1', name: 'Hassan Ragab', username: 'hragab', role: 'security_manager',
       privileges: PRIVILEGES.map(function (p) { return p.id; }), example: true },
     { id: 'acc-2', name: 'Omar Fahmy', username: 'ofahmy', role: 'deputy_security_manager',
@@ -729,10 +735,17 @@
   function usernameFor(fullName) {
     var parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
     if (parts.length < 2) return '';
-    return (parts[0].charAt(0) + parts[parts.length - 1]).toLowerCase();
+    var made = (parts[0].charAt(0) + parts[parts.length - 1]).toLowerCase();
+    /* a reserved name is never handed out: the generator moves to the next one */
+    if (RESERVED_USERNAMES.indexOf(made) !== -1) made = made + '2';
+    return made;
   }
   function usernameTaken(name, exceptId) {
     var key = String(name || '').toLowerCase();
+    if (RESERVED_USERNAMES.indexOf(key) !== -1) {
+      var own = ACCOUNTS.filter(function (a) { return a.username.toLowerCase() === key; })[0];
+      if (!own || own.id !== exceptId) return true;   /* reserved: never offered to anyone else */
+    }
     return ACCOUNTS.some(function (a) { return a.username.toLowerCase() === key && a.id !== exceptId; });
   }
   function passwordRule(pw) {
@@ -797,7 +810,8 @@
       title: 'Users & accounts',
       html: '<div class="page-head"><div><p class="eyebrow">Team</p><h1>Users &amp; accounts</h1>' +
           '<p class="lede">Each person has one account, its own username and its own privileges. The username is the first letter of the given name plus the family name, ' +
-          'and case does not matter. Passwords are 8 characters or more, letters and digits.</p></div>' +
+          'and case does not matter. Passwords are 8 characters or more, letters and digits. ' +
+          '<strong>Helframawy</strong> is reserved for the Security Manager and is never given to anyone else.</p></div>' +
           '<div class="actions"><a class="btn btn-ghost" href="#/hierarchy">' + icon('i-grid') + 'Hierarchy</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Accounts</h2>' +
           '<div class="sub">' + ACCOUNTS.length + (ACCOUNTS.length === 1 ? ' account' : ' accounts') + '</div></div>' +
