@@ -610,7 +610,7 @@
       '</div>' +
       '<footer class="sheet-foot"><span>' + esc(CONFIG.appName) + '</span>' +
         '<span>·</span><span>Generated ' + esc(fmtStamp(new Date().toISOString())) + '</span>' +
-        '<span class="pg">Page 1 of 1</span></footer>' +
+        '</footer>' +
     '</article>';
   }
 
@@ -705,7 +705,7 @@
           '</div>' +
           '<footer class="sheet-foot"><span>' + esc(CONFIG.appName) + '</span><span>·</span>' +
             '<span>Generated ' + esc(fmtStamp(new Date().toISOString())) + '</span>' +
-            '<span class="pg">Page 1 of 1</span></footer>' +
+            '</footer>' +
         '</article>',
       actions: ''
     };
