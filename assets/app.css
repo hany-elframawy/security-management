@@ -604,3 +604,11 @@ body.signed-out #view{max-width:none}
 .rights{margin-top:8px;font-size:10px;color:var(--faint);line-height:1.4}
 .sheet-rights{margin-top:6px;font-size:8pt;color:#8b99ab;text-align:center;letter-spacing:.02em}
 @media print{.sheet-rights{font-size:7pt;margin-top:4px}}
+
+/* client and service provider: an identifying label, app only */
+.who{display:flex;flex-direction:column;gap:2px;margin:10px 14px 2px;padding:8px 10px;border:1px solid rgba(255,255,255,.10);border-radius:8px;background:rgba(255,255,255,.04)}
+.who span{font-size:10.5px;line-height:1.35;color:rgba(226,232,240,.72);letter-spacing:.02em}
+.who b{font-weight:600;color:rgba(226,232,240,.95);margin-right:4px}
+.who-login{margin:10px 0 0;border-color:#e2e8f0;background:#f8fafc;border-radius:8px}
+.who-login span{color:#475569}
+.who-login b{color:#0b1220}
