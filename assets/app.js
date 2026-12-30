@@ -46,6 +46,8 @@
   /* Theft Incident — field list supplied by the client, grouped in his sections. */
   var THEFT_SCHEMA = [
     { id: 'incident', title: 'Incident', fields: [
+      { id: 'title', label: 'Incident title', type: 'text', required: true, wide: true,
+        hint: 'One line naming the incident, for example “Tools taken from the store room”' },
       { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
       { id: 'incident_at', label: 'Date and time of incident', type: 'datetime', required: true },
       { id: 'reported_at', label: 'Date and time reported', type: 'datetime', required: true },
@@ -99,9 +101,9 @@
     ] },
     { id: 'assessment', title: 'Assessment', fields: [
       { id: 'severity', label: 'Severity', type: 'select', required: true,
-        options: ['Low', 'Medium', 'High', 'Critical'] },
-      { id: 'status', label: 'Status', type: 'select', required: true,
-        options: ['Open', 'In review', 'Closed'], value: 'Open' },
+        options: ['Major Incident', 'Minor Incident'] },
+      { id: 'status', label: 'Status', type: 'auto', value: 'Pending',
+        hint: 'Set by the workflow: Pending when submitted, Closed when the Security Manager saves it' },
       { id: 'officer', label: 'Investigating officer', type: 'text', required: true },
       { id: 'recommendations', label: 'Recommendations', type: 'textarea', wide: true },
       { id: 'signoff_name', label: 'Sign-off name', type: 'text', required: true },
@@ -116,10 +118,11 @@
 
   var CURRENCIES = ['EGP', 'USD', 'EUR', 'GBP', 'AED'];
 
+  /* Two statuses only: Pending while the deputy's report waits for review,
+     Closed once the Security Manager saves it. */
   var STATUS = {
-    open:      { label: 'Open',      cls: '' },
-    in_review: { label: 'In review', cls: 'info' },
-    closed:    { label: 'Closed',    cls: 'ok' }
+    pending: { label: 'Pending', cls: 'info' },
+    closed:  { label: 'Closed',  cls: 'ok' }
   };
 
   /* ----------------------------------------------------------------- data */
@@ -180,7 +183,7 @@
       ['fire', 6], ['theft', 8], ['sabotage', 9]
     ];
     var seq = { THF: 0, SAB: 0, FIR: 0 };
-    var statuses = ['closed', 'closed', 'open', 'closed', 'in_review'];
+    var statuses = ['closed', 'pending', 'closed', 'closed', 'pending'];
     plan.forEach(function (p, i) {
       var type = INCIDENT_TYPES.filter(function (t) { return t.id === p[0]; })[0];
       var d = new Date(today.getFullYear(), today.getMonth() - p[1], Math.min(26, 3 + ((i * 7) % 22)));
@@ -189,6 +192,9 @@
         id: type.code + '-' + d.getFullYear() + '-' + String(seq[type.code]).padStart(4, '0'),
         type: type.id,
         status: statuses[i % statuses.length],
+        title: (type.id === 'theft' ? 'Tools taken from the store room'
+              : type.id === 'fire'  ? 'Smoke in the loading bay'
+              : 'Cable cut at the perimeter fence') + ' ' + seq[type.code],
         created_at: d.toISOString(),
         narrative: p[0] === 'theft'
           ? 'The duty officer was called to the store room at 21:40 by the night supervisor. ' +
@@ -288,6 +294,8 @@
       crumb: ['Security incident report'] },
     { re: /^\/incidents\/new\/(theft|sabotage|fire)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
       crumb: ['Security incident report', 'Form'] },
+    { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
+      crumb: ['Security incident report', 'All incidents'] },
     { re: /^\/dashboard$/,          view: viewDashboard,   nav: 'dashboard',   title: 'Dashboard',
       crumb: ['Dashboard'] },
     { re: /^\/reports\/individual$/,  view: viewIndividual,  nav: 'individual',  title: 'Individual report',
@@ -563,7 +571,7 @@
     var control = '', group = false;
     switch (f.type) {
       case 'auto':
-        control = '<div class="inp auto" id="' + id + '">' + esc(ref) + '</div>';
+        control = '<div class="inp auto" id="' + id + '">' + esc(f.value || ref) + '</div>';
         break;
       case 'text':
         control = '<input class="inp" type="text" autocomplete="off"' + attrs + '>';
@@ -742,6 +750,40 @@
   }
 
   /* ------------------------------------------------------------ dashboard */
+
+  /* ------------------------------------------------------- all incidents */
+
+  function viewAllIncidents() {
+    var rows = records();
+    var head = '<div class="page-head"><div>' +
+        '<p class="eyebrow">Security incident report</p>' +
+        '<h1>All incidents</h1>' +
+        '<p class="lede">Every incident, newest first: status, incident code and title. A deputy sees the reports he made; the Security Manager sees all of them.</p>' +
+      '</div><div class="actions"><a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>';
+
+    if (!rows.length) {
+      return { title: 'All incidents',
+        html: head + emptyState('No incidents yet',
+          'Reports appear here the moment a deputy submits one. Nothing has been submitted yet.', 'i-report'),
+        actions: '' };
+    }
+
+    var body = '<div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Status</th><th>Incident code</th><th>Incident title</th><th></th>' +
+      '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td>' + statusChip(r.status) + '</td>' +
+          '<td class="mono">' + esc(r.id) + '</td>' +
+          '<td>' + esc(r.title || 'Untitled incident') + '</td>' +
+          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual">Open report</a></td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+    return { title: 'All incidents',
+      html: head + '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
+        '<div class="sub">' + rows.length + (rows.length === 1 ? ' incident' : ' incidents') + ' · newest first</div></div></div>' +
+        body + '</section>',
+      actions: '' };
+  }
 
   function viewDashboard() {
     var rows = records();
