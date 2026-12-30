@@ -779,3 +779,4 @@ body.signed-out #view{max-width:none}
 .perm-company .f-lbl{margin:0;white-space:nowrap;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:650}
 .perm-company .inp{max-width:420px}
 @media print{.perm-company .inp{border:0;border-bottom:1px solid #cbd5e1;border-radius:0;max-width:none;flex:1}}
+.perm-items th.colour,.perm-items td.colour{width:110px}

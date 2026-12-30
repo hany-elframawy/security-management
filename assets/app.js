@@ -571,7 +571,7 @@
       crumb: ['Risk', 'Risk dashboard'] },
     { re: /^\/permissions$/,        view: viewPermissions, nav: 'permissions', title: 'Security permissions',
       crumb: ['Permissions'] },
-    { re: /^\/permissions\/(entry|exit|labour|in|out)$/, view: viewPermission, nav: 'permissions', title: 'Security permission',
+    { re: /^\/permissions\/(entry|exit|labour|vehicle|in|out)$/, view: viewPermission, nav: 'permissions', title: 'Security permission',
       crumb: ['Permissions', 'Form'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Locations',
       crumb: ['Settings', 'Locations'] },
@@ -1747,8 +1747,8 @@
         desc: 'The incident forms: Theft, Sabotage, Fire, Harassment and Physical violence, each with its own field list.',
         chip: '<span class="chip ok">5 forms</span>' },
       { href: '#/permissions', icon: 'i-file', title: 'Security permissions',
-        desc: 'Material entry, material exit and labour: three permission forms, each with a serial the app generates, the three sign-offs and a blank PDF.',
-        chip: '<span class="chip ok">3 forms</span>' },
+        desc: 'Material entry, material exit, labour and vehicle entry: four permission forms, each with a serial the app generates, the three sign-offs and a blank PDF.',
+        chip: '<span class="chip ok">4 forms</span>' },
       { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
         desc: 'Every incident with its status, its code and its title, newest first.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
@@ -1918,6 +1918,11 @@
       blurb: 'Labour coming on site: the company, the people requested and their national ID numbers.',
       company: true,
       cols: [['SN', 'sn'], ['Name', ''], ['National ID No.', ''], ['Company', ''], ['Remarks', '']]
+    },
+    vehicle: {
+      id: 'vehicle', title: 'Vehicle Entry Permission', prefix: 'VE', short: 'Vehicle entry',
+      blurb: 'Vehicles coming on site: the driver, the licence or ID, the plate numbers and the colour.',
+      cols: [['SN', 'sn'], ['Driver name', ''], ['Driving license or NID', ''], ['Plate numbers', ''], ['Colour', 'colour'], ['Remarks', '']]
     }
   };
 
@@ -1982,7 +1987,7 @@
   }
 
   function viewPermissions() {
-    var tiles = [PERMS.entry, PERMS.exit, PERMS.labour].map(function (p) {
+    var tiles = [PERMS.entry, PERMS.exit, PERMS.labour, PERMS.vehicle].map(function (p) {
       return '<a class="tile" href="#/permissions/' + p.id + '">' +
         '<span class="tile-icon">' + icon('i-file') + '</span>' +
         '<div style="min-width:0"><h3>' + esc(p.title) + '</h3>' +
@@ -1994,7 +1999,7 @@
       title: 'Security permissions',
       html: '<div class="page-head"><div><p class="eyebrow">Workspace</p>' +
           '<h1>Security permissions</h1>' +
-          '<p class="lede">Three permissions on one design: material coming in, material going out and labour. ' +
+          '<p class="lede">Four permissions on one design: material coming in, material going out, labour and vehicles. ' +
           'Each carries its own generated serial, the requester block, the items table, the remarks and the three sign-offs.</p>' +
         '</div></div>' +
         '<div class="tiles">' + tiles + '</div>',
