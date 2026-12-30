@@ -37,6 +37,10 @@
       icon: 'i-alert',    blurb: 'Any vehicle with an object or with another vehicle: what was involved, the damage, the injuries and what was reported.' }
   ];
 
+  /* Types with a Word version of the blank sheet built and shipped. A type without one
+     hides the button rather than offering a download that goes nowhere. */
+  var WORD_READY = ['theft', 'sabotage', 'fire', 'injury', 'collision'];
+
   /* Shared opening sections, so every incident type records the same envelope. */
   function incidentHead(typeLabel) {
     return [
@@ -2100,12 +2104,13 @@
         '<div class="page-head"><div>' +
           '<p class="eyebrow">Section one</p>' +
           '<h1>Security incident report</h1>' +
-          '<p class="lede">Three incident forms. Each one opens a report that feeds the dashboard and both reports.</p>' +
+          '<p class="lede">' + INCIDENT_TYPES.length + ' incident forms, each with its own field list. Every record they hold ' +
+            'feeds the dashboard and both reports.</p>' +
         '</div><div class="actions">' + previewToggle() + '</div></div>' +
-        '<div class="notice warn">' + icon('i-alert') +
-          '<div><strong>Theft fields are in place; Sabotage and Fire are still pending</strong>' +
-          '<p>Theft Incident is built with the field list you approved. Sabotage and Fire keep their placeholders until ' +
-          'their fields are agreed. Saving is disabled on every form until the field lists are agreed and sign-in is added.</p></div></div>' +
+        '<div class="notice">' + icon('i-file') +
+          '<div><strong>All ' + INCIDENT_TYPES.length + ' forms carry a field list</strong>' +
+          '<p>' + INCIDENT_TYPES.map(function (t) { return t.name; }).join(', ') +
+          '. Saving is disabled on every form until the field lists are agreed and sign-in is added, so nothing typed here is stored.</p></div></div>' +
         '<div class="form-grid">' + cards + '</div>' +
         '<section class="card">' +
           '<div class="card-head"><div><h2>All incidents</h2>' +
@@ -2259,7 +2264,8 @@
         '<p class="lede">' + esc(t.blurb) + '</p>' +
       '</div><div class="actions">' +
         '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
-        '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' +
+        (WORD_READY.indexOf(t.id) >= 0
+          ? '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' : '') +
         '<a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>';
 
     if (!schema) {
@@ -2302,7 +2308,8 @@
           '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the field lists are agreed">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
           '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
-        '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' +
+        (WORD_READY.indexOf(t.id) >= 0
+          ? '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' : '') +
           '<a class="btn btn-ghost" href="#/incidents">Cancel</a>' +
           '<span class="form-count" id="form-count"></span>' +
         '</div>',
@@ -2568,7 +2575,8 @@
         return '<tr><td>' + statusChip(r.status) + '</td>' +
           '<td class="mono">' + esc(r.id) + '</td>' +
           '<td>' + esc(r.title || 'Untitled incident') + '</td>' +
-          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual">Open report</a></td></tr>';
+          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual"' +
+            ' data-action="open-report" data-ref="' + esc(r.id) + '">Open report</a></td></tr>';
       }).join('') + '</tbody></table></div>';
 
     return { title: 'All incidents',
@@ -3338,6 +3346,10 @@
     if (!el) return;
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
+    if (action === 'open-report') {
+      var wantRef = el.getAttribute('data-ref');
+      if (wantRef) { selectedRef = wantRef; reportFilterType = 'all'; }
+    }
     if (action === 'blank-pdf' || action === 'export-incident') { /* handled below */ }
     if (action === 'form-docx') {
       var ftype = el.getAttribute('data-type');
