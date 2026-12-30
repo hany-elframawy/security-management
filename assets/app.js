@@ -438,6 +438,8 @@
       crumb: ['Risk', 'Risk Assessment'] },
     { re: /^\/hierarchy$/,          view: viewHierarchy,   nav: 'hierarchy',   title: 'Hierarchy',
       crumb: ['Team', 'Hierarchy'] },
+    { re: /^\/users\/([^/]+)$/,      view: viewAccount,     nav: 'users',       title: 'Account',
+      crumb: ['Team', 'Users & accounts', 'Account'] },
     { re: /^\/users$/,              view: viewUsers,       nav: 'users',       title: 'Users & accounts',
       crumb: ['Team', 'Users & accounts'] },
     { re: /^\/dashboard$/,          view: viewDashboard,   nav: 'dashboard',   title: 'Dashboard',
@@ -626,6 +628,7 @@
   var ROLE_LABEL = {
     security_manager: 'Security Manager',
     deputy_security_manager: 'Deputy Security Manager',
+    administrator: 'Administrator',
     admin: 'Administrator'
   };
 
@@ -690,44 +693,144 @@
 
   /* --------------------------------------------------------------- users */
 
-  function viewUsers() {
-    var t = team();
-    var rows = t.people.slice().sort(function (a, b) {
-      return (a.role === b.role) ? String(a.name).localeCompare(String(b.name)) : (a.role === 'security_manager' ? -1 : 1);
-    });
-    var table = '<div class="table-wrap"><table class="data"><thead><tr>' +
-        '<th>Name</th><th>Sign-in</th><th>Role</th><th>Reports to</th><th></th></tr></thead><tbody>' +
-      rows.map(function (p) {
-        var boss = p.role === 'security_manager' ? '—' : 'Security Manager';
-        return '<tr><td>' + esc(p.name || '—') + '</td>' +
-          '<td class="mono">' + esc(p.email || '—') + '</td>' +
-          '<td>' + esc(ROLE_LABEL[p.role] || p.role) + '</td>' +
-          '<td class="muted">' + esc(boss) + '</td>' +
-          '<td class="right">' + (p.example ? '<span class="chip">Example</span>' : '<span class="chip ok">Active</span>') + '</td></tr>';
-      }).join('') + '</tbody></table></div>';
+  /* ------------------------------------------------------- users & accounts
+     Accounts follow the client's rules:
+       · the username is the first letter of the given name plus the family name
+         (Hassan Ragab becomes Hragab), and case is not significant
+       · the password is at least 8 characters, letters and digits
+       · every account carries its own privileges, and only the Security Manager
+         can change them. */
+  var PRIVILEGES = [
+    { id: 'incidents.view',   label: 'See incident reports',        group: 'Incidents' },
+    { id: 'incidents.create', label: 'File an incident report',     group: 'Incidents' },
+    { id: 'incidents.edit',   label: 'Edit or close an incident',   group: 'Incidents' },
+    { id: 'risk.view',        label: 'See the risk register',       group: 'Risk' },
+    { id: 'risk.edit',        label: 'Add and change risks',        group: 'Risk' },
+    { id: 'keys.view',        label: 'See the key register',        group: 'Keys' },
+    { id: 'keys.edit',        label: 'Update keys and issue them',  group: 'Keys' },
+    { id: 'manpower.view',    label: 'See the manpower register',   group: 'Manpower' },
+    { id: 'manpower.edit',    label: 'Add and change people',       group: 'Manpower' },
+    { id: 'attendance.view',  label: 'See attendance sheets',       group: 'Attendance' },
+    { id: 'attendance.edit',  label: 'Enter and change attendance', group: 'Attendance' },
+    { id: 'reports.view',     label: 'Open the reports',            group: 'Reports' },
+    { id: 'reports.export',   label: 'Print and export documents',  group: 'Reports' },
+    { id: 'sites.manage',     label: 'Manage the sites list',       group: 'Settings' },
+    { id: 'users.manage',     label: 'Create accounts and set privileges', group: 'Settings' }
+  ];
 
-    var form = '<section class="card"><div class="card-head"><div><h2>Create an account</h2>' +
-        '<div class="sub">The Security Manager creates the account and hands over its sign-in</div></div>' +
-        '<div class="right"><span class="chip pending">Switches on with sign-in</span></div></div>' +
+  var ACCOUNTS = [
+    { id: 'acc-1', name: 'Hassan Ragab', username: 'hragab', role: 'security_manager',
+      privileges: PRIVILEGES.map(function (p) { return p.id; }), example: true },
+    { id: 'acc-2', name: 'Omar Fahmy', username: 'ofahmy', role: 'deputy_security_manager',
+      privileges: ['incidents.view', 'incidents.create', 'risk.view', 'keys.view', 'manpower.view',
+                   'attendance.view', 'reports.view'], example: true }
+  ];
+
+  function usernameFor(fullName) {
+    var parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+    if (parts.length < 2) return '';
+    return (parts[0].charAt(0) + parts[parts.length - 1]).toLowerCase();
+  }
+  function usernameTaken(name, exceptId) {
+    var key = String(name || '').toLowerCase();
+    return ACCOUNTS.some(function (a) { return a.username.toLowerCase() === key && a.id !== exceptId; });
+  }
+  function passwordRule(pw) {
+    if (!pw || pw.length < 8) return 'At least 8 characters.';
+    if (!/[A-Za-z]/.test(pw) || !/[0-9]/.test(pw)) return 'Letters and digits, both.';
+    return '';
+  }
+  function canManageAccounts(session) {
+    return !!session && (session.role === 'security_manager' || session.role === 'admin');
+  }
+
+  function privilegeList(checked, disabled) {
+    var groups = [];
+    PRIVILEGES.forEach(function (p) { if (groups.indexOf(p.group) === -1) groups.push(p.group); });
+    return groups.map(function (g) {
+      return '<div class="priv-group"><div class="priv-head">' + esc(g) + '</div>' +
+        PRIVILEGES.filter(function (p) { return p.group === g; }).map(function (p) {
+          var on = checked.indexOf(p.id) !== -1;
+          return '<label class="priv"><input type="checkbox" data-priv="' + esc(p.id) + '"' + (on ? ' checked' : '') +
+            (disabled ? ' disabled' : '') + '> <span>' + esc(p.label) + '</span></label>';
+        }).join('') + '</div>';
+    }).join('');
+  }
+
+  function viewUsers() {
+    var session = AUTH.session();
+    var canManage = canManageAccounts(session);
+    var rows = ACCOUNTS.map(function (a) {
+      return '<tr><td><strong>' + esc(a.name) + '</strong></td>' +
+        '<td class="mono">' + esc(a.username) + '</td>' +
+        '<td>' + esc(ROLE_LABEL[a.role] || a.role) + '</td>' +
+        '<td class="num muted">' + a.privileges.length + ' of ' + PRIVILEGES.length + '</td>' +
+        '<td class="right"><a class="btn btn-sm btn-ghost" href="#/users/' + encodeURIComponent(a.id) + '">' +
+          (canManage ? 'Privileges' : 'View') + '</a></td></tr>';
+    }).join('');
+
+    var createForm = '<section class="card"><div class="card-head"><div><h2>Create an account</h2>' +
+        '<div class="sub">Only the Security Manager creates accounts and sets what each one can reach. ' +
+          'The administrator keeps Manpower and Attendance and their reports, and reports to the Security Manager.</div></div>' +
+        '<div class="right">' + (canManage ? '<span class="chip ok">Allowed</span>' : '<span class="chip">Security Manager only</span>') + '</div></div>' +
       '<div class="card-body"><div class="f-grid">' +
-        '<div class="fld"><label class="f-lbl" for="u-name">Name</label><input class="inp" id="u-name" type="text" disabled placeholder="Full name"></div>' +
-        '<div class="fld"><label class="f-lbl" for="u-login">Username or email</label><input class="inp" id="u-login" type="text" disabled placeholder="name@company.com"></div>' +
-        '<div class="fld"><label class="f-lbl" for="u-role">Role</label><select class="inp" id="u-role" disabled>' +
-          '<option>Deputy Security Manager</option><option>Security Manager</option></select></div>' +
-      '</div></div>' +
-      '<div class="card-foot"><button class="btn btn-accent" disabled aria-disabled="true" title="Available once sign-in is switched on">' + icon('i-report') + 'Create account and issue sign-in</button>' +
-      '<span class="small muted">Nothing is sent by email: the sign-in is handed over inside the app.</span></div></section>';
+        '<div class="fld"><label class="f-lbl" for="u-name">Full name</label>' +
+          '<input class="inp" id="u-name" type="text" placeholder="Hassan Ragab"' + (canManage ? '' : ' disabled') + '>' +
+          '<p class="f-hint">The username follows the name: H for Hassan, plus Ragab.</p></div>' +
+        '<div class="fld"><label class="f-lbl" for="u-login">Username</label>' +
+          '<input class="inp" id="u-login" type="text" placeholder="Hragab" autocapitalize="none"' + (canManage ? '' : ' disabled') + '>' +
+          '<p class="f-hint" id="u-login-note">Case does not matter: Hragab and hragab are the same account.</p></div>' +
+        '<div class="fld"><label class="f-lbl" for="u-pass">Password</label>' +
+          '<input class="inp" id="u-pass" type="password" autocomplete="new-password"' + (canManage ? '' : ' disabled') + '>' +
+          '<p class="f-hint">8 characters or more, letters and digits.</p></div>' +
+        '<div class="fld"><label class="f-lbl" for="u-role">Role</label><select class="inp" id="u-role"' + (canManage ? '' : ' disabled') + '>' +
+          '<option value="deputy_security_manager">Deputy Security Manager</option>' +
+          '<option value="security_manager">Security Manager</option>' +
+          '<option value="administrator">Administrator</option></select></div>' +
+      '</div>' +
+      '<div class="priv-wrap"><div class="priv-title">Privileges for this account</div>' + privilegeList([], !canManage) + '</div>' +
+      '<div class="u-err" id="u-err" role="alert"></div></div>' +
+      '<div class="card-foot"><button class="btn btn-accent" data-action="account-create"' + (canManage ? '' : ' disabled') + '>Create the account</button>' +
+      '<span class="small muted">Saved in this session only: accounts switch on with sign-in and the database.</span></div></section>';
 
     return {
       title: 'Users & accounts',
-      html: '<div class="page-head"><div>' +
-          '<p class="eyebrow">Team</p><h1>Users &amp; accounts</h1>' +
-          '<p class="lede">One Security Manager and the Deputies who report to him. Each account has its own sign-in and its own role.</p>' +
-        '</div><div class="actions"><a class="btn btn-ghost" href="#/hierarchy">' + icon('i-grid') + 'Hierarchy</a></div></div>' +
+      html: '<div class="page-head"><div><p class="eyebrow">Team</p><h1>Users &amp; accounts</h1>' +
+          '<p class="lede">Each person has one account, its own username and its own privileges. The username is the first letter of the given name plus the family name, ' +
+          'and case does not matter. Passwords are 8 characters or more, letters and digits.</p></div>' +
+          '<div class="actions"><a class="btn btn-ghost" href="#/hierarchy">' + icon('i-grid') + 'Hierarchy</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Accounts</h2>' +
-          '<div class="sub">' + rows.length + (rows.length === 1 ? ' account' : ' accounts') + '</div></div>' +
-          '<div class="right">' + (t.example ? exampleChip() : '<span class="chip ok">Live accounts</span>') + '</div></div>' +
-          table + '</section>' + form,
+          '<div class="sub">' + ACCOUNTS.length + (ACCOUNTS.length === 1 ? ' account' : ' accounts') + '</div></div>' +
+          '<div class="right"><span class="chip pending">Session only until sign-in is on</span></div></div>' +
+          '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th class="num">Privileges</th><th></th></tr></thead><tbody>' +
+          rows + '</tbody></table></div></section>' + createForm,
+      actions: ''
+    };
+  }
+
+  function viewAccount(id) {
+    var session = AUTH.session();
+    var canManage = canManageAccounts(session);
+    var a = ACCOUNTS.filter(function (x) { return x.id === id; })[0];
+    if (!a) {
+      return { title: 'Account', html: '<div class="page-head"><div><h1>Account</h1></div></div>' +
+        '<section class="card"><div class="card-body"><p>No account with that reference.</p>' +
+        '<p><a class="btn" href="#/users">Back to the accounts</a></p></div></section>', actions: '' };
+    }
+    return {
+      title: a.name + ' · account',
+      html: '<div class="page-head"><div><p class="eyebrow">Users &amp; accounts</p><h1>' + esc(a.name) + '</h1>' +
+          '<p class="lede">Username <span class="mono">' + esc(a.username) + '</span> · ' + esc(ROLE_LABEL[a.role] || a.role) + '. ' +
+          'Privileges belong to this account alone' + (canManage ? '.' : ', and only the Security Manager can change them.') + '</p></div></div>' +
+        '<div class="actions k-topact"><a class="btn btn-ghost" href="#/users">Back to the accounts</a>' +
+          (canManage ? '' : '<span class="chip">Read only</span>') + '</div>' +
+        '<section class="card"><div class="card-head"><div><h2>Privileges</h2>' +
+          '<div class="sub">' + a.privileges.length + ' of ' + PRIVILEGES.length + ' allowed</div></div></div>' +
+          '<div class="card-body"><div class="priv-wrap">' + privilegeList(a.privileges, !canManage) + '</div>' +
+          '<div class="u-err" id="u-err" role="alert"></div>' +
+          '<div class="k-actions"><button class="btn btn-accent" data-action="account-save" data-id="' + esc(a.id) + '"' +
+            (canManage ? '' : ' disabled') + '>Save privileges</button>' +
+            '<span class="small muted">Saved in this session only.</span></div></div></section>',
       actions: ''
     };
   }
@@ -2259,11 +2362,29 @@
 
   /* ------------------------------------------------------------- bootstrap */
 
+  document.addEventListener('input', function (e) {
+    if (e.target.id === 'u-name') {
+      var login = document.getElementById('u-login');
+      var note = document.getElementById('u-login-note');
+      var made = usernameFor(e.target.value);
+      if (login && made) {
+        login.value = made.charAt(0).toUpperCase() + made.slice(1);
+        if (note) {
+          note.textContent = usernameTaken(made, null)
+            ? 'That username is already taken: ' + made + ' belongs to another account.'
+            : 'Case does not matter: ' + made + ' and ' + made.toUpperCase() + ' are the same account.';
+          note.className = 'f-hint' + (usernameTaken(made, null) ? ' u-taken' : '');
+        }
+      }
+    }
+  });
+
   document.addEventListener('click', function (e) {
     var el = e.target.closest('[data-action]');
     if (!el) return;
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
+    if (action === 'blank-pdf' || action === 'export-incident') { /* handled below */ }
     if (action === 'print') { window.print(); }
     if (action === 'blank-pdf') { downloadBlankForm(el.getAttribute('data-type')); }
     if (action === 'export-incident') { downloadIncidentExport(el.getAttribute('data-kind')); }
@@ -2292,6 +2413,48 @@
       }
       location.replace('#/');
       route();
+      return;
+    }
+    if (action === 'account-create') {
+      var nameEl = document.getElementById('u-name'), loginEl = document.getElementById('u-login'),
+          passEl = document.getElementById('u-pass'), roleEl = document.getElementById('u-role'),
+          errEl = document.getElementById('u-err');
+      var nm = nameEl ? nameEl.value.trim() : '';
+      var login = (loginEl && loginEl.value.trim()) || usernameFor(nm);
+      var pw = passEl ? passEl.value : '';
+      var problems = [];
+      if (!nm) problems.push('the full name');
+      if (!login) problems.push('a username (the name gives it: H plus Ragab)');
+      if (login && usernameTaken(login, null)) problems.push('a username that is not already taken (' + login + ' is)');
+      var pr = passwordRule(pw);
+      if (pr) problems.push('a password: ' + pr);
+      if (!canManageAccounts(AUTH.session())) problems.push('the Security Manager to create the account');
+      if (problems.length) {
+        if (errEl) errEl.textContent = 'Still needed: ' + problems.join('; ') + '.';
+        return;
+      }
+      var ticks = [];
+      Array.prototype.forEach.call(document.querySelectorAll('[data-priv]'), function (c) { if (c.checked) ticks.push(c.getAttribute('data-priv')); });
+      ACCOUNTS.push({ id: 'acc-' + Date.now(), name: nm, username: login.toLowerCase(),
+        role: roleEl ? roleEl.value : 'deputy_security_manager', privileges: ticks });
+      route();
+      return;
+    }
+    if (action === 'account-save') {
+      var id = el.getAttribute('data-id');
+      var acc = ACCOUNTS.filter(function (x) { return x.id === id; })[0];
+      var err2 = document.getElementById('u-err');
+      if (!canManageAccounts(AUTH.session())) {
+        if (err2) err2.textContent = 'Only the Security Manager can change privileges.';
+        return;
+      }
+      if (acc) {
+        acc.privileges = [];
+        Array.prototype.forEach.call(document.querySelectorAll('[data-priv]'), function (c) {
+          if (c.checked) acc.privileges.push(c.getAttribute('data-priv'));
+        });
+        route();
+      }
       return;
     }
     if (action === 'sign-out') {
