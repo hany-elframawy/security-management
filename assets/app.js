@@ -1934,31 +1934,42 @@
     };
   }
 
+  /* "a, b and c" — used where a section lists its own contents. */
+  function listNames(items) {
+    var list = items.filter(Boolean);
+    if (list.length < 2) return list.join('');
+    return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
+  }
+
   function viewHome() {
     var rows = records();
     var s = computeStats(rows);
     var tiles = [
       { href: '#/incidents', icon: 'i-report', title: 'Security incident report',
-        desc: 'The incident forms: Theft, Sabotage, Fire, Harassment and Physical violence, each with its own field list.',
-        chip: '<span class="chip ok">5 forms</span>' },
+        desc: 'The incident forms: ' + listNames(INCIDENT_TYPES.map(function (t) {
+          return t.name.replace(/\s+incident$/i, '');
+        })) + ', each with its own field list.',
+        chip: '<span class="chip ok">' + INCIDENT_TYPES.length + ' forms</span>' },
       { href: '#/permissions', icon: 'i-file', title: 'Security permissions',
-        desc: 'Material entry, material exit, labour and vehicle entry: four permission forms, each with a serial the app generates, the three sign-offs and a blank PDF.',
-        chip: '<span class="chip ok">4 forms</span>' },
+        desc: 'The permission forms: ' + listNames(Object.keys(PERMS).map(function (k) {
+          return PERMS[k].short.toLowerCase();
+        })) + ', each with a serial the app generates, the three sign-offs and a blank PDF.',
+        chip: '<span class="chip ok">' + Object.keys(PERMS).length + ' forms</span>' },
       { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
         desc: 'Every incident with its status, its code and its title, newest first.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
       { href: '#/risk', icon: 'i-alert', title: 'Risk Assessment',
         desc: 'The risk register, the 5 by 5 matrix and the priority each risk scores.',
-        chip: '<span class="chip">Register</span>' },
+        chip: '<span class="chip">' + riskSet().rows.length + ' risks</span>' },
       { href: '#/hierarchy', icon: 'i-grid', title: 'Hierarchy',
         desc: 'Who reports to whom: the deputies below, the Security Manager above.',
         chip: '<span class="chip">Reporting line</span>' },
       { href: '#/locations', icon: 'i-home', title: 'Sites',
         desc: 'The buildings and properties the workspace covers, shared by every form.',
-        chip: '<span class="chip">Admin</span>' },
+        chip: '<span class="chip">' + activeLocations().length + ' active</span>' },
       { href: '#/users', icon: 'i-db', title: 'Users & accounts',
         desc: 'The team list and the screen that creates an account and issues its sign-in.',
-        chip: '<span class="chip pending">Sign-in next</span>' },
+        chip: '<span class="chip">' + ACCOUNTS.length + ' accounts</span>' },
       { href: '#/dashboard', icon: 'i-grid', title: 'Dashboard',
         desc: 'Live counts and breakdowns across every incident recorded in the workspace.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
@@ -2018,8 +2029,9 @@
             '<div class="card-head"><h2>Workspace status</h2></div>' +
             '<div class="card-body"><ul class="status-list">' +
               '<li><span class="k">Application</span><span class="v">v' + CONFIG.version + '</span></li>' +
-              '<li><span class="k">Incident forms</span><span class="v"><span class="chip pending">Pending template</span></span></li>' +
-              '<li><span class="k">Database</span><span class="v"><span class="chip">Not connected</span></span></li>' +
+              '<li><span class="k">Incident forms</span><span class="v"><span class="chip ok">' + INCIDENT_TYPES.length +
+                ' forms' + (INCIDENT_TYPES.length ? ' · all with fields' : '') + '</span></span></li>' +
+              '<li><span class="k">Database</span><span class="v"><span class="chip">Provisioned · saving off</span></span></li>' +
               '<li><span class="k">Records stored</span><span class="v">' + (previewOn ? '— (preview)' : s.total) + '</span></li>' +
               '<li><span class="k">Reports</span><span class="v"><span class="chip ok">Ready</span></span></li>' +
             '</ul></div>' +
