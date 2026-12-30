@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- For the record only: this application is confidential and disallowed to
+     crawlers in robots.txt. The entries list the login screen and the in-app
+     sections, which are hash routes of the single page. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>https://hany-elframawy.github.io/security-management/#/login</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/incidents</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/incidents/all</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/risk</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/risk/dashboard</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/risk/new</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/hierarchy</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/users</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/locations</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/dashboard</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/reports/individual</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+  <url><loc>https://hany-elframawy.github.io/security-management/#/reports/statistical</loc><changefreq>monthly</changefreq><priority>0.1</priority></url>
+</urlset>
