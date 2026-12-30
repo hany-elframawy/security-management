@@ -219,6 +219,109 @@
       '</div>';
   }
 
+  /* ---- General inventory report: the register as a whole ---- */
+  function inventoryModel(list) {
+    var sites = {}, usages = {};
+    list.forEach(function (r) {
+      var s = sites[r.site] || (sites[r.site] = { name: r.site, records: 0, total: 0, delivered: 0, lost: 0, broken: 0, stock: 0 });
+      s.records++; s.total += r.total; s.delivered += r.delivered; s.lost += r.lost; s.broken += r.broken; s.stock += stockOf(r);
+      var u = usages[r.usage] || (usages[r.usage] = { name: r.usage, records: 0, total: 0, delivered: 0, lost: 0, broken: 0, stock: 0 });
+      u.records++; u.total += r.total; u.delivered += r.delivered; u.lost += r.lost; u.broken += r.broken; u.stock += stockOf(r);
+    });
+    function by(key, value) { return list.filter(function (r) { return r[key] === value; }); }
+    function agg(rows) {
+      return { records: rows.length, total: sum(rows, 'total'), delivered: sum(rows, 'delivered'), lost: sum(rows, 'lost'),
+               broken: sum(rows, 'broken'), stock: rows.reduce(function (a, r) { return a + stockOf(r); }, 0) };
+    }
+    return {
+      all: agg(list),
+      master: agg(by('type', 'Master')), normal: agg(by('type', 'Normal')),
+      metal: agg(by('sub', 'Metal')), card: agg(by('sub', 'Card')),
+      sites: Object.keys(sites).sort().map(function (k) { return sites[k]; }),
+      usages: Object.keys(usages).sort().map(function (k) { return usages[k]; })
+    };
+  }
+
+  function num(n) { return String(n); }
+
+  function breakdown(title, rows) {
+    return '<section class="card k-report-block"><div class="card-head"><div><h2>' + esc(title) + '</h2>' +
+      '<div class="sub">' + rows.length + ' ' + (rows.length === 1 ? 'line' : 'lines') + '</div></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>' + (title === 'By site' ? 'Site' : 'Key usage') +
+      '</th><th class="num">Records</th><th class="num">Total</th><th class="num">Delivered</th><th class="num">Lost</th>' +
+      '<th class="num">Broken</th><th class="num">Stock</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td><strong>' + esc(r.name) + '</strong></td><td class="num">' + r.records + '</td><td class="num">' + r.total +
+          '</td><td class="num">' + r.delivered + '</td><td class="num">' + r.lost + '</td><td class="num">' + r.broken +
+          '</td><td class="num"><strong>' + r.stock + '</strong></td></tr>';
+      }).join('') +
+      '<tr class="k-total"><td>All ' + (title === 'By site' ? 'sites' : 'key usages') + '</td><td class="num">' +
+      rows.reduce(function (a, r) { return a + r.records; }, 0) + '</td><td class="num">' +
+      rows.reduce(function (a, r) { return a + r.total; }, 0) + '</td><td class="num">' +
+      rows.reduce(function (a, r) { return a + r.delivered; }, 0) + '</td><td class="num">' +
+      rows.reduce(function (a, r) { return a + r.lost; }, 0) + '</td><td class="num">' +
+      rows.reduce(function (a, r) { return a + r.broken; }, 0) + '</td><td class="num"><strong>' +
+      rows.reduce(function (a, r) { return a + r.stock; }, 0) + '</strong></td></tr>' +
+      '</tbody></table></div></section>';
+  }
+
+  function viewInventoryReport() {
+    var list = filtered();
+    var m = inventoryModel(list);
+    var today = new Date();
+    var stamp = today.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][today.getMonth()] +
+      ' ' + today.getFullYear();
+    var filterText = [state.site || 'All sites', state.usage || 'All key usages', state.type || 'Master and Normal',
+      state.sub || 'Metal and Card'].join(' · ');
+
+    function stat(label, v) { return '<div class="k-count"><span class="k-num">' + v + '</span><span class="k-lbl">' + esc(label) + '</span></div>'; }
+
+    return head('Reports', 'General inventory report',
+        'The key register as a whole: what is held, what is delivered, what is lost, broken or still in stock, and how each figure was reached.') +
+      '<div class="actions k-topact no-print">' +
+        '<button class="btn btn-accent" data-kaction="print-sheet">Print or save as PDF</button>' +
+        '<button class="btn" data-kaction="inventory-docx">Download Word</button>' +
+        '<button class="btn btn-ghost" data-action="blank-pdf" data-type="inventory">Download PDF</button>' +
+        '<a class="btn btn-ghost" href="#/keys">Back to the register</a>' +
+        '<span class="chip pending">Preview records</span></div>' +
+      '<div class="k-report" id="k-sheet">' +
+        '<div class="k-sheet-head">' +
+          '<div class="k-sheet-brand"><span class="k-sheet-mark"><svg viewBox="0 0 64 64" width="18" height="18" aria-hidden="true">' +
+            '<path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
+            '<circle cx="32" cy="29" r="4.6" fill="#1d4ed8"/><path d="M32 33.6v9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>' +
+            '<div><div class="k-org">HRE Solutions</div><div class="k-sub2">Security and Risk Management System</div>' +
+            '<div class="k-sub3">Reports · general inventory report</div></div></div>' +
+          '<div class="k-ref">Generated<div class="k-refbox">' + esc(stamp) + '</div></div>' +
+        '</div>' +
+        '<p class="k-filters">Filters: ' + esc(filterText) + '</p>' +
+        '<div class="k-counts k-counts-report">' +
+          stat('Records', m.all.records) + stat('Total keys', m.all.total) + stat('Delivered', m.all.delivered) +
+          stat('Lost', m.all.lost) + stat('Broken', m.all.broken) + stat('In stock', m.all.stock) +
+        '</div>' +
+        '<h4>By key type and sub type</h4>' +
+        '<div class="table-wrap"><table class="data"><thead><tr><th>Group</th><th class="num">Records</th><th class="num">Total</th>' +
+          '<th class="num">Delivered</th><th class="num">Lost</th><th class="num">Broken</th><th class="num">Stock</th></tr></thead><tbody>' +
+          [['Master', m.master], ['Normal', m.normal], ['Metal', m.metal], ['Card', m.card]].map(function (g) {
+            var a = g[1];
+            return '<tr><td><strong>' + g[0] + '</strong></td><td class="num">' + a.records + '</td><td class="num">' + a.total +
+              '</td><td class="num">' + a.delivered + '</td><td class="num">' + a.lost + '</td><td class="num">' + a.broken +
+              '</td><td class="num"><strong>' + a.stock + '</strong></td></tr>';
+          }).join('') +
+        '</tbody></table></div>' +
+        breakdown('By site', m.sites) +
+        breakdown('By key usage', m.usages) +
+        '<section class="card k-report-block"><div class="card-head"><div><h2>How the figures are reached</h2></div></div>' +
+          '<div class="card-body"><p>Each record carries the total keys on its layout and the number delivered, lost and broken. ' +
+          'Stock is what remains: <span class="mono">stock = total − delivered − lost − broken</span>.</p>' +
+          '<p>The report adds those up twice over: once for the whole register, and once inside each group above. ' +
+          'For example, one record reads <span class="mono">' + esc(arithmetic(list[0] || { total: 0, delivered: 0, lost: 0, broken: 0 })) + '</span>, ' +
+          'and the totals row is the sum of every record\'s stock.</p>' +
+          '<p>Nothing in this report is typed by hand: change a record in the register and every figure here moves with it.</p></div></section>' +
+        '<div class="k-sheet-foot"><span>HRE Solutions · Security and Risk Management System</span>' +
+          '<span>All rights reserved to HRE Solutions · Hany Elframawy</span></div>' +
+      '</div>';
+  }
+
   /* ---- update an existing record ---- */
   function viewEdit(id) {
     var r = KEYS.filter(function (x) { return x.id === id; })[0];
@@ -355,6 +458,20 @@
     document.body.appendChild(a); a.click();
     setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
   }
+  function downloadInventoryDocx() {
+    var go = function () {
+      if (window.SMAO_EXPORT_DOCX_INVENTORY) {
+        saveBlob(b64Bytes(window.SMAO_EXPORT_DOCX_INVENTORY), 'general-inventory-report.docx',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      }
+    };
+    if (window.SMAO_EXPORT_DOCX_INVENTORY) return go();
+    var sc = document.createElement('script');
+    sc.src = 'reports/docx-inventory-data.js';
+    sc.onload = go;
+    document.head.appendChild(sc);
+  }
+
   function downloadDeliveryDocx() {
     var go = function () {
       if (window.SMAO_EXPORT_DOCX_KEYS) {
@@ -476,6 +593,7 @@
       }
       if (a === 'print-sheet') { window.print(); return; }
       if (a === 'delivery-docx') { downloadDeliveryDocx(); return; }
+      if (a === 'inventory-docx') { downloadInventoryDocx(); return; }
       if (a === 'validate') {
         var ids = ['kf-usage', 'kf-serial', 'kf-layout', 'kf-total', 'kf-delivered', 'kf-lost', 'kf-broken'];
         var missing = ids.filter(function (id) { return !((document.getElementById(id) || {}).value || '').trim(); });
@@ -531,6 +649,13 @@
       '.k-rule{border-bottom:1px solid #64748b;height:30px}', '.k-rule.sm{height:20px;margin-top:12px}',
       '.k-cap{font-size:9.5px;color:#65758c;margin-top:3px}',
       '.k-sheet-foot{margin-top:20px;border-top:1px solid #cbd5e1;padding-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#8b99ab}',
+      '.k-report{background:#fff;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:22px 26px;box-shadow:0 1px 3px rgba(15,26,43,.06)}',
+      '.k-report .k-sheet-head{margin-bottom:6px}', '.k-filters{font-size:11px;color:#65758c;margin:8px 0 14px}',
+      '.k-counts-report{margin:4px 0 16px}',
+      '.k-report h4{font-size:11px;margin:16px 0 6px;padding:4px 8px;background:#eef2f7;border-left:3px solid #0f1a2b;letter-spacing:.03em}',
+      '.k-report-block{margin:0 0 14px;border:0;box-shadow:none}',
+      '.k-report-block .card-head{padding:0 0 6px}', '.k-report .data{font-size:12px}',
+      '.k-report tr.k-total td{border-top:2px solid #cbd5e1;font-weight:600}',
       '@media print{@page{size:A4;margin:14mm}.sidebar,.topbar,.crumbs,.no-print,.page-head,.env{display:none!important}' +
         '.app{display:block!important}main{padding:0!important}.k-sheet{border:0;box-shadow:none;max-width:none;padding:0}}'
     ].join('\n');
@@ -540,6 +665,7 @@
   function view() {
     bind();
     var path = (location.hash || '').replace(/^#/, '');
+    if (/^\/reports\/inventory$/.test(path)) return { title: 'General inventory report', html: viewInventoryReport() };
     if (/^\/keys\/new$/.test(path)) return { title: 'New key record', html: viewNew(), after: refreshMath };
     var me = path.match(/^\/keys\/([^/]+)\/edit$/);
     if (me) return { title: 'Update key record', html: viewEdit(decodeURIComponent(me[1])), after: refreshEditMath };
