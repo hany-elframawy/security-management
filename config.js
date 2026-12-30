@@ -25,11 +25,7 @@ window.SMAO_CONFIG = {
     table: 'incidents',
     writesEnabled: false
   },
-
-  /* Review-only accounts. Replace with real accounts created in the app, and
-     delete this block when sign-in is connected to the database. */
-  demoAccounts: [
-    { username: 'manager', password: 'demo-2026', name: 'Security Manager (demo)', role: 'security_manager' },
-    { username: 'deputy',  password: 'demo-2026', name: 'Deputy (demo)',           role: 'deputy_security_manager' }
-  ]
+  /* Sign-in accounts live in assets/accounts.js: a salt and a PBKDF2 hash per
+     account, never a password. The accounts table replaces that file when the
+     database step lands. */
 };
