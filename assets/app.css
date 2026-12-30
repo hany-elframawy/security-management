@@ -576,7 +576,9 @@ body.print-heatmap .heatmap-card .card-head .right .btn{display:none}
 
 /* ------------------------------------------------------------- sign in */
 body.signed-out .sidebar,body.signed-out .menu-btn,body.signed-out .scrim{display:none!important}
+body.signed-out .app{grid-template-columns:minmax(0,1fr)}
 body.signed-out .main{width:100%}
+body.signed-out #view{max-width:none}
 .login-wrap{min-height:calc(100vh - 90px);display:flex;justify-content:center;align-items:flex-start;padding:44px 24px}
 .login-card{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 44px rgba(15,26,43,.10);padding:28px 30px;width:430px;max-width:100%;flex:0 0 auto}
 .login-brand{display:flex;gap:10px;align-items:center;margin-bottom:18px}
