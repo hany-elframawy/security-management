@@ -567,3 +567,8 @@ body.print-heatmap .heatmap-card .card-head .right .btn{display:none}
 .prio .p-score{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:8px}
 .prio .p-a{font-size:12.5px;color:var(--ink-2);line-height:1.5;margin-top:6px}
 .prio .p-r{font-size:11.5px;color:var(--faint);margin-top:4px}
+
+/* locations screen */
+.loc-add{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.loc-add .inp{max-width:360px}
+.inp-sm{padding:6px 9px;font-size:12.5px;max-width:260px}
