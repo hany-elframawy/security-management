@@ -682,7 +682,9 @@
     return {
       title: 'Sign in',
       html: '<div class="login-wrap"><div class="login-card">' +
-          '<div class="login-brand"><div><strong>' + esc(CONFIG.appName) + '</strong><em>' + esc(CONFIG.subName || '') + '</em></div>' +
+          '<div class="login-brand"><div><strong class="login-name">' + esc(CONFIG.appName) + '</strong>' +
+            '<span class="login-slogan">' + esc(CONFIG.slogan || '') + '</span>' +
+            '<em>' + esc(CONFIG.subName || '') + '</em></div>' +
           '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="#1d4ed8"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span></div>' +
           '<div class="who who-login"><span><b>Client</b> National Sky</span>'
             + '<span><b>Service provider</b> Musanda Security Services</span></div>' +
