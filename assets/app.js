@@ -426,6 +426,8 @@
       crumb: ['Workspace', 'Keys Management'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
       crumb: ['Reports', 'General inventory report'] },
+    { re: /^\/attendance(\/\d{4}(\/\d{1,2})?)?$/, view: viewHR, nav: 'attendance', title: 'Attendance',
+      crumb: ['Workspace', 'Attendance'] },
     { re: /^\/reports\/risk$/,      view: viewRiskReport,  nav: 'riskreport',  title: 'Risk report',
       crumb: ['Reports', 'Risk report'] },
     { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
@@ -1385,6 +1387,12 @@
   }
 
   /* ----------------------------------------------------------- locations */
+
+  /* Attendance lives in assets/hr.js: a proposal for the client to judge. */
+  function viewHR() {
+    if (window.SMAO_HR) return window.SMAO_HR.view();
+    return { title: 'Attendance', html: '<section class="card"><div class="card-body"><p>The attendance sheet could not load.</p></div></section>' };
+  }
 
   /* Keys Management lives in assets/keys.js: the client's own field list, and counts
      worked out from the register rather than typed. This is only the door to it. */
