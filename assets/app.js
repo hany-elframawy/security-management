@@ -41,7 +41,7 @@
       icon: 'i-fire',     blurb: 'Fire, smoke or combustion events on a site.' }
   ];
 
-  var FORM_SCHEMA = { theft: null, sabotage: null, fire: null };
+  var FORM_SCHEMA = { theft: null, sabotage: null, fire: null, risk: null };
 
   /* Theft Incident — field list supplied by the client, grouped in his sections. */
   var THEFT_SCHEMA = [
@@ -305,6 +305,8 @@
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
+    { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
+      crumb: ['Risk', 'New risk'] },
     { re: /^\/risk$/,               view: viewRisks,       nav: 'risk',        title: 'Risk Assessment',
       crumb: ['Risk', 'Risk Assessment'] },
     { re: /^\/hierarchy$/,          view: viewHierarchy,   nav: 'hierarchy',   title: 'Hierarchy',
@@ -709,6 +711,7 @@
           '<p class="lede">A register of risks with their likelihood and impact. The priority is calculated from the two scores, never typed.</p>' +
         '</div><div class="actions">' +
           (set.example ? '<span class="chip">Example register</span>' : '<span class="chip ok">Live register</span>') +
+          '<a class="btn btn-accent" href="#/risk/new">' + icon('i-alert') + 'New risk</a>' +
           '<a class="btn btn-ghost" href="#/dashboard">' + icon('i-chart') + 'Dashboard</a></div></div>' +
 
         '<section class="card heatmap-card"><div class="card-head"><div><h2>Risk heat map</h2>' +
@@ -736,6 +739,95 @@
           '<div class="sub">Plain language, so two people score the same thing the same way</div></div></div>' +
           '<div class="card-body">' + scales + '</div></section>',
       actions: ''
+    };
+  }
+
+  /* ------------------------------------------------------- new risk form */
+
+  var RISK_FORM = [
+    { id: 'identity', title: 'Risk', fields: [
+      { id: 'risk_ref', label: 'Risk reference', type: 'auto', hint: 'Generated when the risk is saved' },
+      { id: 'risk_title', label: 'Risk title', type: 'text', required: true, wide: true,
+        hint: 'One line naming the risk, for example “Store room left unlocked overnight”' },
+      { id: 'category', label: 'Category', type: 'select', required: true, options: RISK_CATEGORIES },
+      { id: 'location', label: 'Location', type: 'text', required: true },
+      { id: 'owner', label: 'Risk owner', type: 'text', required: true,
+        hint: 'The person accountable for the risk being managed' },
+      { id: 'raised', label: 'Date raised', type: 'date', required: true },
+      { id: 'review', label: 'Review date', type: 'date', required: true },
+      { id: 'description', label: 'Description', type: 'textarea', rows: 4, required: true, wide: true,
+        hint: 'What the risk is, and what could happen because of it' }
+    ] },
+    { id: 'scoring', title: 'Scoring', fields: [
+      { id: 'likelihood', label: 'Likelihood (1 to 5)', type: 'select', required: true,
+        options: LIKELIHOOD.map(function (l) { return l.v + ' · ' + l.name + ': ' + l.desc; }) },
+      { id: 'impact', label: 'Impact (1 to 5)', type: 'select', required: true,
+        options: IMPACT.map(function (l) { return l.v + ' · ' + l.name + ': ' + l.desc; }) }
+    ] },
+    { id: 'treatment', title: 'Treatment', fields: [
+      { id: 'existing_controls', label: 'Existing controls', type: 'textarea', rows: 3, wide: true,
+        hint: 'What is already in place to reduce this risk' },
+      { id: 'mitigations', label: 'Mitigations', type: 'textarea', rows: 3, required: true, wide: true,
+        hint: 'What will be done about it' },
+      { id: 'action_owner', label: 'Action owner', type: 'text', required: true,
+        hint: 'The person who carries the action' },
+      { id: 'target_date', label: 'Target date', type: 'date',
+        hint: 'Required for High and Critical risks' },
+      { id: 'incident_link', label: 'Related incident', type: 'text', wide: true,
+        hint: 'Incident code, if this risk came from one. Leave empty if not.' }
+    ] }
+  ];
+
+  FORM_SCHEMA.risk = RISK_FORM;
+
+  function priorityPanel() {
+    var lik = Number(String(fieldValue('likelihood')).split(' ')[0]) || 0;
+    var imp = Number(String(fieldValue('impact')).split(' ')[0]) || 0;
+    if (!lik || !imp) {
+      return '<div class="prio prio-empty"><div class="p-l">Priority</div>' +
+        '<div class="p-v">Choose likelihood and impact</div>' +
+        '<div class="p-a">The score is calculated from the two, never typed.</div></div>';
+    }
+    var score = lik * imp, b = riskBand(score);
+    return '<div class="prio" style="border-left-color:' + b.colour + '">' +
+      '<div class="p-l">Priority, calculated</div>' +
+      '<div class="p-v"><strong style="color:' + b.colour + '">' + b.name + '</strong>' +
+      ' <span class="p-score">' + lik + ' × ' + imp + ' = ' + score + '</span></div>' +
+      '<div class="p-a"><strong>' + b.name + ':</strong> ' + esc(b.action) + '</div>' +
+      '<div class="p-r">Band ' + b.name + ' covers scores ' + b.min + ' to ' + b.max + '.</div>' +
+    '</div>';
+  }
+
+  function updatePriorityPanel() {
+    var host = document.getElementById('risk-priority');
+    if (host) host.innerHTML = priorityPanel();
+  }
+
+  function viewRiskForm() {
+    var head = '<div class="page-head"><div>' +
+        '<p class="eyebrow">Risk</p><h1>New risk</h1>' +
+        '<p class="lede">Record a risk, score it, and see its priority before anything is saved.</p>' +
+      '</div><div class="actions"><a class="btn btn-ghost" href="#/risk">' + icon('i-back') + 'Risk Assessment</a></div></div>';
+
+    return {
+      title: 'New risk',
+      html: head +
+        '<div class="notice info">' + icon('i-alert') +
+          '<div><strong>Priority is calculated as you score</strong>' +
+          '<p>Score is likelihood times impact, banded Low 1 to 4, Medium 5 to 9, High 10 to 14, Critical 15 to 25. ' +
+          'Saving is still closed until the database and sign-in are switched on, so nothing typed here is stored.</p></div></div>' +
+        '<div class="form-body" data-form="risk">' + renderForm({ code: 'RSK' }, RISK_FORM) + '</div>' +
+        '<section class="card" id="risk-priority-card"><div class="card-head"><div><h2>Result</h2>' +
+          '<div class="sub">Shown before saving, so the score is never a surprise</div></div></div>' +
+          '<div class="card-body"><div id="risk-priority">' + priorityPanel() + '</div></div></section>' +
+        '<div class="form-actions">' +
+          '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until saving is switched on">' + icon('i-report') + 'Save risk</button>' +
+          '<button class="btn" data-action="validate">Review fields</button>' +
+          '<a class="btn btn-ghost" href="#/risk">Cancel</a>' +
+          '<span class="form-count" id="form-count"></span>' +
+        '</div>',
+      actions: '',
+      after: function () { syncConditions(); validateAll(false); updateCounters(); updatePriorityPanel(); }
     };
   }
 
@@ -1555,13 +1647,13 @@
   document.addEventListener('input', function (e) {
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-field')) {
       if (e.target.getAttribute('data-field') === 'narrative') lastNarrative = e.target.value;
-      syncConditions(); validateAll(); updateCounters();
+      syncConditions(); validateAll(); updateCounters(); updatePriorityPanel();
     }
   });
 
   document.addEventListener('change', function (e) {
     if (e.target && e.target.getAttribute && e.target.getAttribute('data-field')) {
-      syncConditions(); validateAll();
+      syncConditions(); validateAll(); updatePriorityPanel();
     }
     if (e.target.id === 'rec-select') { selectedRef = e.target.value; route(); }
     if (e.target.id === 'rec-type') { reportFilterType = e.target.value; selectedRef = null; route(); }
