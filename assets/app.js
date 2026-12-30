@@ -26,10 +26,116 @@
     { id: 'sabotage', name: 'Sabotage incident', code: 'SAB', cls: 'sabotage',
       icon: 'i-sabotage', blurb: 'Deliberate damage or interference with property or operations.' },
     { id: 'fire',     name: 'Fire incident',     code: 'FIR', cls: 'fire',
-      icon: 'i-fire',     blurb: 'Fire, smoke or combustion events on a site.' }
+      icon: 'i-fire',     blurb: 'Fire, smoke or combustion events on a site.' },
+    { id: 'harassment', name: 'Harassment incident', code: 'HAR', cls: 'theft', sensitive: true,
+      icon: 'i-alert',   blurb: 'Harassment, bullying or discrimination between people at work.' },
+    { id: 'violence',  name: 'Physical violence incident', code: 'VIO', cls: 'sabotage',
+      icon: 'i-sabotage', blurb: 'Physical altercations, assault or injury between people on site.' }
   ];
 
-  var FORM_SCHEMA = { theft: null, sabotage: null, fire: null, risk: null };
+  /* Shared opening sections, so every incident type records the same envelope. */
+  function incidentHead(typeLabel) {
+    return [
+      { id: 'incident', title: 'Incident', fields: [
+        { id: 'title', label: 'Incident title', type: 'text', required: true, wide: true,
+          hint: 'One line naming the incident' },
+        { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
+        { id: 'incident_at', label: 'Date and time of incident', type: 'datetime', required: true },
+        { id: 'reported_at', label: 'Date and time reported', type: 'datetime', required: true },
+        { id: 'reported_by_name', label: 'Reported by (name)', type: 'text', required: true },
+        { id: 'reported_by_role', label: 'Reported by (role)', type: 'text', required: true },
+        { id: 'reported_by_contact', label: 'Reported by (contact)', type: 'text', required: true }
+      ] },
+      { id: 'narrative', title: 'Incident narrative', fields: [
+        { id: 'narrative', label: 'What happened', type: 'textarea', rows: 9, required: true, wide: true,
+          counter: true, max: 6000, tall: true,
+          hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done.' }
+      ] },
+      { id: 'location', title: 'Location', fields: [
+        { id: 'site', label: 'Site / location', type: 'location', required: true },
+        { id: 'area_type', label: 'Area type', type: 'select', required: true,
+          options: ['Office', 'Store', 'Car park', 'Site'] }
+      ] }
+    ];
+  }
+
+  function incidentTail() {
+    return [
+      { id: 'assessment', title: 'Assessment', fields: [
+        { id: 'severity', label: 'Severity', type: 'select', required: true,
+          options: ['Major Incident', 'Minor Incident'] },
+        { id: 'status', label: 'Status', type: 'auto', value: 'Pending',
+          hint: 'Set by the workflow: Pending when submitted, Closed when the Security Manager saves it' },
+        { id: 'officer', label: 'Investigating officer', type: 'text', required: true },
+        { id: 'recommendations', label: 'Recommendations', type: 'textarea', wide: true },
+        { id: 'signoff_name', label: 'Sign-off name', type: 'text', required: true },
+        { id: 'signoff_date', label: 'Sign-off date', type: 'date', required: true }
+      ] },
+      { id: 'attachments', title: 'Attachments', fields: [
+        { id: 'files', label: 'Photos and documents', type: 'files', wide: true,
+          hint: 'Photo and document upload opens when saving is switched on' }
+      ] }
+    ];
+  }
+
+  var HARASSMENT_SCHEMA = incidentHead('Harassment').concat([
+    { id: 'affected', title: 'Person affected', fields: [
+      { id: 'affected_name', label: 'Who was affected', type: 'text', required: true },
+      { id: 'affected_role', label: 'Their role', type: 'text', required: true },
+      { id: 'anonymous', label: 'Wishes to remain anonymous', type: 'yesno', required: true },
+      { id: 'confidentiality', label: 'Confidentiality level', type: 'select', required: true,
+        options: ['Restricted', 'Confidential', 'Internal'] }
+    ] },
+    { id: 'conduct', title: 'The conduct', fields: [
+      { id: 'nature', label: 'Nature of the harassment', type: 'checks', required: true, wide: true,
+        options: ['Verbal', 'Physical', 'Sexual', 'Bullying', 'Discriminatory', 'Online'] },
+      { id: 'pattern', label: 'Pattern', type: 'radio', required: true,
+        options: [{ v: 'single', t: 'Single event' }, { v: 'repeated', t: 'Repeated, with a pattern' }] },
+      { id: 'relationship', label: 'Relationship between the parties', type: 'text', required: true,
+        hint: 'For example line manager and team member, colleagues, contractor and employee' },
+      { id: 'witness_willing', label: 'Witness willing to come forward', type: 'yesno', required: true },
+      { id: 'description', label: 'What was said or done', type: 'textarea', rows: 4, required: true, wide: true }
+    ] },
+    { id: 'measures', title: 'Immediate measures', fields: [
+      { id: 'safety_measures', label: 'Immediate safety measures taken', type: 'textarea', rows: 3, required: true, wide: true,
+        hint: 'For example separating the parties, changing shifts, escorting the person to their car' },
+      { id: 'hr_legal', label: 'HR or legal informed', type: 'yesno', required: true },
+      { id: 'hr_reference', label: 'HR or legal reference', type: 'text', when: { field: 'hr_legal', is: 'yes' } }
+    ] }
+  ]).concat(incidentTail());
+
+  var VIOLENCE_SCHEMA = incidentHead('Physical violence').concat([
+    { id: 'parties', title: 'People involved', fields: [
+      { id: 'party_a', label: 'Person or side A', type: 'text', required: true },
+      { id: 'party_a_role', label: 'A: role', type: 'text' },
+      { id: 'party_b', label: 'Person or side B', type: 'text', required: true },
+      { id: 'party_b_role', label: 'B: role', type: 'text' },
+      { id: 'witnesses', label: 'Witnesses', type: 'textarea', wide: true,
+        hint: 'Names and contact details, or “none”' }
+    ] },
+    { id: 'injury', title: 'Injury', fields: [
+      { id: 'any_injured', label: 'Anyone injured', type: 'yesno', required: true },
+      { id: 'injury_severity', label: 'Injury severity', type: 'select',
+        options: ['Minor', 'Moderate', 'Serious'], when: { field: 'any_injured', is: 'yes' } },
+      { id: 'medical_treatment', label: 'Medical treatment needed', type: 'yesno', when: { field: 'any_injured', is: 'yes' } },
+      { id: 'ambulance', label: 'Ambulance needed', type: 'yesno', when: { field: 'any_injured', is: 'yes' } },
+      { id: 'injury_detail', label: 'Who was injured and how', type: 'textarea', wide: true, when: { field: 'any_injured', is: 'yes' } }
+    ] },
+    { id: 'response', title: 'Response', fields: [
+      { id: 'weapons', label: 'Weapons involved', type: 'yesno', required: true },
+      { id: 'weapon_detail', label: 'What weapon', type: 'text', when: { field: 'weapons', is: 'yes' } },
+      { id: 'police', label: 'Police called', type: 'yesno', required: true },
+      { id: 'police_ref', label: 'Police reference', type: 'text', when: { field: 'police', is: 'yes' } },
+      { id: 'detained_suspended', label: 'Anyone detained or suspended', type: 'yesno', required: true },
+      { id: 'detained_detail', label: 'Who, and what was done', type: 'textarea', wide: true,
+        when: { field: 'detained_suspended', is: 'yes' } },
+      { id: 'immediate_actions', label: 'Immediate actions taken', type: 'textarea', rows: 3, required: true, wide: true,
+        hint: 'Including separation of the parties and who attended' }
+    ] }
+  ]).concat(incidentTail());
+
+  var FORM_SCHEMA = { theft: null, sabotage: null, fire: null, risk: null,
+                      harassment: HARASSMENT_SCHEMA, violence: VIOLENCE_SCHEMA };
 
   /* Theft Incident — field list supplied by the client, grouped in his sections. */
   var THEFT_SCHEMA = [
@@ -209,7 +315,18 @@
     return out;
   }
 
-  function records() { return previewOn ? sampleRecords() : Store.list(); }
+  function records() {
+    var rows = previewOn ? sampleRecords() : Store.list();
+    var session = AUTH.session();
+    var isDeputy = session && session.role === 'deputy_security_manager';
+    if (!isDeputy) return rows;
+    /* A sensitive type is visible only to the manager and the people on the
+       case; a deputy sees his own records only. */
+    return rows.filter(function (r) {
+      var t = typeOf(r.type);
+      return !(t && t.sensitive);
+    });
+  }
 
   function typeOf(id) {
     return INCIDENT_TYPES.filter(function (t) { return t.id === id; })[0] || null;
@@ -293,7 +410,7 @@
       crumb: ['Home'] },
     { re: /^\/incidents$/,          view: viewIncidents,   nav: 'incidents',   title: 'Security incident report',
       crumb: ['Security incident report'] },
-    { re: /^\/incidents\/new\/(theft|sabotage|fire)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
+    { re: /^\/incidents\/new\/(theft|sabotage|fire|harassment|violence)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
@@ -1240,6 +1357,7 @@
         '<div class="fc-body">' +
           '<div class="tile-foot">' + (hasFields
             ? '<span class="chip ok">Form ready</span>' +
+              (t.sensitive ? '<span class="chip pending">Restricted</span>' : '') +
               '<span class="field-count">' + countFields(FORM_SCHEMA[t.id]) + ' fields · ' + FORM_SCHEMA[t.id].length + ' sections</span>'
             : '<span class="chip pending">Fields pending</span>' +
               '<span class="field-count">No fields defined</span>') + '</div>' +
