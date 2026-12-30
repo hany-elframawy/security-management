@@ -32,7 +32,9 @@
     { id: 'violence',  name: 'Physical violence incident', code: 'VIO', cls: 'sabotage',
       icon: 'i-sabotage', blurb: 'Physical altercations, assault or injury between people on site.' },
     { id: 'injury',    name: 'Injury Incident',   code: 'INJ', cls: 'injury',
-      icon: 'i-alert',    blurb: 'An injury to a person on site: what happened, what was hurt, how serious it was and what was done.' }
+      icon: 'i-alert',    blurb: 'An injury to a person on site: what happened, what was hurt, how serious it was and what was done.' },
+    { id: 'collision', name: 'Vehicle Collision', code: 'COL', cls: 'collision',
+      icon: 'i-alert',    blurb: 'A collision involving a company vehicle: the vehicles, the damage, the injuries and what was reported.' }
   ];
 
   /* Shared opening sections, so every incident type records the same envelope. */
@@ -192,8 +194,144 @@
     ] }
   ];
 
-  var FORM_SCHEMA = { theft: null, sabotage: null, fire: null, risk: null,
-                      harassment: HARASSMENT_SCHEMA, violence: VIOLENCE_SCHEMA, injury: INJURY_SCHEMA };
+  /* Theft — the field list the client gave, in his order. */
+  var THEFT_METHODS = ['Forced entry', 'Broken lock', 'Taken during duty', 'By deception', 'Other'];
+
+  var THEFT_SCHEMA = [
+    { id: 'incident', title: 'Theft', fields: [
+      { id: 'title', label: 'Incident title', type: 'text', required: true, wide: true,
+        hint: 'One line naming the theft' },
+      { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
+      { id: 'incident_at', label: 'Date and time of the theft', type: 'datetime', required: true },
+      { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+      { id: 'exact_location', label: 'Exact location', type: 'text', required: true,
+        hint: 'Where on the site, for example the store room or the main gate' }
+    ] },
+    { id: 'taken', title: 'What was taken', fields: [
+      { id: 'item', label: 'Item', type: 'text', required: true, wide: true },
+      { id: 'quantity', label: 'Quantity', type: 'number', min: 1, value: 1 },
+      { id: 'marks', label: 'Identifying marks or serial', type: 'text' },
+      { id: 'value', label: 'Estimated value', type: 'money', step: '0.01' },
+      { id: 'owner', label: 'Owner of the item', type: 'text', required: true }
+    ] },
+    { id: 'how', title: 'How it happened', fields: [
+      { id: 'narrative', label: 'What happened', type: 'textarea', rows: 6, required: true, wide: true,
+        counter: true, max: 6000, tall: true,
+        hint: 'In your own words: what was seen, when, where, who was present and what was done.' },
+      { id: 'method', label: 'Method, if known', type: 'checks', wide: true, compact: true,
+        options: THEFT_METHODS, hint: 'Tick all that apply' }
+    ] },
+    { id: 'duty', title: 'Who was on duty', fields: [
+      { id: 'duty_name', label: 'Name', type: 'text', required: true },
+      { id: 'duty_post', label: 'Post', type: 'text', required: true },
+      { id: 'duty_shift', label: 'Shift', type: 'text', required: true }
+    ] },
+    { id: 'custody', title: 'Custody and access', fields: [
+      { id: 'in_custody', label: 'Was the item in his custody', type: 'yesno', required: true },
+      { id: 'custodian', label: 'Whose custody', type: 'text' },
+      { id: 'access', label: 'Who else had access', type: 'textarea', rows: 3, wide: true }
+    ] },
+    { id: 'discovery', title: 'Discovery', fields: [
+      { id: 'found_by', label: 'Who found it', type: 'text', required: true },
+      { id: 'found_at', label: 'When it was found', type: 'datetime', required: true },
+      { id: 'first_action', label: 'What was done first', type: 'textarea', rows: 3, required: true, wide: true }
+    ] },
+    { id: 'police', title: 'Police', fields: [
+      { id: 'police_reported', label: 'Reported to the police', type: 'yesno', required: true },
+      { id: 'police_station', label: 'Station', type: 'text', when: { field: 'police_reported', is: 'yes' } },
+      { id: 'police_report_no', label: 'Report number', type: 'text', when: { field: 'police_reported', is: 'yes' } },
+      { id: 'police_officer', label: 'Officer', type: 'text', when: { field: 'police_reported', is: 'yes' } },
+      { id: 'police_date', label: 'Date reported', type: 'date', when: { field: 'police_reported', is: 'yes' } }
+    ] },
+    { id: 'evidence', title: 'CCTV and evidence', fields: [
+      { id: 'cctv', label: 'Footage available', type: 'yesno', required: true },
+      { id: 'cctv_ref', label: 'Footage reference', type: 'text', when: { field: 'cctv', is: 'yes' } },
+      { id: 'photos', label: 'Photos taken', type: 'yesno', required: true },
+      { id: 'records', label: 'Records kept', type: 'textarea', rows: 3, wide: true,
+        hint: 'What was written down, and where it is kept' }
+    ] },
+    { id: 'witnesses', title: 'Witnesses', fields: [
+      { id: 'witness_names', label: 'Witnesses (names)', type: 'textarea', rows: 2, required: true, wide: true,
+        hint: 'Names and contact details, or “none”' },
+      { id: 'witness_statements', label: 'Their statements', type: 'textarea', rows: 3, wide: true }
+    ] }
+  ];
+
+  /* Vehicle collision — the field list the client gave, in his order. */
+  var COLLISION_MOVEMENT = ['Reversing', 'Turning', 'Parked', 'Straight', 'Loading', 'Other'];
+
+  var COLLISION_SCHEMA = [
+    { id: 'incident', title: 'Collision', fields: [
+      { id: 'title', label: 'Incident title', type: 'text', required: true, wide: true,
+        hint: 'One line naming the collision' },
+      { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
+      { id: 'incident_at', label: 'Date and time', type: 'datetime', required: true },
+      { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+      { id: 'exact_location', label: 'Exact location', type: 'text', required: true,
+        hint: 'Where it happened, for example the north yard or the gate approach' },
+      { id: 'conditions', label: 'Road or yard conditions', type: 'text', wide: true,
+        hint: 'Surface, light, weather, congestion' }
+    ] },
+    { id: 'our_vehicle', title: 'Our vehicle', fields: [
+      { id: 'our_plate', label: 'Plate number', type: 'text', required: true },
+      { id: 'our_model', label: 'Make and model', type: 'text', required: true },
+      { id: 'our_colour', label: 'Colour', type: 'text' },
+      { id: 'our_driver', label: 'Driver name', type: 'text', required: true },
+      { id: 'our_licence', label: 'Licence number', type: 'text', required: true },
+      { id: 'our_company', label: 'Company', type: 'text', required: true }
+    ] },
+    { id: 'other_vehicle', title: 'The other vehicle', fields: [
+      { id: 'other_present', label: 'Another vehicle involved', type: 'yesno', required: true, wide: true },
+      { id: 'other_plate', label: 'Plate number', type: 'text', when: { field: 'other_present', is: 'yes' } },
+      { id: 'other_model', label: 'Make and model', type: 'text', when: { field: 'other_present', is: 'yes' } },
+      { id: 'other_colour', label: 'Colour', type: 'text', when: { field: 'other_present', is: 'yes' } },
+      { id: 'other_driver', label: 'Driver name', type: 'text', when: { field: 'other_present', is: 'yes' } },
+      { id: 'other_licence', label: 'Licence number', type: 'text', when: { field: 'other_present', is: 'yes' } },
+      { id: 'other_insurer', label: 'Insurer', type: 'text', when: { field: 'other_present', is: 'yes' } },
+      { id: 'other_contact', label: 'Their contact', type: 'text', when: { field: 'other_present', is: 'yes' } }
+    ] },
+    { id: 'how', title: 'What happened', fields: [
+      { id: 'narrative', label: 'What happened', type: 'textarea', rows: 5, required: true, wide: true,
+        counter: true, max: 6000, tall: true,
+        hint: 'In your own words: what was seen, when, where and what was done.' },
+      { id: 'movement', label: 'Movement at the time', type: 'checks', required: true, wide: true, compact: true,
+        options: COLLISION_MOVEMENT, hint: 'Tick all that apply' }
+    ] },
+    { id: 'damage', title: 'Damage', fields: [
+      { id: 'damage_ours', label: 'To our vehicle', type: 'textarea', rows: 2, wide: true },
+      { id: 'damage_other', label: 'To the other vehicle', type: 'textarea', rows: 2, wide: true },
+      { id: 'damage_property', label: 'To property', type: 'textarea', rows: 2, wide: true },
+      { id: 'estimate', label: 'Estimated cost', type: 'money', step: '0.01' }
+    ] },
+    { id: 'injuries', title: 'Injuries', fields: [
+      { id: 'any_hurt', label: 'Anyone hurt', type: 'yesno', required: true },
+      { id: 'hurt_who', label: 'Who was hurt', type: 'text', when: { field: 'any_hurt', is: 'yes' } },
+      { id: 'hurt_severity', label: 'How serious', type: 'select', when: { field: 'any_hurt', is: 'yes' },
+        options: ['First aid only', 'Treated on site', 'Hospital', 'Lost time'] }
+    ] },
+    { id: 'police', title: 'Police and insurance', fields: [
+      { id: 'police_reported', label: 'Reported to the police', type: 'yesno', required: true },
+      { id: 'police_station', label: 'Station', type: 'text', when: { field: 'police_reported', is: 'yes' } },
+      { id: 'police_report_no', label: 'Report number', type: 'text', when: { field: 'police_reported', is: 'yes' } },
+      { id: 'insurer_notified', label: 'Insurer notified', type: 'yesno', required: true }
+    ] },
+    { id: 'witnesses', title: 'Witnesses', fields: [
+      { id: 'witness_names', label: 'Witnesses (names)', type: 'textarea', rows: 2, required: true, wide: true,
+        hint: 'Names and contact details, or “none”' },
+      { id: 'witness_statements', label: 'Their statements', type: 'textarea', rows: 3, wide: true }
+    ] },
+    { id: 'evidence', title: 'Evidence', fields: [
+      { id: 'photos', label: 'Photos taken', type: 'yesno', required: true },
+      { id: 'cctv', label: 'CCTV covering the area', type: 'yesno' },
+      { id: 'cctv_ref', label: 'Camera reference', type: 'text', when: { field: 'cctv', is: 'yes' } },
+      { id: 'records', label: 'Records kept', type: 'textarea', rows: 2, wide: true,
+        hint: 'What was written down, and where it is kept' }
+    ] }
+  ].concat(incidentTail());
+
+  var FORM_SCHEMA = { theft: THEFT_SCHEMA, sabotage: null, fire: null, risk: null,
+                      harassment: HARASSMENT_SCHEMA, violence: VIOLENCE_SCHEMA, injury: INJURY_SCHEMA,
+                      collision: COLLISION_SCHEMA };
 
   /* Theft Incident — field list supplied by the client, grouped in his sections. */
   var THEFT_SCHEMA = [
@@ -2930,7 +3068,7 @@
     if (action === 'blank-pdf' || action === 'export-incident') { /* handled below */ }
     if (action === 'form-docx') {
       var ftype = el.getAttribute('data-type');
-      var map = { fire: 'FIRE', sabotage: 'SABOTAGE', injury: 'INJURY' };
+      var map = { fire: 'FIRE', sabotage: 'SABOTAGE', injury: 'INJURY', theft: 'THEFT', collision: 'COLLISION' };
       var goDoc = function () {
         var b64 = window['SMAO_EXPORT_DOCX_' + (map[ftype] || '')];
         if (b64) saveBlob(b64Bytes(b64), ftype + '-form.docx',
