@@ -210,7 +210,156 @@
         hint: 'Photo and document upload opens when saving is switched on' }
     ] }
   ];
-  FORM_SCHEMA.theft = THEFT_SCHEMA;
+  /* Shared opening and closing sections, so every incident type records the same envelope. */
+  function incidentHead(typeLabel) {
+    return [
+      { id: 'incident', title: 'Incident', fields: [
+        { id: 'title', label: 'Incident title', type: 'text', required: true, wide: true,
+          hint: 'One line naming the incident, for example “' + typeLabel + '”' },
+        { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
+        { id: 'incident_at', label: 'Date and time of incident', type: 'datetime', required: true },
+        { id: 'reported_at', label: 'Date and time reported', type: 'datetime', required: true },
+        { id: 'reported_by_name', label: 'Reported by (name)', type: 'text', required: true },
+        { id: 'reported_by_role', label: 'Reported by (role)', type: 'text', required: true },
+        { id: 'reported_by_contact', label: 'Reported by (contact)', type: 'text', required: true }
+      ] },
+      { id: 'narrative', title: 'Incident narrative', fields: [
+        { id: 'narrative', label: 'What happened', type: 'textarea', rows: 10, required: true, wide: true,
+          counter: true, max: 6000, tall: true,
+          hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done.' }
+      ] },
+      { id: 'location', title: 'Location', fields: [
+        { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+        { id: 'area_type', label: 'Area type', type: 'select', required: true,
+          options: ['Office', 'Store', 'Car park', 'Site'] }
+      ] }
+    ];
+  }
+
+  function incidentTail() {
+    return [
+      { id: 'assessment', title: 'Assessment', fields: [
+        { id: 'severity', label: 'Severity', type: 'select', required: true, options: ['Major Incident', 'Minor Incident'] },
+        { id: 'status', label: 'Status', type: 'auto', value: 'Pending',
+          hint: 'Set by the workflow: Pending when submitted, Closed when the Security Manager saves it' },
+        { id: 'officer', label: 'Investigating officer', type: 'text', required: true },
+        { id: 'recommendations', label: 'Recommendations', type: 'textarea', wide: true },
+        { id: 'signoff_name', label: 'Sign-off name', type: 'text', required: true },
+        { id: 'signoff_date', label: 'Sign-off date', type: 'date', required: true }
+      ] },
+      { id: 'attachments', title: 'Attachments', fields: [
+        { id: 'files', label: 'Photos and documents', type: 'files', wide: true,
+          hint: 'Photo and document upload opens when saving is switched on' }
+      ] }
+    ];
+  }
+
+  /* Fire — the field list the client approved. */
+  var FIRE_SCHEMA = incidentHead('Smoke in the loading bay').concat([
+    { id: 'burned', title: 'What burned', fields: [
+      { id: 'item', label: 'Item burned', type: 'text', required: true, wide: true },
+      { id: 'quantity', label: 'Quantity', type: 'number', min: 1, value: 1 },
+      { id: 'value', label: 'Estimated value', type: 'money', step: '0.01' },
+      { id: 'owner', label: 'Owner of the item', type: 'text' }
+    ] },
+    { id: 'fire_details', title: 'Fire details', fields: [
+      { id: 'cause', label: 'Cause', type: 'select', required: true,
+        options: ['Electrical', 'Smoking', 'Cooking', 'Suspected arson', 'Unknown'] },
+      { id: 'origin', label: 'Area of origin', type: 'text', required: true },
+      { id: 'discovery', label: 'How it was discovered', type: 'textarea', wide: true },
+      { id: 'started_at', label: 'Time the fire started', type: 'datetime' },
+      { id: 'brigade', label: 'Civil defence called', type: 'yesno', required: true },
+      { id: 'brigade_ref', label: 'Brigade report reference', type: 'text', when: { field: 'brigade', is: 'yes' } },
+      { id: 'brigade_arrived', label: 'Time the brigade arrived', type: 'datetime', when: { field: 'brigade', is: 'yes' } },
+      { id: 'extinguished_at', label: 'Time the fire was out', type: 'datetime' }
+    ] },
+    { id: 'alarm', title: 'Alarm and equipment', fields: [
+      { id: 'alarm_activated', label: 'Alarm activated', type: 'yesno', required: true },
+      { id: 'extinguisher_used', label: 'Extinguisher used', type: 'yesno', required: true },
+      { id: 'extinguisher_type', label: 'Extinguisher type', type: 'select', when: { field: 'extinguisher_used', is: 'yes' },
+        options: ['Water', 'Foam', 'Dry powder', 'CO2', 'Wet chemical'] },
+      { id: 'extinguisher_count', label: 'Extinguishers used', type: 'number', min: 1, when: { field: 'extinguisher_used', is: 'yes' } },
+      { id: 'sprinklers', label: 'Sprinklers activated', type: 'yesno' },
+      { id: 'first_aid_equipment', label: 'First-aid equipment used', type: 'text' }
+    ] },
+    { id: 'injuries', title: 'Injuries', fields: [
+      { id: 'any_injuries', label: 'Anyone injured', type: 'yesno', required: true },
+      { id: 'injured_count', label: 'Number injured', type: 'number', min: 1, when: { field: 'any_injuries', is: 'yes' } },
+      { id: 'injury_severity', label: 'Severity', type: 'select', when: { field: 'any_injuries', is: 'yes' },
+        options: ['First aid only', 'Medical treatment', 'Serious', 'Fatal'] },
+      { id: 'treatment', label: 'Treatment given', type: 'text', when: { field: 'any_injuries', is: 'yes' } },
+      { id: 'hospital', label: 'Hospital', type: 'text', when: { field: 'any_injuries', is: 'yes' } }
+    ] },
+    { id: 'damage', title: 'Damage', fields: [
+      { id: 'extent', label: 'Extent of damage', type: 'select', required: true, options: ['Limited', 'Moderate', 'Total'] },
+      { id: 'loss_value', label: 'Value of the loss', type: 'money', step: '0.01' },
+      { id: 'structural', label: 'Structural damage', type: 'yesno' },
+      { id: 'downtime_hours', label: 'Downtime (hours)', type: 'number', min: 0, step: '0.5' }
+    ] },
+    { id: 'response', title: 'Response', fields: [
+      { id: 'evacuation', label: 'Evacuation carried out', type: 'yesno', required: true },
+      { id: 'assembly_point', label: 'Assembly point', type: 'text', when: { field: 'evacuation', is: 'yes' } },
+      { id: 'evacuation_lead', label: 'Who led the evacuation', type: 'text', when: { field: 'evacuation', is: 'yes' } },
+      { id: 'team_trained', label: 'Response team trained', type: 'yesno' },
+      { id: 'response_actions', label: 'Actions taken', type: 'textarea', wide: true }
+    ] },
+    { id: 'witnesses', title: 'Witnesses and evidence', fields: [
+      { id: 'witnesses', label: 'Witnesses', type: 'textarea', wide: true, hint: 'Names and contact details, or “none”' },
+      { id: 'cctv', label: 'CCTV covering the area', type: 'yesno' },
+      { id: 'cctv_ref', label: 'Camera reference', type: 'text', when: { field: 'cctv', is: 'yes' } },
+      { id: 'photos', label: 'Photos taken', type: 'yesno' },
+      { id: 'records', label: 'Records kept', type: 'textarea', wide: true, hint: 'What was written down, and where it is held' }
+    ] }
+  ]).concat(incidentTail());
+
+  /* Sabotage — the field list the client approved. */
+  var SABOTAGE_SCHEMA = incidentHead('Deliberate damage to the gate barrier').concat([
+    { id: 'target', title: 'Target', fields: [
+      { id: 'what', label: 'What was sabotaged', type: 'text', required: true, wide: true },
+      { id: 'asset_id', label: 'Asset ID', type: 'text' },
+      { id: 'owner', label: 'Owner of the asset', type: 'text' },
+      { id: 'criticality', label: 'Criticality', type: 'select', required: true, options: ['Low', 'Medium', 'High', 'Critical'] }
+    ] },
+    { id: 'method', title: 'Method', fields: [
+      { id: 'method', label: 'Method', type: 'select', required: true,
+        options: ['Tampering', 'Damage', 'Interference', 'Deliberate obstruction', 'Data alteration'] },
+      { id: 'tool', label: 'Tool or means used', type: 'text' },
+      { id: 'discovery', label: 'How it was discovered', type: 'textarea', wide: true }
+    ] },
+    { id: 'impact', title: 'Impact', fields: [
+      { id: 'operational_impact', label: 'Operational impact', type: 'textarea', wide: true },
+      { id: 'downtime_hours', label: 'Downtime (hours)', type: 'number', min: 0, step: '0.5' },
+      { id: 'financial_loss', label: 'Financial loss', type: 'money', step: '0.01' },
+      { id: 'safety_impact', label: 'Safety impact', type: 'select', options: ['None', 'Minor', 'Serious'] },
+      { id: 'service_affected', label: 'Service affected', type: 'text' }
+    ] },
+    { id: 'suspect', title: 'Suspect', fields: [
+      { id: 'suspect_state', label: 'Suspect', type: 'select', required: true, options: ['Unknown', 'Known', 'Suspected'] },
+      { id: 'suspect_name', label: 'Name', type: 'text', when: { field: 'suspect_state', is: 'Known' } },
+      { id: 'suspect_position', label: 'Position', type: 'text', when: { field: 'suspect_state', is: 'Known' } },
+      { id: 'motive', label: 'Suspected motive', type: 'textarea', wide: true },
+      { id: 'relation', label: 'Relation to the area', type: 'text' },
+      { id: 'insider', label: 'Insider or outsider', type: 'select', options: ['Insider', 'Outsider', 'Unknown'] }
+    ] },
+    { id: 'evidence', title: 'Evidence', fields: [
+      { id: 'cctv', label: 'CCTV covering the area', type: 'yesno' },
+      { id: 'cctv_ref', label: 'Camera reference', type: 'text', when: { field: 'cctv', is: 'yes' } },
+      { id: 'access_logs', label: 'Access logs checked', type: 'yesno' },
+      { id: 'physical_evidence', label: 'Physical evidence', type: 'textarea', wide: true },
+      { id: 'photos', label: 'Photos taken', type: 'yesno' },
+      { id: 'items_retained', label: 'Items retained', type: 'textarea', wide: true }
+    ] },
+    { id: 'response', title: 'Response', fields: [
+      { id: 'police', label: 'Police report filed', type: 'yesno', required: true },
+      { id: 'police_ref', label: 'Police report reference', type: 'text', when: { field: 'police', is: 'yes' } },
+      { id: 'suspension', label: 'Anyone suspended', type: 'yesno' },
+      { id: 'investigation', label: 'Investigation opened', type: 'yesno', required: true },
+      { id: 'informed', label: 'Who was informed', type: 'textarea', wide: true }
+    ] }
+  ]).concat(incidentTail());
+
+  FORM_SCHEMA.sabotage = SABOTAGE_SCHEMA;
+  FORM_SCHEMA.fire = FIRE_SCHEMA;
 
   var CURRENCIES = ['EGP', 'USD', 'EUR', 'GBP', 'AED'];
 
@@ -1567,8 +1716,8 @@
     var s = computeStats(rows);
     var tiles = [
       { href: '#/incidents', icon: 'i-report', title: 'Security incident report',
-        desc: 'The incident forms: Theft is built; Sabotage and Fire wait for their field lists.',
-        chip: '<span class="chip ok">Theft ready</span><span class="chip">3 forms</span>' },
+        desc: 'The incident forms: Theft, Sabotage, Fire, Harassment and Physical violence, each with its own field list.',
+        chip: '<span class="chip ok">5 forms</span>' },
       { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
         desc: 'Every incident with its status, its code and its title, newest first.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
@@ -1625,7 +1774,7 @@
           'Every section of the workspace opens from a button below.</p>' +
           '<div class="hero-meta">' +
             '<span class="chip ok"><span class="dot"></span>Theft form ready</span>' +
-            '<span class="chip">Sabotage and Fire fields pending</span>' +
+            '<span class="chip ok">5 forms ready</span>' +
             '<span class="chip ok">Database ready · Frankfurt</span>' +
           '</div>' +
         '</section>' +
