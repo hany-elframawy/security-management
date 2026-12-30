@@ -1102,7 +1102,9 @@
     var head = '<div class="page-head"><div>' +
         '<p class="eyebrow">Risk</p><h1>New risk</h1>' +
         '<p class="lede">Record a risk, score it, and see its priority before anything is saved.</p>' +
-      '</div><div class="actions"><a class="btn btn-ghost" href="#/risk">' + icon('i-back') + 'Risk Assessment</a></div></div>';
+      '</div><div class="actions">' +
+        '<button class="btn" data-action="blank-pdf" data-type="risk">' + icon('i-print') + 'Blank form (PDF)</button>' +
+        '<a class="btn btn-ghost" href="#/risk">' + icon('i-back') + 'Risk Assessment</a></div></div>';
 
     return {
       title: 'New risk',
@@ -1118,6 +1120,7 @@
         '<div class="form-actions">' +
           '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until saving is switched on">' + icon('i-report') + 'Save risk</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
+          '<button class="btn" data-action="blank-pdf" data-type="risk">' + icon('i-print') + 'Blank form (PDF)</button>' +
           '<a class="btn btn-ghost" href="#/risk">Cancel</a>' +
           '<span class="form-count" id="form-count"></span>' +
         '</div>',
