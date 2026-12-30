@@ -569,6 +569,10 @@
       crumb: ['Sign in'] },
     { re: /^\/risk\/dashboard$/,    view: viewRiskDashboard, nav: 'risk',      title: 'Risk dashboard',
       crumb: ['Risk', 'Risk dashboard'] },
+    { re: /^\/permissions$/,        view: viewPermissions, nav: 'permissions', title: 'Security permissions',
+      crumb: ['Permissions'] },
+    { re: /^\/permissions\/(in|out)$/, view: viewPermission, nav: 'permissions', title: 'Security permission',
+      crumb: ['Permissions', 'Form'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Locations',
       crumb: ['Settings', 'Locations'] },
     { re: /^\/keys(\/.*)?$/,       view: viewKeys,        nav: 'keys',        title: 'Keys Management',
@@ -1742,6 +1746,9 @@
       { href: '#/incidents', icon: 'i-report', title: 'Security incident report',
         desc: 'The incident forms: Theft, Sabotage, Fire, Harassment and Physical violence, each with its own field list.',
         chip: '<span class="chip ok">5 forms</span>' },
+      { href: '#/permissions', icon: 'i-file', title: 'Security permissions',
+        desc: 'Material in and material out: the two permission forms, each with a serial the app generates and the three sign-offs.',
+        chip: '<span class="chip ok">2 forms</span>' },
       { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
         desc: 'Every incident with its status, its code and its title, newest first.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
@@ -1886,6 +1893,115 @@
             '<div class="right">' + previewChip() + '</div></div>' +
           table +
         '</section>',
+      actions: ''
+    };
+  }
+
+  /* -------------------------------------------------- security permissions */
+
+  /* Two permissions, one design: material coming in (Security Remissions) and
+     material going out (Material Exit Permission). The serial is made by the
+     app, never typed: two letters, a dash, a number. */
+  var PERMS = {
+    'in': {
+      id: 'in', title: 'Security Remissions', prefix: 'MI', short: 'Material in',
+      blurb: 'Material coming in: the requester, what is brought in, the quantity and the notes.'
+    },
+    'out': {
+      id: 'out', title: 'Material Exit Permission', prefix: 'ME', short: 'Material out',
+      blurb: 'Material going out: the requester, what leaves the site, the quantity and the notes.'
+    }
+  };
+
+  function permSerial(prefix, advance) {
+    var key = 'smao.serial.' + prefix, n = 0;
+    try { n = parseInt(window.localStorage.getItem(key) || '0', 10) || 0; } catch (e) { n = 0; }
+    var next = n + 1;
+    if (advance) { try { window.localStorage.setItem(key, String(next)); } catch (e) {} }
+    return prefix + '-' + ('000' + next).slice(-4);
+  }
+
+  function permRow(n) {
+    return '<tr><td class="mono sn">' + n + '</td>' +
+      '<td><input type="text" autocomplete="off" aria-label="Items"></td>' +
+      '<td><input type="text" autocomplete="off" aria-label="Unit or quantity"></td>' +
+      '<td><input type="text" autocomplete="off" aria-label="Notes"></td></tr>';
+  }
+
+  function permDoc(p) {
+    var serial = permSerial(p.prefix, false);
+    var rows = '', i;
+    for (i = 1; i <= 6; i++) rows += permRow(i);
+    var people = [['Name', 'p-name'], ['Title', 'p-title'], ['Department', 'p-dept'], ['Mobile', 'p-mobile']]
+      .map(function (f) {
+        return '<div class="fld"><label class="f-lbl" for="' + f[1] + '">' + f[0] + '</label>' +
+          '<input class="inp" id="' + f[1] + '" type="text" autocomplete="off"></div>';
+      }).join('');
+    var signs = ['Requester', 'HOD', 'Security Manager'].map(function (role) {
+      return '<div class="perm-sign">' +
+        '<div class="sig-line"></div>' +
+        '<div class="sig-role">' + role + '</div>' +
+        '<div class="sig-date"><span>Date</span><input type="date" aria-label="Date, ' + role + '"></div>' +
+      '</div>';
+    }).join('');
+
+    return '<section class="perm-doc" id="perm-doc" data-prefix="' + p.prefix + '">' +
+      '<div class="perm-head">' +
+        '<div class="perm-title">' + esc(p.title) + '</div>' +
+        '<div class="perm-serial" id="perm-serial">' + esc(serial) + '</div>' +
+      '</div>' +
+      '<div class="perm-people">' + people + '</div>' +
+      '<div class="table-wrap"><table class="data perm-items">' +
+        '<thead><tr><th class="sn">SN</th><th>Items</th><th class="qty">Unit/QTY</th><th>Notes</th></tr></thead>' +
+        '<tbody id="perm-rows">' + rows + '</tbody></table></div>' +
+      '<div class="perm-add"><button class="btn btn-sm" data-action="perm-add-row">+ Add row</button></div>' +
+      '<div class="perm-remarks">' +
+        '<div class="lbl">Remarks</div>' +
+        '<div class="dotted"></div><div class="dotted"></div><div class="dotted"></div>' +
+      '</div>' +
+      '<div class="perm-signs">' + signs + '</div>' +
+      '<div class="perm-foot">' + esc(CONFIG.appName) + ' · ' + esc(CONFIG.subName || '') +
+        '<span>' + esc(CONFIG.rights || '') + '</span></div>' +
+    '</section>';
+  }
+
+  function viewPermissions() {
+    var tiles = [PERMS['in'], PERMS['out']].map(function (p) {
+      return '<a class="tile" href="#/permissions/' + p.id + '">' +
+        '<span class="tile-icon">' + icon('i-file') + '</span>' +
+        '<div style="min-width:0"><h3>' + esc(p.title) + '</h3>' +
+          '<p>' + esc(p.blurb) + '</p>' +
+          '<div class="tile-foot"><span class="chip ok">' + p.prefix + ' serial</span></div></div>' +
+        '<span class="go">' + icon('i-back') + '</span></a>';
+    }).join('');
+    return {
+      title: 'Security permissions',
+      html: '<div class="page-head"><div><p class="eyebrow">Workspace</p>' +
+          '<h1>Security permissions</h1>' +
+          '<p class="lede">Two permissions on one design: material coming in and material going out. ' +
+          'Each carries its own generated serial, the requester block, the items table, the remarks and the three sign-offs.</p>' +
+        '</div></div>' +
+        '<div class="tiles">' + tiles + '</div>',
+      actions: ''
+    };
+  }
+
+  function viewPermission(params) {
+    var p = PERMS[params[1]];
+    crumbsFor(['Permissions', p.short]);
+    return {
+      title: p.title,
+      html: '<div class="page-head"><div>' +
+          '<p class="eyebrow">Security permissions</p>' +
+          '<h1>' + esc(p.title) + '</h1>' +
+          '<p class="lede">' + esc(p.blurb) + '</p>' +
+        '</div><div class="actions">' +
+          '<button class="btn" data-action="perm-print">' + icon('i-print') + 'Print</button>' +
+          '<a class="btn btn-ghost" href="#/permissions">' + icon('i-back') + 'All permissions</a></div></div>' +
+        '<div class="notice info">' + icon('i-report') +
+          '<div><strong>Serial ' + p.prefix + ' is made by the app</strong>' +
+          '<p>Two letters and a number, never typed. Nothing typed here is stored: saving stays off until the schema and the access rules are settled.</p></div></div>' +
+        permDoc(p),
       actions: ''
     };
   }
@@ -2600,6 +2716,19 @@
           'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       };
       if (window.SMAO_EXPORT_DOCX_RISK) goDoc(); else loadScript('reports/docx-risk-data.js', goDoc);
+    }
+    if (action === 'perm-add-row') {
+      var tb = document.getElementById('perm-rows');
+      if (!tb) return;
+      var n = tb.querySelectorAll('tr').length + 1;
+      tb.insertAdjacentHTML('beforeend', permRow(n));
+      return;
+    }
+    if (action === 'perm-print') {
+      var doc = document.getElementById('perm-doc');
+      if (doc) permSerial(doc.getAttribute('data-prefix'), true);
+      window.print();
+      return;
     }
     if (action === 'sign-in') {
       var u = (document.getElementById('li-user') || {}).value || '';

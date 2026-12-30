@@ -724,3 +724,44 @@ body.signed-out #view{max-width:none}
 
 .login-name{color:inherit}
 .login-slogan{display:block;color:var(--brand-red);font-style:italic;font-size:11.5px;margin-top:1px}
+
+/* ---------------------------------------------- security permission forms */
+.perm-doc{background:#fff;border:1px solid var(--line);border-radius:10px;padding:26px 30px 30px;max-width:940px;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.perm-head{text-align:center;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px}
+.perm-title{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--navy-900,#0f1a2b)}
+.perm-serial{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.08em;margin-top:6px}
+.perm-people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px;margin-bottom:20px}
+.perm-items td{padding:6px 8px;vertical-align:middle}
+.perm-items th.sn,.perm-items td.sn{width:56px}
+.perm-items th.qty,.perm-items td.qty{width:150px}
+.perm-items input{width:100%;border:0;background:transparent;padding:5px 2px;font:inherit;color:inherit;border-bottom:1px solid transparent}
+.perm-items input:focus{outline:none;border-bottom-color:#93c5fd}
+.perm-add{margin-top:10px}
+.perm-remarks{margin-top:22px}
+.perm-remarks .lbl{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint);font-weight:650;margin-bottom:10px}
+.perm-remarks .dotted{height:28px;border-bottom:1px dotted #94a3b8}
+.perm-signs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:26px;margin-top:30px}
+.perm-sign .sig-line{border-bottom:1px solid #334155;height:36px}
+.perm-sign .sig-role{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--faint);font-weight:650;margin-top:8px}
+.perm-sign .sig-date{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:var(--muted)}
+.perm-sign .sig-date input{border:1px solid var(--line);border-radius:6px;padding:4px 6px;font:inherit;color:inherit;background:#fff}
+.perm-foot{display:flex;gap:16px;justify-content:space-between;margin-top:26px;padding-top:12px;border-top:1px solid var(--line);font-size:11px;color:var(--faint)}
+@media (max-width:860px){
+  .perm-people{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .perm-signs{grid-template-columns:1fr;gap:18px}
+  .perm-doc{padding:20px 16px 22px}
+  .perm-foot{flex-direction:column;gap:4px}
+}
+@media print{
+  .sidebar,.topbar,.page-head,.notice,.perm-add,.actions,.crumbs,.env{display:none!important}
+  body{background:#fff}
+  .main{margin:0}
+  .perm-doc{border:0;box-shadow:none;max-width:none;padding:0}
+  .perm-items input{border-bottom:1px solid #cbd5e1}
+}
+@media (max-width:560px){
+  .perm-items th.sn,.perm-items td.sn{width:34px}
+  .perm-items th.qty,.perm-items td.qty{width:88px}
+  .perm-items td{padding:5px 4px}
+  .perm-items input{padding:4px 1px}
+}
