@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Security management all in one
+   HRE Solutions · Security Management
    Single-page shell: sections, incident forms, dashboard, reports.
    No build step, no external dependencies.
    ========================================================================== */
@@ -10,9 +10,9 @@
 
   /* Everything host-specific lives in config.js. Nothing here is a secret. */
   var CONFIG = window.SMAO_CONFIG || {
-    appName: 'Security management all in one',
-    organisation: 'Security management all in one',
-    version: '0.6.0',
+    appName: 'HRE Solutions',
+    organisation: 'HRE Solutions',
+    version: '0.7.0',
     db: { mode: 'local', supabaseUrl: '', supabaseAnonKey: '', table: 'incidents', writesEnabled: false },
     demoAccounts: []
   };
@@ -52,7 +52,8 @@
           hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done.' }
       ] },
       { id: 'location', title: 'Location', fields: [
-        { id: 'site', label: 'Site / location', type: 'location', required: true },
+        { id: 'site', label: 'Site', type: 'location', required: true,
+        hint: 'The building or property' },
         { id: 'area_type', label: 'Area type', type: 'select', required: true,
           options: ['Office', 'Store', 'Car park', 'Site'] }
       ] }
@@ -155,7 +156,8 @@
         hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done. Full sentences, not abbreviations.' }
     ] },
     { id: 'location', title: 'Location', fields: [
-      { id: 'site', label: 'Site / location', type: 'location', required: true },
+      { id: 'site', label: 'Site', type: 'location', required: true,
+        hint: 'The building or property' },
       { id: 'area_type', label: 'Area type', type: 'select', required: true,
         options: ['Office', 'Store', 'Car park', 'Site'] }
     ] },
@@ -762,6 +764,7 @@
     { id: 'loc-counter',   name: 'Front counter', active: true },
     { id: 'loc-site',      name: 'Whole site',  active: true },
     { id: 'loc-office',    name: 'Office block', active: true },
+    { id: 'loc-nsky',      name: 'National Sky', active: true },
     { id: 'loc-old-yard',  name: 'Old south yard', active: false }
   ];
 
@@ -1045,7 +1048,8 @@
       { id: 'risk_title', label: 'Risk title', type: 'text', required: true, wide: true,
         hint: 'One line naming the risk, for example “Store room left unlocked overnight”' },
       { id: 'category', label: 'Category', type: 'select', required: true, options: RISK_CATEGORIES },
-      { id: 'location', label: 'Location', type: 'location', required: true },
+      { id: 'location', label: 'Site', type: 'location', required: true,
+        hint: 'The building or property' },
       { id: 'owner', label: 'Risk owner', type: 'text', required: true,
         hint: 'The person accountable for the risk being managed' },
       { id: 'raised', label: 'Date raised', type: 'date', required: true },
@@ -1281,17 +1285,17 @@
 
     return {
       title: 'Locations',
-      html: '<div class="page-head"><div><p class="eyebrow">Settings</p><h1>Locations</h1>' +
-          '<p class="lede">One list of places, used by every form that records a place, so the same site is never spelled two ways. ' +
-          'A retired location stays on old records but leaves the dropdowns.</p></div></div>' +
-        '<section class="card"><div class="card-head"><div><h2>Add a location</h2>' +
+      html: '<div class="page-head"><div><p class="eyebrow">Settings</p><h1>Sites</h1>' +
+          '<p class="lede">These are the buildings and properties the workspace covers. Every form that records a place uses this one list, ' +
+          'so the same site is never spelled two ways. A retired site stays on old records but leaves the dropdowns.</p></div></div>' +
+        '<section class="card"><div class="card-head"><div><h2>Add a site</h2>' +
           '<div class="sub">Only an admin can change this list</div></div>' +
           '<div class="right"><span class="chip">Not saved yet</span></div></div>' +
           '<div class="card-body"><div class="loc-add">' +
-            '<input class="inp" id="loc-new" placeholder="Location name, for example “West gate”" aria-label="New location name">' +
-            '<button class="btn btn-accent" data-action="loc-add">Add location</button>' +
+            '<input class="inp" id="loc-new" placeholder="Building or property name, for example “National Sky”" aria-label="New site name">' +
+            '<button class="btn btn-accent" data-action="loc-add">Add site</button>' +
           '</div></div></section>' +
-        '<section class="card"><div class="card-head"><div><h2>Locations</h2>' +
+        '<section class="card"><div class="card-head"><div><h2>Sites</h2>' +
           '<div class="sub">' + list.filter(function (l) { return l.active; }).length + ' active · ' +
           list.filter(function (l) { return !l.active; }).length + ' retired</div></div></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Status</th>' +
@@ -1317,8 +1321,8 @@
       { href: '#/hierarchy', icon: 'i-grid', title: 'Hierarchy',
         desc: 'Who reports to whom: the deputies below, the Security Manager above.',
         chip: '<span class="chip">Reporting line</span>' },
-      { href: '#/locations', icon: 'i-home', title: 'Locations',
-        desc: 'The one list of places every form uses, with retired places kept on old records.',
+      { href: '#/locations', icon: 'i-home', title: 'Sites',
+        desc: 'The buildings and properties the workspace covers, shared by every form.',
         chip: '<span class="chip">Admin</span>' },
       { href: '#/users', icon: 'i-db', title: 'Users & accounts',
         desc: 'The team list and the screen that creates an account and issues its sign-in.',
