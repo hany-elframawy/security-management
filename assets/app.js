@@ -438,6 +438,59 @@
 
   var lastCrumbExtra = null;
 
+  /* ------------------------------------------------------------- downloads */
+
+  /* The documents travel with the app as base64 so they download from any
+     static host, with no server to call. */
+  function saveBlob(bytes, filename, mime) {
+    var blob = new Blob([bytes], { type: mime });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    window.setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
+  }
+
+  function b64Bytes(b64) {
+    var bin = atob(b64), out = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function loadScript(src, done) {
+    var s = document.createElement('script');
+    s.src = src;
+    s.onload = done;
+    document.head.appendChild(s);
+  }
+
+  function downloadBlankForm(type) {
+    var go = function () {
+      var b64 = (window.SMAO_PDF || {})[type];
+      if (!b64) return;
+      saveBlob(b64Bytes(b64), type + '-form.pdf', 'application/pdf');
+    };
+    if ((window.SMAO_PDF || {})[type]) return go();
+    loadScript('forms/pdf-' + type + '.js', go);
+  }
+
+  function downloadIncidentExport(kind) {
+    var go = function () {
+      var data = window.SMAO_EXPORT || {};
+      if (kind === 'docx' && data.docx) {
+        saveBlob(b64Bytes(data.docx), 'THF-2026-0007.docx',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      } else if (data.pdf) {
+        saveBlob(b64Bytes(data.pdf), 'THF-2026-0007.pdf', 'application/pdf');
+      }
+    };
+    if (window.SMAO_EXPORT) return go();
+    loadScript('exports/export-data.js', go);
+  }
+
   /* --------------------------------------------------------------- sign in */
 
   /* Nothing in this app renders before a session exists. The check is here,
@@ -1364,6 +1417,7 @@
         '</div>' +
         '<div class="fc-foot">' +
           '<a class="btn btn-primary btn-sm" href="#/incidents/new/' + t.id + '">Open form</a>' +
+          '<button class="btn btn-sm btn-ghost" data-action="blank-pdf" data-type="' + t.id + '">Blank PDF</button>' +
           '<span class="field-count">' + count + ' recorded</span>' +
         '</div>' +
       '</article>';
@@ -1408,7 +1462,9 @@
         '<p class="eyebrow">Security incident report</p>' +
         '<h1>' + esc(t.name) + '</h1>' +
         '<p class="lede">' + esc(t.blurb) + '</p>' +
-      '</div><div class="actions"><a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>';
+      '</div><div class="actions">' +
+        '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
+        '<a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>';
 
     if (!schema) {
       return {
@@ -1449,6 +1505,7 @@
         '<div class="form-actions">' +
           '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the field lists are agreed">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
+          '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
           '<a class="btn btn-ghost" href="#/incidents">Cancel</a>' +
           '<span class="form-count" id="form-count"></span>' +
         '</div>',
@@ -1893,7 +1950,10 @@
             }).join('') +
           '</select>' +
           '<button class="btn btn-primary" data-action="print">' + icon('i-print') + 'Print / Save as PDF</button>' +
+          '<button class="btn" data-action="export-incident" data-kind="pdf">Download PDF</button>' +
+          '<button class="btn" data-action="export-incident" data-kind="docx">Download Word (.docx)</button>' +
         '</div>' +
+        '<p class="small muted no-print" style="margin:-6px 0 14px">The PDF and Word downloads carry the sample record THF-2026-0007 until saving is switched on; after that each incident exports its own file.</p>' +
         sheet,
       actions: ''
     };
@@ -2057,6 +2117,8 @@
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
     if (action === 'print') { window.print(); }
+    if (action === 'blank-pdf') { downloadBlankForm(el.getAttribute('data-type')); }
+    if (action === 'export-incident') { downloadIncidentExport(el.getAttribute('data-kind')); }
     if (action === 'sign-in') {
       var u = (document.getElementById('li-user') || {}).value || '';
       var pw = (document.getElementById('li-pass') || {}).value || '';
