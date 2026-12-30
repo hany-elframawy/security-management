@@ -424,6 +424,8 @@
       crumb: ['Settings', 'Locations'] },
     { re: /^\/keys(\/.*)?$/,       view: viewKeys,        nav: 'keys',        title: 'Keys Management',
       crumb: ['Workspace', 'Keys Management'] },
+    { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
+      crumb: ['Reports', 'General inventory report'] },
     { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
       crumb: ['Risk', 'New risk'] },
     { re: /^\/risk$/,               view: viewRisks,       nav: 'risk',        title: 'Risk Assessment',
