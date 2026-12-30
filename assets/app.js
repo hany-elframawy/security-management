@@ -30,7 +30,9 @@
     { id: 'harassment', name: 'Harassment incident', code: 'HAR', cls: 'theft', sensitive: true,
       icon: 'i-alert',   blurb: 'Harassment, bullying or discrimination between people at work.' },
     { id: 'violence',  name: 'Physical violence incident', code: 'VIO', cls: 'sabotage',
-      icon: 'i-sabotage', blurb: 'Physical altercations, assault or injury between people on site.' }
+      icon: 'i-sabotage', blurb: 'Physical altercations, assault or injury between people on site.' },
+    { id: 'injury',    name: 'Injury Incident',   code: 'INJ', cls: 'injury',
+      icon: 'i-alert',    blurb: 'An injury to a person on site: what happened, what was hurt, how serious it was and what was done.' }
   ];
 
   /* Shared opening sections, so every incident type records the same envelope. */
@@ -135,8 +137,63 @@
     ] }
   ]).concat(incidentTail());
 
+  /* Injury — the field list the client gave, in his order. The nature of the
+     injury is a wrapped row of small toggles, so the form keeps the same
+     height as the others. */
+  var INJURY_NATURE = ['Cut', 'Burn', 'Fracture', 'Sprain or strain', 'Back or neck', 'Eye', 'Head',
+    'Electric shock', 'Chemical', 'Fall', 'Struck by an object', 'Animal bite', 'Other'];
+
+  var INJURY_SCHEMA = [
+    { id: 'incident', title: 'Injury', fields: [
+      { id: 'title', label: 'Incident title', type: 'text', required: true, wide: true,
+        hint: 'One line naming the injury' },
+      { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
+      { id: 'incident_at', label: 'Date and time of the injury', type: 'datetime', required: true },
+      { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+      { id: 'exact_location', label: 'Exact location', type: 'text', required: true,
+        hint: 'Where on the site, for example the loading bay or the third-floor corridor' }
+    ] },
+    { id: 'injured', title: 'Injured person', fields: [
+      { id: 'person_name', label: 'Full name', type: 'text', required: true },
+      { id: 'person_nid', label: 'National ID', type: 'text', required: true },
+      { id: 'person_job', label: 'Job title', type: 'text', required: true },
+      { id: 'person_company', label: 'Company', type: 'text', required: true }
+    ] },
+    { id: 'nature', title: 'Body part and nature of the injury', fields: [
+      { id: 'body_part', label: 'Body part affected', type: 'text', required: true },
+      { id: 'injury_nature', label: 'Nature of injury', type: 'checks', required: true, wide: true, compact: true,
+        options: INJURY_NATURE, hint: 'Tick all that apply' },
+      { id: 'cause', label: 'Cause and how it happened', type: 'textarea', rows: 3, required: true, wide: true }
+    ] },
+    { id: 'severity', title: 'Severity', fields: [
+      { id: 'severity', label: 'Severity', type: 'radio', required: true, wide: true,
+        options: [{ v: 'first_aid', t: 'First aid only' }, { v: 'on_site', t: 'Treated on site' },
+                  { v: 'hospital', t: 'Hospital' }, { v: 'lost_time', t: 'Lost time' }] }
+    ] },
+    { id: 'witnesses', title: 'Witnesses', fields: [
+      { id: 'witness_names', label: 'Witnesses (names)', type: 'textarea', rows: 2, required: true, wide: true,
+        hint: 'Names, or “none”' },
+      { id: 'witness_statements', label: 'Their statements', type: 'textarea', rows: 3, wide: true }
+    ] },
+    { id: 'action', title: 'Immediate action', fields: [
+      { id: 'immediate_action', label: 'Immediate action taken', type: 'textarea', rows: 3, required: true, wide: true,
+        hint: 'First aid given, the area made safe, the person moved or sent to hospital' },
+      { id: 'action_by', label: 'Action taken by', type: 'text', required: true, hint: 'Name and role' }
+    ] },
+    { id: 'report', title: 'Reported by', fields: [
+      { id: 'reported_by_name', label: 'Reported by (name)', type: 'text', required: true },
+      { id: 'reported_by_role', label: 'Reported by (role)', type: 'text' },
+      { id: 'signature', label: 'Signature', type: 'text', hint: 'Signed on the printed sheet' },
+      { id: 'reported_date', label: 'Date', type: 'date', required: true }
+    ] },
+    { id: 'attachments', title: 'Attachment', fields: [
+      { id: 'files', label: 'Photo or medical note', type: 'files', wide: true,
+        hint: 'Photo and document upload opens when saving is switched on' }
+    ] }
+  ];
+
   var FORM_SCHEMA = { theft: null, sabotage: null, fire: null, risk: null,
-                      harassment: HARASSMENT_SCHEMA, violence: VIOLENCE_SCHEMA };
+                      harassment: HARASSMENT_SCHEMA, violence: VIOLENCE_SCHEMA, injury: INJURY_SCHEMA };
 
   /* Theft Incident — field list supplied by the client, grouped in his sections. */
   var THEFT_SCHEMA = [
@@ -486,7 +543,7 @@
   function computeStats(rows) {
     var s = {
       total: rows.length,
-      byType: { theft: 0, sabotage: 0, fire: 0 },
+      byType: INCIDENT_TYPES.reduce(function (acc, t) { acc[t.id] = 0; return acc; }, {}),
       byStatus: { pending: 0, closed: 0 },
       months: [],
       thisMonth: 0,
@@ -561,7 +618,7 @@
       crumb: ['Home'] },
     { re: /^\/incidents$/,          view: viewIncidents,   nav: 'incidents',   title: 'Security incident report',
       crumb: ['Security incident report'] },
-    { re: /^\/incidents\/new\/(theft|sabotage|fire|harassment|violence)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
+    { re: /^\/incidents\/new\/([a-z]+)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
@@ -1804,7 +1861,7 @@
           '<p>Security incident reporting, live statistics and formal reports in one place. ' +
           'Every section of the workspace opens from a button below.</p>' +
           '<div class="hero-meta">' +
-            '<span class="chip ok"><span class="dot"></span>5 incident forms ready</span>' +
+            '<span class="chip ok"><span class="dot"></span>' + INCIDENT_TYPES.length + ' incident forms ready</span>' +
             '<span class="chip ok">Database ready · Frankfurt</span>' +
           '</div>' +
         '</section>' +
@@ -2173,7 +2230,7 @@
         break;
       case 'checks':
         group = true;
-        control = '<div class="check-grid">' + f.options.map(function (o) {
+        control = '<div class="check-grid' + (f.compact ? ' compact' : '') + '">' + f.options.map(function (o) {
           return '<label class="chk"><input type="checkbox" name="' + f.id + '" data-field="' + f.id + '" value="' + esc(o) + '"><span>' + esc(o) + '</span></label>';
         }).join('') + '</div>';
         break;
@@ -2341,13 +2398,206 @@
       actions: '' };
   }
 
+  /* ------------------------------------------------------------ dashboard */
+
+  /* Permission serials printed from this browser: the counter is the count. */
+  function printedCount(prefix) {
+    var n = 0;
+    try { n = parseInt(window.localStorage.getItem('smao.serial.' + prefix) || '0', 10) || 0; } catch (e) { n = 0; }
+    return n;
+  }
+
+  /* Today's attendance, counted from the same sheet the Attendance section
+     draws, so the two can never disagree. */
+  function attendanceToday() {
+    var hr = window.SMAO_HR;
+    if (!hr || !hr.staff || !hr.dayCode || !hr.codes) return null;
+    var now = new Date();
+    var year = hr.year || now.getFullYear();
+    var sameYear = now.getFullYear() === year;
+    var month = sameYear ? now.getMonth() : 11;
+    var day = sameYear ? now.getDate() : new Date(year, 11, 31).getDate();
+    var counts = {};
+    hr.codes.forEach(function (c) { counts[c.code] = 0; });
+    var onRoll = 0;
+    hr.staff.forEach(function (p, i) {
+      if (hr.onRoll && !hr.onRoll(p, month, day)) return;
+      onRoll += 1;
+      var c = hr.dayCode(i, month, day);
+      counts[c] = (counts[c] || 0) + 1;
+    });
+    return {
+      counts: counts,
+      onRoll: onRoll,
+      label: new Date(year, month, day).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+    };
+  }
+
+  /* One block per sector: a heading, where the figures come from, the way into
+     the section, and a short table or a strip of counts. */
+  function dashCard(o) {
+    var links = (o.links || []).map(function (l) {
+      return '<a class="btn btn-sm btn-ghost" href="' + l[1] + '">' + esc(l[0]) + '</a>';
+    }).join(' ');
+    return '<section class="card"><div class="card-head"><div><h2>' + esc(o.title) + '</h2>' +
+      '<div class="sub">' + o.sub + '</div></div><div class="right">' + (o.chip || '') + links + '</div></div>' +
+      '<div class="card-body">' + o.body + '</div></section>';
+  }
+
+  function dashStrip(cells) {
+    return '<div class="k-counts" style="grid-template-columns:repeat(auto-fit,minmax(84px,1fr))">' +
+      cells.map(function (c) {
+        return '<div class="k-count"><span class="k-num">' + c[1] + '</span>' +
+          '<span class="k-lbl">' + esc(c[0]) + '</span></div>';
+      }).join('') + '</div>';
+  }
+
+  function dashTable(head, rows) {
+    return '<div class="table-wrap"><table class="data"><thead><tr>' + head + '</tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div>';
+  }
+
   function viewDashboard() {
     var rows = records();
     var s = computeStats(rows);
+
+    /* Security permissions: the serial counter is how many were printed. */
+    var permRows = Object.keys(PERMS).map(function (k) {
+      var p = PERMS[k], n = printedCount(p.prefix);
+      return { p: p, issued: n, last: n ? (p.prefix + '-' + ('000' + n).slice(-4)) : '—' };
+    });
+    var permIssued = permRows.reduce(function (a, r) { return a + r.issued; }, 0);
+
+    /* Manpower */
+    var hr = window.SMAO_HR || {};
+    var staff = hr.staff || [];
+    var staffActive = staff.filter(function (p) { return !p.resigned; }).length;
+
+    /* Keys: every figure is summed from the register, none is typed. */
+    var keyReg = (window.SMAO_KEYS && window.SMAO_KEYS.records) ? window.SMAO_KEYS.records : [];
+    var kTotal = 0, kDeliv = 0, kLost = 0, kBroken = 0, kStock = 0;
+    keyReg.forEach(function (r) {
+      kTotal += r.total || 0; kDeliv += r.delivered || 0; kLost += r.lost || 0; kBroken += r.broken || 0;
+      kStock += (window.SMAO_KEYS && window.SMAO_KEYS.stockOf) ? window.SMAO_KEYS.stockOf(r) : 0;
+    });
+
+    /* Sites, risk, accounts */
+    var siteList = locations();
+    var sitesActive = siteList.filter(function (l) { return l.active; }).length;
+    var risk = riskSet();
+    var riskHC = risk.rows.filter(function (r) {
+      var id = riskBand(riskScore(r)).id;
+      return (id === 'high' || id === 'critical') && r.status !== 'Closed';
+    }).length;
+    var roleCount = {};
+    ACCOUNTS.forEach(function (a) {
+      var l = ROLE_LABEL[a.role] || a.role;
+      roleCount[l] = (roleCount[l] || 0) + 1;
+    });
+
+    var att = attendanceToday();
+    var browserChip = '<span class="chip">This browser</span>';
+    var builtChip = '<span class="chip">Built-in register</span>';
+
+    /* ---- the sectors ---- */
+
+    var incRows = INCIDENT_TYPES.map(function (t) {
+      var list = rows.filter(function (r) { return r.type === t.id; });
+      var pending = list.filter(function (r) { return r.status === 'pending'; }).length;
+      return '<tr><td>' + typeTag(t.id) + '</td><td class="num">' + list.length + '</td>' +
+        '<td class="num">' + pending + '</td><td class="num">' + (list.length - pending) + '</td></tr>';
+    }).join('') +
+      '<tr><td><strong>All incidents</strong></td><td class="num"><strong>' + s.total + '</strong></td>' +
+      '<td class="num"><strong>' + s.byStatus.pending + '</strong></td>' +
+      '<td class="num"><strong>' + s.byStatus.closed + '</strong></td></tr>';
+
+    var incCard = dashCard({
+      title: 'Security incident report',
+      sub: INCIDENT_TYPES.length + ' incident forms · records held in this browser',
+      chip: previewOn ? '<span class="chip sample"><span class="dot"></span>Sample data</span>' : browserChip,
+      links: [['All incidents', '#/incidents/all'], ['Forms', '#/incidents']],
+      body: dashTable('<th>Incident type</th><th class="num">Records</th><th class="num">Pending</th><th class="num">Closed</th>', incRows)
+    });
+
+    var permCard = dashCard({
+      title: 'Security permissions',
+      sub: permRows.length + ' permission forms · issued counts the ones printed here',
+      chip: browserChip,
+      links: [['Sector', '#/permissions']],
+      body: dashTable('<th>Permission</th><th class="num">Issued</th><th class="num">Last serial</th>',
+        permRows.map(function (r) {
+          return '<tr><td><a href="#/permissions/' + r.p.id + '">' + esc(r.p.title) + '</a></td>' +
+            '<td class="num">' + r.issued + '</td><td class="num mono">' + esc(r.last) + '</td></tr>';
+        }).join(''))
+    });
+
+    var manCard = dashCard({
+      title: 'Manpower',
+      sub: 'The people on the register',
+      chip: builtChip,
+      links: [['Open', '#/manpower']],
+      body: dashStrip([['People', staff.length], ['Active', staffActive],
+          ['Archived', staff.length - staffActive]]) +
+        '<p class="small muted" style="margin:10px 0 0">A person who resigns leaves the active list and stays on the archived one.</p>'
+    });
+
+    var attCard = dashCard({
+      title: 'Attendance',
+      sub: att ? 'Counted for ' + esc(att.label) : 'The sheet did not load',
+      chip: builtChip,
+      links: [['Open', '#/attendance']],
+      body: att
+        ? dashStrip(hr.codes.map(function (c) { return [c.code + ' ' + c.label, att.counts[c.code] || 0]; })) +
+          '<p class="small muted" style="margin:10px 0 0">' + att.onRoll +
+          ' people on roll. Counted from the same sheet the Attendance section draws, code by code.</p>'
+        : '<p class="small muted">The attendance sheet could not load.</p>'
+    });
+
+    var keyCard = dashCard({
+      title: 'Keys Management',
+      sub: 'The key register',
+      chip: builtChip,
+      links: [['Open', '#/keys']],
+      body: dashStrip([['Records', keyReg.length], ['Total keys', kTotal], ['Delivered', kDeliv],
+          ['Lost', kLost], ['Broken', kBroken], ['In stock', kStock]]) +
+        '<p class="small muted" style="margin:10px 0 0">Stock is what is left once the delivered, lost and broken keys come off the total.</p>'
+    });
+
+    var siteCard = dashCard({
+      title: 'Sites',
+      sub: 'The buildings and properties the workspace covers',
+      chip: builtChip,
+      links: [['Open', '#/locations']],
+      body: dashStrip([['Active sites', sitesActive], ['Retired', siteList.length - sitesActive]]) +
+        '<p class="small muted" style="margin:10px 0 0">A retired site stays on old records and leaves the dropdowns.</p>'
+    });
+
+    var riskCard = dashCard({
+      title: 'Risk register',
+      sub: risk.rows.length + (risk.rows.length === 1 ? ' risk' : ' risks') + ' scored on the 5 by 5 matrix',
+      chip: risk.example ? '<span class="chip">Example register</span>' : '<span class="chip ok">Live</span>',
+      links: [['Register', '#/risk'], ['Dashboard', '#/risk/dashboard']],
+      body: dashStrip([['Risks', risk.rows.length], ['High and critical open', riskHC]])
+    });
+
+    var accCard = dashCard({
+      title: 'Users & accounts',
+      sub: 'Who signs in, and as what',
+      chip: builtChip,
+      links: [['Open', '#/users']],
+      body: dashTable('<th>Role</th><th class="num">Accounts</th>',
+        Object.keys(roleCount).map(function (r) {
+          return '<tr><td>' + esc(r) + '</td><td class="num">' + roleCount[r] + '</td></tr>';
+        }).join('') +
+        '<tr><td><strong>All accounts</strong></td><td class="num"><strong>' + ACCOUNTS.length + '</strong></td></tr>')
+    });
+
+    /* ---- incidents over time, and the newest records ---- */
+
     var maxType = Math.max(1, s.byType.theft, s.byType.sabotage, s.byType.fire);
     var maxMonth = Math.max(1, Math.max.apply(null, s.months.map(function (m) { return m.count; })));
 
-    var typeBars = INCIDENT_TYPES.map(function (t) {
+    var typeBars = INCIDENT_TYPES.filter(function (t) { return s.byType[t.id] !== undefined; }).map(function (t) {
       var v = s.byType[t.id] || 0;
       return '<div class="hbar"><div class="hb-top"><span class="t-type t-' + t.cls + '">' +
         '<span class="swatch"></span>' + esc(t.name) + '</span>' +
@@ -2377,24 +2627,31 @@
                  '<td>' + statusChip(r.status) + '</td><td class="num muted">' + fmtDate(r.created_at) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : emptyState('No incidents recorded yet',
-          'Counts above are live. They stay at zero until incidents are recorded, which needs the form fields and a connected database.');
+          'The counts above are worked out from the records themselves. They stay at zero until incidents are recorded, which needs the database switched on.');
 
     return {
       title: 'Dashboard',
       html:
         '<div class="page-head"><div>' +
-          '<p class="eyebrow">Statistics</p>' +
-          '<h1>Dashboard</h1>' +
-          '<p class="lede">Live counts across every incident in the workspace. Figures update as records are added.</p>' +
+          '<p class="eyebrow">Overview</p>' +
+          '<h1>General dashboard</h1>' +
+          '<p class="lede">Every sector in one screen: what each one holds and where it stands. Each block opens its own section.</p>' +
+          '<div class="demo-note small muted"><strong>What these figures are.</strong> ' +
+            'Incidents and permission serials are held in this browser only, because saving to the database is not switched on yet: they read zero on a fresh machine and are not shared with anyone else. ' +
+            'Manpower, attendance, keys, sites and accounts come from the registers that ship inside the app. Every block says which one it is showing.</div>' +
         '</div><div class="actions">' + previewChip() + previewToggle() +
           '<a class="btn" href="#/reports/statistical">' + icon('i-chart') + 'Statistical report</a></div></div>' +
 
         '<div class="kpis">' +
-          kpi('Total incidents', s.total, 'All records', 100) +
-          kpi('Pending', s.byStatus.pending, 'Awaiting review', s.total ? Math.round(s.byStatus.pending / s.total * 100) : 0) +
-          kpi('Closed', s.byStatus.closed, 'Completed', s.total ? Math.round(s.byStatus.closed / s.total * 100) : 0) +
-          kpi('This month', s.thisMonth, 'Recorded since the 1st', s.total ? Math.round(s.thisMonth / s.total * 100) : 0) +
+          kpi('Incidents recorded', s.total, s.byStatus.pending + ' pending · ' + s.byStatus.closed + ' closed',
+              s.total ? Math.round(s.byStatus.closed / s.total * 100) : 0) +
+          kpi('Permissions issued', permIssued, permRows.length + ' permission forms', permIssued ? 100 : 0) +
+          kpi('People on site', staff.length, staffActive + ' active · ' + (staff.length - staffActive) + ' archived',
+              staff.length ? Math.round(staffActive / staff.length * 100) : 0) +
+          kpi('Keys in stock', kStock, kTotal + ' keys in the register', kTotal ? Math.round(kStock / kTotal * 100) : 0) +
         '</div>' +
+
+        '<div class="tiles">' + incCard + permCard + manCard + attCard + keyCard + siteCard + riskCard + accCard + '</div>' +
 
         '<div class="charts">' +
           '<section class="chart-card"><h3>Incidents by type</h3><div class="hint">All records</div>' +
@@ -2405,55 +2662,14 @@
           '<section class="chart-card"><h3>Status</h3><div class="hint">All records</div>' + donut + '</section>' +
         '</div>' +
 
-        riskBlock() +
-
         '<section class="card">' +
           '<div class="card-head"><div><h2>Recent incidents</h2>' +
             '<div class="sub">Newest eight records</div></div>' +
-            '<div class="right"><a class="btn btn-sm" href="#/incidents">All incidents</a></div></div>' +
+            '<div class="right"><a class="btn btn-sm" href="#/incidents/all">All incidents</a></div></div>' +
           recentTable +
         '</section>',
       actions: ''
     };
-  }
-
-  /* Risk block on the dashboard: risks by band, and how many High and
-     Critical are still open. */
-  function riskBlock() {
-    var set = riskSet();
-    var counts = { low: 0, medium: 0, high: 0, critical: 0 };
-    set.rows.forEach(function (r) { counts[riskBand(riskScore(r)).id] += 1; });
-    var openHC = set.rows.filter(function (r) {
-      var id = riskBand(riskScore(r)).id;
-      return (id === 'high' || id === 'critical') && r.status !== 'Closed';
-    }).length;
-    var tiles = RISK_BANDS.map(function (b) {
-      return '<div class="rb-item" style="border-top:3px solid ' + b.colour + '">' +
-        '<div class="rb-n">' + counts[b.id] + '</div>' +
-        '<div class="rb-l" style="color:' + b.colour + '">' + b.name + '</div></div>';
-    }).join('');
-
-    /* Small heat map: same grid, counts only, each cell opens that cell in the
-       Risk Assessment section. */
-    var mini = '<div class="mini-mx">' + [5, 4, 3, 2, 1].map(function (imp) {
-      return [1, 2, 3, 4, 5].map(function (lik) {
-        var score = imp * lik, b = riskBand(score);
-        var hits = set.rows.filter(function (r) { return Number(r.likelihood) === lik && Number(r.impact) === imp; });
-        return '<button type="button" class="mini-cell" data-action="risk-cell" data-lik="' + lik + '" data-imp="' + imp + '" ' +
-          'style="background:' + b.colour + ';opacity:' + (hits.length ? 1 : 0.4) + '" ' +
-          'title="Likelihood ' + lik + ' × impact ' + imp + ' = ' + score + ' · ' + b.name + '">' +
-          (hits.length ? hits.length : '') + '</button>';
-      }).join('');
-    }).join('') + '</div>';
-    return '<section class="card"><div class="card-head"><div><h2>Risk register</h2>' +
-      '<div class="sub">Risks by priority band' + (set.example ? ' · example register' : '') + '</div></div>' +
-      '<div class="right"><a class="btn btn-sm" href="#/risk">Open Risk Assessment</a></div></div>' +
-      '<div class="card-body"><div class="risk-block">' + tiles +
-        '<div class="rb-open"><div class="rb-n">' + openHC + '</div>' +
-        '<div class="rb-l">High and Critical still open</div></div>' +
-      '</div>' +
-      '<div class="mini-wrap"><div class="mini-lab">Heat map · likelihood across, impact up</div>' + mini + '</div>' +
-      '</div></section>';
   }
 
   function kpi(label, value, sub, pct) {
@@ -2714,7 +2930,7 @@
     if (action === 'blank-pdf' || action === 'export-incident') { /* handled below */ }
     if (action === 'form-docx') {
       var ftype = el.getAttribute('data-type');
-      var map = { fire: 'FIRE', sabotage: 'SABOTAGE' };
+      var map = { fire: 'FIRE', sabotage: 'SABOTAGE', injury: 'INJURY' };
       var goDoc = function () {
         var b64 = window['SMAO_EXPORT_DOCX_' + (map[ftype] || '')];
         if (b64) saveBlob(b64Bytes(b64), ftype + '-form.docx',
