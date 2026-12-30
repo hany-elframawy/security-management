@@ -142,7 +142,8 @@
           '<td class="num">' + r.lost + '</td>' +
           '<td class="num">' + r.broken + '</td>' +
           '<td class="num"><strong>' + stockOf(r) + '</strong></td>' +
-          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/keys/' + encodeURIComponent(r.id) + '">Open</a></td>' +
+          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/keys/' + encodeURIComponent(r.id) + '">Open</a> ' +
+          '<a class="btn btn-sm" href="#/keys/' + encodeURIComponent(r.id) + '/edit">Update</a></td>' +
         '</tr>';
       }).join('') + '</tbody></table></div>';
   }
@@ -180,6 +181,10 @@
     return head('Keys Management', r.usage + ' · ' + r.id,
         'One key record: what the key opens, its serial and layout, who holds it, and the count it carries.') +
       '<div class="actions k-topact"><a class="btn btn-ghost" href="#/keys">Back to the register</a>' +
+        '<a class="btn btn-accent" href="#/keys/' + encodeURIComponent(r.id) + '/edit">Update this record</a>' +
+        '<a class="btn" href="#/keys/' + encodeURIComponent(r.id) + '/delivery">Key delivery sheet</a>' +
+        '<button class="btn" data-action="blank-pdf" data-type="keys">Blank delivery PDF</button>' +
+        '<button class="btn btn-ghost" data-kaction="delivery-docx">Delivery form (Word)</button>' +
         '<span class="chip pending">Saving off</span></div>' +
       '<div class="k-detail">' +
         '<section class="card"><div class="card-head"><div><h2>The key</h2>' +
@@ -212,6 +217,156 @@
             'The total keys and the stock change the moment any of those figures change.</p></div></div>' +
         '</section>' +
       '</div>';
+  }
+
+  /* ---- update an existing record ---- */
+  function viewEdit(id) {
+    var r = KEYS.filter(function (x) { return x.id === id; })[0];
+    if (!r) return viewRecord(id);
+    function opts(values, current) {
+      return values.map(function (v) {
+        return '<option value="' + esc(v) + '"' + (current === v ? ' selected' : '') + '>' + esc(v) + '</option>';
+      }).join('');
+    }
+    function fld(fid, label, value, hint, type) {
+      return '<div class="fld"><label class="f-lbl" for="' + fid + '">' + esc(label) + '</label>' +
+        '<input class="inp" id="' + fid + '" type="' + (type || 'text') + '" value="' + esc(value == null ? '' : value) + '"' +
+        (type === 'number' ? ' min="0" step="1"' : '') + '>' +
+        (hint ? '<p class="f-hint">' + esc(hint) + '</p>' : '') + '</div>';
+    }
+    return head('Keys Management', 'Update ' + r.usage + ' · ' + r.id,
+        'Change the count, the holder names or the classification. Stock is recalculated from the numbers, never typed.') +
+      '<div class="actions k-topact"><a class="btn btn-ghost" href="#/keys/' + encodeURIComponent(r.id) + '">Cancel</a>' +
+        '<span class="chip pending">Session only until saving is switched on</span></div>' +
+      '<section class="card"><div class="card-head"><div><h2>The key</h2>' +
+        '<div class="sub">' + esc(r.site) + ' · ' + esc(r.serial) + '</div></div></div>' +
+        '<div class="card-body"><div class="grid2">' +
+          '<div class="fld"><label class="f-lbl" for="ke-usage">Key usage</label><select class="inp" id="ke-usage">' + opts(USAGES, r.usage) + '</select></div>' +
+          '<div class="fld"><label class="f-lbl" for="ke-site">Site</label><select class="inp" id="ke-site">' + opts(SITES, r.site) + '</select></div>' +
+          fld('ke-serial', 'Key serial number', r.serial) +
+          fld('ke-layout', 'Key layout serial', r.layout) +
+          '<div class="fld"><label class="f-lbl" for="ke-type">Key type</label><select class="inp" id="ke-type">' + opts(['Master', 'Normal'], r.type) + '</select></div>' +
+          '<div class="fld"><label class="f-lbl" for="ke-sub">Sub type</label><select class="inp" id="ke-sub">' + opts(['Metal', 'Card'], r.sub) + '</select></div>' +
+          fld('ke-u1', 'User name 1', r.users[0]) +
+          fld('ke-u2', 'User name 2', r.users[1]) +
+          fld('ke-u3', 'User name 3', r.users[2]) +
+        '</div></div></section>' +
+      '<section class="card"><div class="card-head"><div><h2>The count</h2>' +
+        '<div class="sub">Stock follows the numbers as you change them</div></div></div>' +
+        '<div class="card-body"><div class="grid2">' +
+          fld('ke-total', 'Total keys', r.total, 'How many keys the layout holds.', 'number') +
+          fld('ke-delivered', 'Delivered keys', r.delivered, '', 'number') +
+          fld('ke-lost', 'Lost keys', r.lost, '', 'number') +
+          fld('ke-broken', 'Broken keys', r.broken, '', 'number') +
+        '</div>' +
+        '<div class="k-math"><span class="k-math-lbl">Stock</span>' +
+          '<p class="mono k-math-line" id="ke-math-line">' + esc(arithmetic(r)) + '</p></div>' +
+        '<div class="k-actions"><button class="btn btn-accent" data-kaction="save" data-id="' + esc(r.id) + '">Save changes</button>' +
+          '<a class="btn btn-ghost" href="#/keys/' + encodeURIComponent(r.id) + '">Cancel</a>' +
+          '<span class="small muted">Saved to the register in this session. Nothing is written to the database yet.</span></div>' +
+        '</div></section>';
+  }
+
+  function readEdit() {
+    function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
+    function n(id) { var x = parseInt(v(id), 10); return isNaN(x) || x < 0 ? 0 : x; }
+    return {
+      usage: v('ke-usage'), site: v('ke-site'), serial: v('ke-serial'), layout: v('ke-layout'),
+      type: v('ke-type'), sub: v('ke-sub'),
+      users: [v('ke-u1'), v('ke-u2'), v('ke-u3')],
+      total: n('ke-total'), delivered: n('ke-delivered'), lost: n('ke-lost'), broken: n('ke-broken')
+    };
+  }
+
+  function refreshEditMath() {
+    var line = document.getElementById('ke-math-line');
+    if (!line) return;
+    var e = readEdit();
+    var left = e.total - e.delivered - e.lost - e.broken;
+    if (left < 0) left = 0;
+    line.textContent = e.total + ' total − ' + e.delivered + ' delivered − ' + e.lost + ' lost − ' +
+      e.broken + ' broken = ' + left + ' in stock';
+  }
+
+  /* ---- the printable delivery sheet, filled from the record ---- */
+  function viewDelivery(id) {
+    var r = KEYS.filter(function (x) { return x.id === id; })[0];
+    if (!r) return viewRecord(id);
+    function line(v) { return '<div class="k-line">' + esc(v || '') + '</div>'; }
+    function cell(label, value, wide) {
+      return '<div class="k-cell' + (wide ? ' wide' : '') + '"><div class="k-lab">' + esc(label) + '</div>' + line(value) + '</div>';
+    }
+    var sheet =
+      '<div class="k-sheet" id="k-sheet">' +
+        '<div class="k-sheet-head">' +
+          '<div class="k-sheet-brand">' +
+            '<span class="k-sheet-mark"><svg viewBox="0 0 64 64" width="18" height="18" aria-hidden="true">' +
+              '<path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
+              '<circle cx="32" cy="29" r="4.6" fill="#1d4ed8"/><path d="M32 33.6v9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>' +
+            '<div><div class="k-org">HRE Solutions</div><div class="k-sub2">Security and Risk Management System</div>' +
+            '<div class="k-sub3">Keys Management · key delivery form</div></div>' +
+          '</div>' +
+          '<div class="k-ref">Reference<div class="k-refbox">' + esc(r.id) + '</div></div>' +
+        '</div>' +
+        '<h4>1  The key</h4>' +
+        '<div class="k-grid">' +
+          cell('Key usage', r.usage) + cell('Site', r.site) +
+          cell('Key serial number', r.serial) + cell('Key layout serial', r.layout) +
+          cell('Key type', r.type) + cell('Sub type', r.sub) +
+          cell('Number of keys delivered', r.delivered) + cell('In stock after delivery', stockOf(r)) +
+        '</div>' +
+        '<h4>2  The handover</h4>' +
+        '<div class="k-grid">' +
+          cell('Date of delivery', '') + cell('Time', '') +
+          cell('Delivered by (name)', '') + cell('Delivered by (role)', '') +
+          cell('Received by (name)', r.users.filter(function (u) { return u; }).join(' / ')) + cell('Received by (ID or role)', '') +
+          cell('Received by (contact)', '') + cell('Department', '') +
+        '</div>' +
+        '<p class="k-confirm">The person named above receives the key described on this sheet, for the use stated, and undertakes to keep it in their charge, ' +
+        'not to pass it to anyone else, and to report it at once if it is lost, broken or no longer needed.</p>' +
+        '<div class="k-sign"><div><div class="k-rule"></div><div class="k-cap">Received by — name and signature</div>' +
+          '<div class="k-rule sm"></div><div class="k-cap">Date</div></div>' +
+          '<div><div class="k-rule"></div><div class="k-cap">Issued by — name and signature</div>' +
+          '<div class="k-rule sm"></div><div class="k-cap">Date</div></div></div>' +
+        '<div class="k-sheet-foot"><span>HRE Solutions · Security and Risk Management System</span>' +
+          '<span>All rights reserved to HRE Solutions · Hany Elframawy</span></div>' +
+      '</div>';
+
+    return head('Keys Management', 'Key delivery sheet',
+        'The sheet signed when this key is handed over. Print it, have the receiver sign it and the issuer countersign it.') +
+      '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/keys/' + encodeURIComponent(r.id) + '">Back to the record</a>' +
+        '<button class="btn btn-accent" data-kaction="print-sheet">Print this sheet</button>' +
+        '<button class="btn" data-action="blank-pdf" data-type="keys">Blank delivery PDF</button>' +
+        '<button class="btn btn-ghost" data-kaction="delivery-docx">Delivery form (Word)</button></div>' +
+      sheet;
+  }
+
+  /* ---- the Word delivery form, loaded on demand ---- */
+  function b64Bytes(b64) {
+    var bin = atob(b64), len = bin.length, out = new Uint8Array(len);
+    for (var i = 0; i < len; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function saveBlob(bytes, name, type) {
+    var blob = new Blob([bytes], { type: type });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(url); a.remove(); }, 1500);
+  }
+  function downloadDeliveryDocx() {
+    var go = function () {
+      if (window.SMAO_EXPORT_DOCX_KEYS) {
+        saveBlob(b64Bytes(window.SMAO_EXPORT_DOCX_KEYS), 'key-delivery-form.docx',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      }
+    };
+    if (window.SMAO_EXPORT_DOCX_KEYS) return go();
+    var sc = document.createElement('script');
+    sc.src = 'exports/docx-keys-data.js';
+    sc.onload = go;
+    document.head.appendChild(sc);
   }
 
   function viewNew() {
@@ -286,6 +441,7 @@
     document.addEventListener('input', function (e) {
       if (e.target.id === 'k-q') { state.q = e.target.value; renderBody(); }
       if (/^kf-(total|delivered|lost|broken)$/.test(e.target.id || '')) refreshMath();
+      if (/^ke-(total|delivered|lost|broken)$/.test(e.target.id || '')) refreshEditMath();
     });
     document.addEventListener('change', function (e) {
       var map = { 'k-site': 'site', 'k-usage': 'usage', 'k-type': 'type', 'k-sub': 'sub' };
@@ -306,6 +462,20 @@
         });
         renderBody();
       }
+      if (a === 'save') {
+        var id = el.getAttribute('data-id');
+        var rec = KEYS.filter(function (x) { return x.id === id; })[0];
+        if (rec) {
+          var e2 = readEdit();
+          rec.usage = e2.usage; rec.site = e2.site; rec.serial = e2.serial; rec.layout = e2.layout;
+          rec.type = e2.type; rec.sub = e2.sub; rec.users = e2.users;
+          rec.total = e2.total; rec.delivered = e2.delivered; rec.lost = e2.lost; rec.broken = e2.broken;
+          location.hash = '#/keys/' + id;
+        }
+        return;
+      }
+      if (a === 'print-sheet') { window.print(); return; }
+      if (a === 'delivery-docx') { downloadDeliveryDocx(); return; }
       if (a === 'validate') {
         var ids = ['kf-usage', 'kf-serial', 'kf-layout', 'kf-total', 'kf-delivered', 'kf-lost', 'kf-broken'];
         var missing = ids.filter(function (id) { return !((document.getElementById(id) || {}).value || '').trim(); });
@@ -343,7 +513,26 @@
       '.k-math-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted,#64748b)}',
       '.k-math-line{margin:6px 0 0;font-size:14px}',
       '.k-math.over .k-math-line,.k-math.warn .k-math-line{color:#b42318}',
-      '.k-actions{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}'
+      '.k-actions{display:flex;gap:12px;align-items:center;margin-top:16px;flex-wrap:wrap}',
+      '.k-sheet{background:#fff;color:#0f1a2b;border:1px solid var(--line,#e2e8f0);border-radius:10px;padding:26px 30px;max-width:820px;box-shadow:0 1px 3px rgba(15,26,43,.06)}',
+      '.k-sheet-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f1a2b;padding-bottom:10px}',
+      '.k-sheet-brand{display:flex;gap:10px;align-items:center}',
+      '.k-sheet-mark{width:28px;height:28px;border-radius:7px;background:#0b1220;color:#fff;display:flex;align-items:center;justify-content:center}',
+      '.k-org{font-size:15px;font-weight:700}', '.k-sub2{font-size:10px;color:#65758c}',
+      '.k-sub3{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#65758c;margin-top:2px}',
+      '.k-ref{text-align:right;font-size:10px;color:#65758c}',
+      '.k-refbox{border:1px solid #94a3b8;border-radius:3px;padding:3px 8px;margin-top:4px;font-family:ui-monospace,monospace;color:#0f1a2b}',
+      '.k-sheet h4{font-size:11px;margin:16px 0 8px;padding:4px 8px;background:#eef2f7;border-left:3px solid #0f1a2b;letter-spacing:.03em}',
+      '.k-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 18px}',
+      '.k-cell.wide{grid-column:1/-1}', '.k-lab{font-size:10px;font-weight:600;margin-bottom:3px}',
+      '.k-line{border:1px solid #94a3b8;border-radius:3px;height:24px;font-size:12px;padding:3px 7px}',
+      '.k-confirm{border:1px solid #e2e8f0;background:#f8fafc;border-radius:4px;padding:8px 10px;font-size:11px;color:#475569;margin:14px 0 0}',
+      '.k-sign{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:18px}',
+      '.k-rule{border-bottom:1px solid #64748b;height:30px}', '.k-rule.sm{height:20px;margin-top:12px}',
+      '.k-cap{font-size:9.5px;color:#65758c;margin-top:3px}',
+      '.k-sheet-foot{margin-top:20px;border-top:1px solid #cbd5e1;padding-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#8b99ab}',
+      '@media print{@page{size:A4;margin:14mm}.sidebar,.topbar,.crumbs,.no-print,.page-head,.env{display:none!important}' +
+        '.app{display:block!important}main{padding:0!important}.k-sheet{border:0;box-shadow:none;max-width:none;padding:0}}'
     ].join('\n');
     document.head.appendChild(style);
   }
@@ -352,6 +541,10 @@
     bind();
     var path = (location.hash || '').replace(/^#/, '');
     if (/^\/keys\/new$/.test(path)) return { title: 'New key record', html: viewNew(), after: refreshMath };
+    var me = path.match(/^\/keys\/([^/]+)\/edit$/);
+    if (me) return { title: 'Update key record', html: viewEdit(decodeURIComponent(me[1])), after: refreshEditMath };
+    var md = path.match(/^\/keys\/([^/]+)\/delivery$/);
+    if (md) return { title: 'Key delivery sheet', html: viewDelivery(decodeURIComponent(md[1])) };
     var m = path.match(/^\/keys\/(.+)$/);
     if (m) return { title: 'Key record', html: viewRecord(decodeURIComponent(m[1])) };
     return { title: 'Keys Management', html: viewRegister() };
