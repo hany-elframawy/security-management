@@ -1,0 +1,18 @@
+{
+  "name": "HRE Solutions \u00b7 Security Management",
+  "short_name": "HRE Security",
+  "description": "Incident reporting, risk register and reports for security operations.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#0b1220",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230b1220'/%3E%3Cpath d='M16 7l7 3v6.5c0 4.2-2.9 7.6-7 8.5-4.1-.9-7-4.3-7-8.5V10l7-3z' fill='none' stroke='%2360a5fa' stroke-width='2'/%3E%3C/svg%3E",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
