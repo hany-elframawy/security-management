@@ -4,7 +4,8 @@ A web application for security incident management: incident reporting, live
 statistics, and formal report output.
 
 **Status: shell, v0.2.0.** The frame is complete and the Theft Incident form is
-built with the field list the client approved (36 fields across 9 sections).
+built with the field list the client approved (36 fields across 10 sections,
+including a repeatable people block and a repeatable items table with a running total).
 Sabotage incident and Fire incident stay as placeholders until their fields are
 agreed. Saving is disabled on every form: nothing is written to a server or to
 the browser until the incident schema and its access rules are settled.
