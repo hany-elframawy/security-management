@@ -163,6 +163,10 @@
     listTeam: function () {
       return [];
     },
+    /* The risk register comes from the risks table once sign-in exists. */
+    listRisks: function () {
+      return [];
+    },
     list: function () {
       if (CONFIG.db.mode === 'supabase') {
         /* Only reached once sign-in exists; until then the local list is used. */
@@ -223,7 +227,7 @@
     var s = {
       total: rows.length,
       byType: { theft: 0, sabotage: 0, fire: 0 },
-      byStatus: { open: 0, in_review: 0, closed: 0 },
+      byStatus: { pending: 0, closed: 0 },
       months: [],
       thisMonth: 0,
       last30: 0
@@ -301,6 +305,8 @@
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
+    { re: /^\/risk$/,               view: viewRisks,       nav: 'risk',        title: 'Risk Assessment',
+      crumb: ['Risk', 'Risk Assessment'] },
     { re: /^\/hierarchy$/,          view: viewHierarchy,   nav: 'hierarchy',   title: 'Hierarchy',
       crumb: ['Team', 'Hierarchy'] },
     { re: /^\/users$/,              view: viewUsers,       nav: 'users',       title: 'Users & accounts',
@@ -477,6 +483,239 @@
     };
   }
 
+  /* ------------------------------------------------------------- risks */
+
+  /* Priority is always computed: score = likelihood x impact, then banded. */
+  var RISK_BANDS = [
+    { id: 'low',      name: 'Low',      min: 1,  max: 4,  colour: '#0f766e',
+      action: 'Accept and review annually.' },
+    { id: 'medium',   name: 'Medium',   min: 5,  max: 9,  colour: '#a16207',
+      action: 'Monitor and review quarterly.' },
+    { id: 'high',     name: 'High',     min: 10, max: 14, colour: '#c2410c',
+      action: 'Action required, with an owner and a target date.' },
+    { id: 'critical', name: 'Critical', min: 15, max: 25, colour: '#b91c1c',
+      action: 'Immediate action, escalate to the Security Manager, review weekly.' }
+  ];
+
+  var LIKELIHOOD = [
+    { v: 1, name: 'Rare',           desc: 'Not expected in the next 12 months.' },
+    { v: 2, name: 'Unlikely',       desc: 'Could happen once in one to three years.' },
+    { v: 3, name: 'Possible',       desc: 'Could happen about once a year.' },
+    { v: 4, name: 'Likely',         desc: 'Could happen several times a year.' },
+    { v: 5, name: 'Almost certain', desc: 'Happens monthly or more often.' }
+  ];
+
+  var IMPACT = [
+    { v: 1, name: 'Negligible', desc: 'Minor inconvenience, no injury, loss under EGP 10,000.' },
+    { v: 2, name: 'Minor',      desc: 'Small loss or a first-aid injury, EGP 10,000 to 50,000.' },
+    { v: 3, name: 'Moderate',   desc: 'Lost operating time or an injury needing treatment, EGP 50,000 to 250,000.' },
+    { v: 4, name: 'Major',      desc: 'Serious injury, site closure or loss of EGP 250,000 to 1,000,000.' },
+    { v: 5, name: 'Severe',     desc: 'Fatality, loss over EGP 1,000,000, or risk to the operating licence.' }
+  ];
+
+  var RISK_CATEGORIES = ['Security', 'Safety', 'Fire', 'Access', 'Theft', 'Sabotage', 'Other'];
+
+  var RISK_EXAMPLES = [
+    { ref: 'RSK-2026-0001', title: 'Store room left unlocked overnight', category: 'Theft',
+      description: 'The store room door is found unlocked on morning rounds two or three times a month, with tools and consumables inside.',
+      location: 'Main site · ground floor store room', owner: 'Facilities supervisor',
+      raised: '2026-02-10', review: '2026-05-10', status: 'Open',
+      likelihood: 4, impact: 4, mitigations: 'Self-closing lock fitted; key holder list cut to three people; nightly lock check logged.',
+      action_owner: 'Deputy Security Manager 1', incident: 'THF-2026-0001', example: true },
+    { ref: 'RSK-2026-0002', title: 'Perimeter fence cut at the north yard', category: 'Access',
+      description: 'Two cuts in the north yard fence were found during a patrol; the yard holds fuel and plant.',
+      location: 'North yard · perimeter', owner: 'Site manager',
+      raised: '2026-03-02', review: '2026-04-02', status: 'Open',
+      likelihood: 4, impact: 5, mitigations: 'Temporary weld repair; fence line added to the hourly patrol; quote requested for full replacement.',
+      action_owner: 'Deputy Security Manager 2', incident: 'SAB-2026-0003', example: true },
+    { ref: 'RSK-2026-0003', title: 'Smoke detector overdue for service', category: 'Fire',
+      description: 'Two detectors in the loading bay are past their service date, so a fire there could go unnoticed out of hours.',
+      location: 'Loading bay', owner: 'Fire safety officer',
+      raised: '2026-01-18', review: '2026-02-18', status: 'Open',
+      likelihood: 3, impact: 5, mitigations: 'Service booked; temporary heat detector installed; bay closed to vehicles overnight.',
+      action_owner: 'Deputy Security Manager 3', incident: '', example: true },
+    { ref: 'RSK-2026-0004', title: 'Delivery drivers sign in unsupervised', category: 'Security',
+      description: 'Drivers reach the warehouse without an escort because the gate house is unmanned at shift change.',
+      location: 'Gate house', owner: 'Logistics manager',
+      raised: '2026-04-06', review: '2027-04-06', status: 'Under review',
+      likelihood: 3, impact: 3, mitigations: 'Sign-in book moved inside; gate house covered during shift change.',
+      action_owner: 'Deputy Security Manager 1', incident: '', example: true },
+    { ref: 'RSK-2026-0005', title: 'Cash counted at the open counter', category: 'Theft',
+      description: 'End-of-day cash is counted at the front counter in view of the entrance.',
+      location: 'Front counter', owner: 'Retail manager',
+      raised: '2026-05-12', review: '2027-05-12', status: 'Closed',
+      likelihood: 2, impact: 2, mitigations: 'Counting moved to the back office with the door closed.',
+      action_owner: 'Deputy Security Manager 2', incident: '', example: true },
+    { ref: 'RSK-2026-0006', title: 'No lone-working rule for night patrols', category: 'Safety',
+      description: 'Night patrols are sometimes run by one officer across the whole site, with no check-in.',
+      location: 'Whole site · night shift', owner: 'Security Manager',
+      raised: '2026-06-01', review: '2026-07-01', status: 'Open',
+      likelihood: 2, impact: 3, mitigations: 'Check-in call every hour; patrol pairs on the outer route.',
+      action_owner: 'Security Manager', incident: '', example: true }
+  ];
+
+  function riskScore(r) { return Number(r.likelihood) * Number(r.impact); }
+
+  function riskBand(score) {
+    for (var i = 0; i < RISK_BANDS.length; i++) {
+      if (score >= RISK_BANDS[i].min && score <= RISK_BANDS[i].max) return RISK_BANDS[i];
+    }
+    return RISK_BANDS[0];
+  }
+
+  function bandPill(score) {
+    var b = riskBand(score);
+    return '<span class="band-pill" style="background:' + b.colour + '">' + b.name + '</span>';
+  }
+
+  function riskSet() {
+    var real = Store.listRisks();
+    if (real && real.length) return { rows: real, example: false };
+    return { rows: RISK_EXAMPLES, example: true };
+  }
+
+  function levelName(list, v) {
+    var hit = list.filter(function (x) { return x.v === Number(v); })[0];
+    return hit ? hit.name : '—';
+  }
+
+  function viewRisks() {
+    var set = riskSet();
+    var rows = set.rows.slice().sort(function (a, b) { return riskScore(b) - riskScore(a); });
+    var counts = { low: 0, medium: 0, high: 0, critical: 0 };
+    rows.forEach(function (r) { counts[riskBand(riskScore(r)).id] += 1; });
+    var openHigh = rows.filter(function (r) {
+      var id = riskBand(riskScore(r)).id;
+      return (id === 'high' || id === 'critical') && r.status !== 'Closed';
+    }).length;
+
+    var bandCards = RISK_BANDS.map(function (b) {
+      return '<div class="band-card" style="border-left-color:' + b.colour + '">' +
+        '<div class="bn" style="color:' + b.colour + '">' + b.name + '</div>' +
+        '<div class="bv">' + counts[b.id] + '</div>' +
+        '<div class="ba">' + esc(b.action) + '</div>' +
+        '<div class="br">Score ' + b.min + ' to ' + b.max + '</div>' +
+      '</div>';
+    }).join('');
+
+    /* 5 x 5 matrix: impact up the side, likelihood across the top. */
+    var mx = '<div class="matrix">' +
+      '<div class="mx-corner"><span class="mx-ax">Impact</span><span class="mx-ax2">Likelihood →</span></div>' +
+      [5, 4, 3, 2, 1].map(function (imp) {
+        var head = '<div class="mx-lab"><strong>' + imp + '</strong> ' + esc(levelName(IMPACT, imp)) + '</div>';
+        var cells = [1, 2, 3, 4, 5].map(function (lik) {
+          var score = imp * lik;
+          var b = riskBand(score);
+          var hits = rows.filter(function (r) { return Number(r.likelihood) === lik && Number(r.impact) === imp; });
+          return '<div class="mx-cell" style="background:' + b.colour + ';opacity:' + (hits.length ? 1 : 0.55) + '" ' +
+            'title="Likelihood ' + lik + ' x Impact ' + imp + ' = ' + score + ' (' + b.name + ')">' +
+            '<span class="c">' + (hits.length ? hits.length : '') + '</span>' +
+            '<span class="s">' + score + '</span>' +
+            hits.map(function (r) { return '<span class="rr">' + esc(r.ref.replace('RSK-', '')) + '</span>'; }).join('') +
+          '</div>';
+        }).join('');
+        return head + cells;
+      }).join('') +
+      '<div></div>' + [1, 2, 3, 4, 5].map(function (lik) {
+        return '<div class="mx-h"><strong>' + lik + '</strong> ' + esc(levelName(LIKELIHOOD, lik)) + '</div>';
+      }).join('') +
+    '</div>';
+
+    var table = '<div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Reference</th><th>Risk</th><th>Category</th><th>Location</th><th>Owner</th>' +
+        '<th class="num">L</th><th class="num">I</th><th class="num">Score</th><th>Priority</th><th>Status</th><th class="num">Review</th>' +
+      '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        var score = riskScore(r);
+        return '<tr><td class="mono">' + esc(r.ref) + '</td>' +
+          '<td>' + esc(r.title) + '</td>' +
+          '<td>' + esc(r.category) + '</td>' +
+          '<td class="muted">' + esc(r.location) + '</td>' +
+          '<td class="muted">' + esc(r.owner) + '</td>' +
+          '<td class="num">' + r.likelihood + '</td>' +
+          '<td class="num">' + r.impact + '</td>' +
+          '<td class="num"><strong>' + score + '</strong></td>' +
+          '<td>' + bandPill(score) + '</td>' +
+          '<td>' + esc(r.status) + '</td>' +
+          '<td class="num muted">' + esc(r.review) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+
+    var records = rows.map(function (r) {
+      var score = riskScore(r), b = riskBand(score);
+      return '<article class="risk-card" style="border-left:4px solid ' + b.colour + '">' +
+        '<div class="rc-head"><div><div class="rc-ref mono">' + esc(r.ref) + '</div>' +
+          '<h3>' + esc(r.title) + '</h3></div>' +
+          '<div class="rc-score"><div class="n">' + score + '</div>' +
+          '<div class="b">' + bandPill(score) + '</div></div></div>' +
+        '<p class="rc-desc">' + esc(r.description) + '</p>' +
+        '<div class="risk-meta">' +
+          '<div><div class="l">Category</div><div class="v">' + esc(r.category) + '</div></div>' +
+          '<div><div class="l">Location</div><div class="v">' + esc(r.location) + '</div></div>' +
+          '<div><div class="l">Risk owner</div><div class="v">' + esc(r.owner) + '</div></div>' +
+          '<div><div class="l">Action owner</div><div class="v">' + esc(r.action_owner) + '</div></div>' +
+          '<div><div class="l">Date raised</div><div class="v">' + esc(r.raised) + '</div></div>' +
+          '<div><div class="l">Review date</div><div class="v">' + esc(r.review) + '</div></div>' +
+          '<div><div class="l">Status</div><div class="v">' + esc(r.status) + '</div></div>' +
+          '<div><div class="l">From incident</div><div class="v">' + (r.incident
+            ? '<a href="#/reports/individual">' + esc(r.incident) + '</a>' : '—') + '</div></div>' +
+        '</div>' +
+        '<div class="risk-scales">' +
+          '<div><div class="l">Likelihood ' + r.likelihood + '</div><div class="v">' +
+            esc(levelName(LIKELIHOOD, r.likelihood)) + ': ' +
+            esc((LIKELIHOOD.filter(function (x) { return x.v === Number(r.likelihood); })[0] || {}).desc || '') + '</div></div>' +
+          '<div><div class="l">Impact ' + r.impact + '</div><div class="v">' +
+            esc(levelName(IMPACT, r.impact)) + ': ' +
+            esc((IMPACT.filter(function (x) { return x.v === Number(r.impact); })[0] || {}).desc || '') + '</div></div>' +
+        '</div>' +
+        '<div class="rc-mit"><div class="l">Mitigations</div><p>' + esc(r.mitigations) + '</p></div>' +
+        '<div class="rc-act" style="background:' + b.colour + '14;border-color:' + b.colour + '33">' +
+          '<strong style="color:' + b.colour + '">' + b.name + ' · standard action</strong> ' + esc(b.action) +
+        '</div>' +
+      '</article>';
+    }).join('');
+
+    var scales = '<div class="scales">' +
+      '<div class="scale-col"><h4>Likelihood</h4>' + LIKELIHOOD.map(function (l) {
+        return '<div class="scale-row"><span class="sv">' + l.v + '</span><span class="sn">' + esc(l.name) + '</span>' +
+          '<span class="sd">' + esc(l.desc) + '</span></div>';
+      }).join('') + '</div>' +
+      '<div class="scale-col"><h4>Impact</h4>' + IMPACT.map(function (l) {
+        return '<div class="scale-row"><span class="sv">' + l.v + '</span><span class="sn">' + esc(l.name) + '</span>' +
+          '<span class="sd">' + esc(l.desc) + '</span></div>';
+      }).join('') + '</div>' +
+    '</div>';
+
+    return {
+      title: 'Risk Assessment',
+      html: '<div class="page-head"><div>' +
+          '<p class="eyebrow">Risk</p><h1>Risk Assessment</h1>' +
+          '<p class="lede">A register of risks with their likelihood and impact. The priority is calculated from the two scores, never typed.</p>' +
+        '</div><div class="actions">' +
+          (set.example ? '<span class="chip">Example register</span>' : '<span class="chip ok">Live register</span>') +
+          '<a class="btn btn-ghost" href="#/dashboard">' + icon('i-chart') + 'Dashboard</a></div></div>' +
+
+        '<div class="risk-bands">' + bandCards + '</div>' +
+
+        '<section class="card"><div class="card-head"><div><h2>Risk matrix</h2>' +
+          '<div class="sub">Each cell counts the risks at that likelihood and impact, with their reference</div></div>' +
+          '<div class="right"><span class="chip">' + openHigh + ' High or Critical still open</span></div></div>' +
+          '<div class="card-body">' + mx + '</div></section>' +
+
+        '<section class="card"><div class="card-head"><div><h2>Register</h2>' +
+          '<div class="sub">' + rows.length + ' risks, highest score first</div></div></div>' +
+          table + '</section>' +
+
+        '<section class="card"><div class="card-head"><div><h2>Risk records</h2>' +
+          '<div class="sub">Each record carries its mitigations, its action owner and the incident it came from</div></div></div>' +
+          '<div class="card-body">' + records + '</div></section>' +
+
+        '<section class="card"><div class="card-head"><div><h2>Scoring scales</h2>' +
+          '<div class="sub">Plain language, so two people score the same thing the same way</div></div></div>' +
+          '<div class="card-body">' + scales + '</div></section>',
+      actions: ''
+    };
+  }
+
   function viewHome() {
     var rows = records();
     var s = computeStats(rows);
@@ -487,6 +726,9 @@
       { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
         desc: 'Every incident with its status, its code and its title, newest first.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
+      { href: '#/risk', icon: 'i-alert', title: 'Risk Assessment',
+        desc: 'The risk register, the 5 by 5 matrix and the priority each risk scores.',
+        chip: '<span class="chip">Register</span>' },
       { href: '#/hierarchy', icon: 'i-grid', title: 'Hierarchy',
         desc: 'Who reports to whom: the deputies below, the Security Manager above.',
         chip: '<span class="chip">Reporting line</span>' },
@@ -947,8 +1189,7 @@
     }).join('');
 
     var donut = donutChart([
-      { label: 'Open', value: s.byStatus.open, color: '#1d4ed8' },
-      { label: 'In review', value: s.byStatus.in_review, color: '#a16207' },
+      { label: 'Pending', value: s.byStatus.pending, color: '#a16207' },
       { label: 'Closed', value: s.byStatus.closed, color: '#0f766e' }
     ], s.total);
 
@@ -974,7 +1215,7 @@
 
         '<div class="kpis">' +
           kpi('Total incidents', s.total, 'All records', 100) +
-          kpi('Open', s.byStatus.open, 'Awaiting action', s.total ? Math.round(s.byStatus.open / s.total * 100) : 0) +
+          kpi('Pending', s.byStatus.pending, 'Awaiting review', s.total ? Math.round(s.byStatus.pending / s.total * 100) : 0) +
           kpi('Closed', s.byStatus.closed, 'Completed', s.total ? Math.round(s.byStatus.closed / s.total * 100) : 0) +
           kpi('This month', s.thisMonth, 'Recorded since the 1st', s.total ? Math.round(s.thisMonth / s.total * 100) : 0) +
         '</div>' +
@@ -988,6 +1229,8 @@
           '<section class="chart-card"><h3>Status</h3><div class="hint">All records</div>' + donut + '</section>' +
         '</div>' +
 
+        riskBlock() +
+
         '<section class="card">' +
           '<div class="card-head"><div><h2>Recent incidents</h2>' +
             '<div class="sub">Newest eight records</div></div>' +
@@ -996,6 +1239,30 @@
         '</section>',
       actions: ''
     };
+  }
+
+  /* Risk block on the dashboard: risks by band, and how many High and
+     Critical are still open. */
+  function riskBlock() {
+    var set = riskSet();
+    var counts = { low: 0, medium: 0, high: 0, critical: 0 };
+    set.rows.forEach(function (r) { counts[riskBand(riskScore(r)).id] += 1; });
+    var openHC = set.rows.filter(function (r) {
+      var id = riskBand(riskScore(r)).id;
+      return (id === 'high' || id === 'critical') && r.status !== 'Closed';
+    }).length;
+    var tiles = RISK_BANDS.map(function (b) {
+      return '<div class="rb-item" style="border-top:3px solid ' + b.colour + '">' +
+        '<div class="rb-n">' + counts[b.id] + '</div>' +
+        '<div class="rb-l" style="color:' + b.colour + '">' + b.name + '</div></div>';
+    }).join('');
+    return '<section class="card"><div class="card-head"><div><h2>Risk register</h2>' +
+      '<div class="sub">Risks by priority band' + (set.example ? ' · example register' : '') + '</div></div>' +
+      '<div class="right"><a class="btn btn-sm" href="#/risk">Open Risk Assessment</a></div></div>' +
+      '<div class="card-body"><div class="risk-block">' + tiles +
+        '<div class="rb-open"><div class="rb-n">' + openHC + '</div>' +
+        '<div class="rb-l">High and Critical still open</div></div>' +
+      '</div></div></section>';
   }
 
   function kpi(label, value, sub, pct) {
