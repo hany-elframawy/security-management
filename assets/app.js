@@ -663,15 +663,37 @@
     session: function () {
       try { return JSON.parse(window.sessionStorage.getItem(this.key) || 'null'); } catch (e) { return null; }
     },
+    accounts: function () { return window.SMAO_ACCOUNTS || []; },
+    b64Bytes: function (b64) {
+      var bin = atob(b64), out = new Uint8Array(bin.length);
+      for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    },
+    hash: function (password, saltB64, iterations) {
+      var enc = new TextEncoder();
+      return window.crypto.subtle.importKey('raw', enc.encode(password), 'PBKDF2', false, ['deriveBits'])
+        .then(function (k) {
+          return window.crypto.subtle.deriveBits(
+            { name: 'PBKDF2', salt: AUTH.b64Bytes(saltB64), iterations: iterations || 210000, hash: 'SHA-256' }, k, 256);
+        })
+        .then(function (bits) {
+          var b = new Uint8Array(bits), s = '';
+          for (var i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+          return btoa(s);
+        });
+    },
     signIn: function (username, password) {
-      var list = CONFIG.demoAccounts || [];
-      var hit = list.filter(function (a) {
-        return String(a.username).toLowerCase() === String(username).toLowerCase() && a.password === password;
+      var want = String(username || '').trim().toLowerCase();
+      var hit = AUTH.accounts().filter(function (a) {
+        return String(a.username).toLowerCase() === want;
       })[0];
-      if (!hit) return null;
-      var session = { username: hit.username, name: hit.name, role: hit.role, at: new Date().toISOString() };
-      try { window.sessionStorage.setItem(this.key, JSON.stringify(session)); } catch (e) {}
-      return session;
+      if (!hit) return Promise.resolve(null);
+      return AUTH.hash(password, hit.salt, hit.iterations).then(function (got) {
+        if (got !== hit.hash) return null;
+        var session = { username: hit.username, name: hit.name, role: hit.role, at: new Date().toISOString() };
+        try { window.sessionStorage.setItem(AUTH.key, JSON.stringify(session)); } catch (e) {}
+        return session;
+      });
     },
     signOut: function () {
       try { window.sessionStorage.removeItem(this.key); } catch (e) {}
@@ -691,19 +713,19 @@
           '<h1>Sign in</h1>' +
           '<p class="lede">This application holds incident and risk records. Nothing opens until you sign in.</p>' +
           '<div class="login-form">' +
+            '<div class="login-err" id="li-err" role="alert"></div>' +
             '<div class="fld"><label class="f-lbl" for="li-user">Username</label>' +
               '<input class="inp" id="li-user" type="text" autocomplete="username" autocapitalize="none"></div>' +
             '<div class="fld"><label class="f-lbl" for="li-pass">Password</label>' +
               '<input class="inp" id="li-pass" type="password" autocomplete="current-password"></div>' +
-            '<div class="login-err" id="li-err" role="alert"></div>' +
             '<button class="btn btn-accent login-btn" data-action="sign-in">Sign in</button>' +
           '</div>' +
           '<div class="login-foot">' +
             '<p class="small muted">Accounts are created by the Security Manager inside the app. ' +
             'No account is created here, and nothing is sent by email.</p>' +
-            ((CONFIG.demoAccounts || []).length
-              ? '<p class="small demo-note">Review logins, for the demo only: <code>manager</code> or <code>deputy</code> ' +
-                'with password <code>demo-2026</code>. They are removed when real accounts exist.</p>'
+            (AUTH.accounts().some(function (a) { return a.review; })
+              ? '<p class="small demo-note">Review logins exist for the review only: <code>manager</code> and ' +
+                '<code>deputy</code>. They are removed once the review is finished.</p>'
               : '') +
           '</div>' +
         '</div></div>',
@@ -2583,14 +2605,16 @@
     if (action === 'sign-in') {
       var u = (document.getElementById('li-user') || {}).value || '';
       var pw = (document.getElementById('li-pass') || {}).value || '';
-      var sess = AUTH.signIn(u, pw);
       var err = document.getElementById('li-err');
-      if (!sess) {
-        if (err) err.textContent = 'That username and password do not match an account.';
-        return;
-      }
-      location.replace('#/');
-      route();
+      if (err) err.textContent = '';
+      AUTH.signIn(u, pw).then(function (sess) {
+        if (!sess) {
+          if (err) err.textContent = 'Check your username and password';
+          return;
+        }
+        location.replace('#/');
+        route();
+      });
       return;
     }
     if (action === 'account-create') {
