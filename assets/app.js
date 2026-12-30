@@ -12,7 +12,7 @@
   var CONFIG = window.SMAO_CONFIG || {
     appName: 'HRE Solutions',
     organisation: 'HRE Solutions',
-    version: '0.7.0',
+    version: '0.8.0',
     db: { mode: 'local', supabaseUrl: '', supabaseAnonKey: '', table: 'incidents', writesEnabled: false },
     demoAccounts: []
   };
@@ -521,9 +521,8 @@
     return {
       title: 'Sign in',
       html: '<div class="login-wrap"><div class="login-card">' +
-          '<div class="login-brand"><span class="brand-mark" aria-hidden="true">' +
-            '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 3l7 3v6c0 4.2-2.9 7.8-7 9-4.1-1.2-7-4.8-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>' +
-          '</span><div><strong>' + esc(CONFIG.appName) + '</strong><em>Confidential</em></div></div>' +
+          '<div class="login-brand"><div><strong>' + esc(CONFIG.appName) + '</strong><em>' + esc(CONFIG.subName || '') + '</em></div>' +
+          '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M13 11h10v18h18V11h10v42H41V37H23v16H13z" fill="currentColor"/><rect x="13" y="57" width="38" height="3" fill="#1d4ed8"/></svg></span></div>' +
           '<h1>Sign in</h1>' +
           '<p class="lede">This application holds incident and risk records. Nothing opens until you sign in.</p>' +
           '<div class="login-form">' +
@@ -2013,9 +2012,10 @@
           '<div class="sg"><div class="line"></div><div class="cap">Date</div></div>' +
         '</div>' +
       '</div>' +
-      '<footer class="sheet-foot"><span>' + esc(CONFIG.appName) + '</span>' +
+      '<footer class="sheet-foot"><span>' + esc(CONFIG.appName) + ' · ' + esc(CONFIG.subName || '') + '</span>' +
         '<span>·</span><span>Generated ' + esc(fmtStamp(new Date().toISOString())) + '</span>' +
         '</footer>' +
+      '<div class="sheet-rights">' + esc(CONFIG.rights || '') + '</div>' +
     '</article>';
   }
 
