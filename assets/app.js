@@ -1877,6 +1877,7 @@
         '<p class="lede">' + esc(t.blurb) + '</p>' +
       '</div><div class="actions">' +
         '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
+        '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' +
         '<a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>';
 
     if (!schema) {
@@ -1919,6 +1920,7 @@
           '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the field lists are agreed">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
           '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
+        '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' +
           '<a class="btn btn-ghost" href="#/incidents">Cancel</a>' +
           '<span class="form-count" id="form-count"></span>' +
         '</div>',
@@ -2548,6 +2550,17 @@
     var action = el.getAttribute('data-action');
     if (action === 'toggle-preview') { previewOn = !previewOn; route(); }
     if (action === 'blank-pdf' || action === 'export-incident') { /* handled below */ }
+    if (action === 'form-docx') {
+      var ftype = el.getAttribute('data-type');
+      var map = { fire: 'FIRE', sabotage: 'SABOTAGE' };
+      var goDoc = function () {
+        var b64 = window['SMAO_EXPORT_DOCX_' + (map[ftype] || '')];
+        if (b64) saveBlob(b64Bytes(b64), ftype + '-form.docx',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      };
+      if (window['SMAO_EXPORT_DOCX_' + (map[ftype] || '')]) goDoc();
+      else loadScript('forms/docx-' + ftype + '-data.js', goDoc);
+    }
     if (action === 'print') { window.print(); }
     if (action === 'blank-pdf') { downloadBlankForm(el.getAttribute('data-type')); }
     if (action === 'export-incident') { downloadIncidentExport(el.getAttribute('data-kind')); }
