@@ -1915,9 +1915,9 @@
     },
     labour: {
       id: 'labour', title: 'Labour Permission', prefix: 'LP', short: 'Labour',
-      blurb: 'Labour coming on site: who is requested, the trade, the hours and the notes.',
-      proposed: true,
-      cols: [['SN', 'sn'], ['Labour / Work', ''], ['Trade / Role', ''], ['Hours / QTY', 'qty'], ['Notes', '']]
+      blurb: 'Labour coming on site: the company, the people requested and their national ID numbers.',
+      company: true,
+      cols: [['SN', 'sn'], ['Name', ''], ['National ID No.', ''], ['Company', ''], ['Remarks', '']]
     }
   };
 
@@ -1963,9 +1963,9 @@
         '<div class="perm-serial" id="perm-serial">' + esc(serial) + '</div>' +
       '</div>' +
       '<div class="perm-people">' + people + '</div>' +
-      (p.proposed
-        ? '<div class="perm-proposed">' + icon('i-alert') + '<span>Proposed columns for the labour table, waiting for your confirmation. ' +
-          'They follow the two material forms; say which columns you want and I change them.</span></div>'
+      (p.company
+        ? '<div class="perm-company"><label class="f-lbl" for="p-company">Company name</label>' +
+          '<input class="inp" id="p-company" type="text" autocomplete="off"></div>'
         : '') +
       '<div class="table-wrap"><table class="data perm-items">' +
         '<thead><tr>' + head + '</tr></thead>' +

@@ -775,3 +775,7 @@ body.signed-out #view{max-width:none}
 .perm-proposed{display:flex;gap:10px;align-items:flex-start;border:1px dashed #f59e0b;background:#fffbeb;color:#92400e;border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:12.5px}
 .perm-proposed svg{width:16px;height:16px;flex:none;margin-top:1px}
 @media print{.perm-proposed{display:none!important}}
+.perm-company{display:flex;align-items:center;gap:12px;margin:0 0 16px}
+.perm-company .f-lbl{margin:0;white-space:nowrap;font-size:12px;letter-spacing:.04em;text-transform:uppercase;color:var(--faint);font-weight:650}
+.perm-company .inp{max-width:420px}
+@media print{.perm-company .inp{border:0;border-bottom:1px solid #cbd5e1;border-radius:0;max-width:none;flex:1}}
