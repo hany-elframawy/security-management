@@ -647,3 +647,50 @@ body.signed-out #view{max-width:none}
 .priv input{margin-top:2px}
 .u-err{color:#b42318;font-size:12.5px;margin-top:10px;min-height:16px}
 .u-taken{color:#b42318}
+
+/* ---------- phone and small tablet ---------- */
+@media (max-width:560px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  #view{padding:16px 12px 48px}
+  .page-head{flex-direction:column;align-items:flex-start;gap:10px}
+  .page-head h1{font-size:22px;line-height:1.2}
+  .lede{font-size:13px}
+  .grid2,.f-grid,.form-grid,.kpis,.charts,.two-col,.tiles,.meta-grid,
+  .k-counts,.k-detail,.sign,.k-grid,.sign-block,.sheet-meta{grid-template-columns:minmax(0,1fr)!important}
+  .k-counts{gap:8px}
+  .k-count{padding:8px 10px}
+  .k-num{font-size:19px}
+  .actions,.k-topact,.k-actions,.form-actions{flex-wrap:wrap;gap:8px}
+  .actions .btn,.k-topact .btn{flex:1 1 auto;justify-content:center;text-align:center}
+  .att-months{gap:5px}
+  .att-mtab{padding:5px 9px;font-size:12px}
+  .att-mtab.year{margin-left:0}
+  .k-tools{padding:10px 12px}
+  .k-tools .inp{max-width:none;flex:1 1 100%}
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .data{font-size:12px;min-width:640px}
+  .att-table{font-size:10.5px}
+  .att-table th.att-day{min-width:22px;font-size:9.5px}
+  .att-name{min-width:150px}
+  .att-legend{gap:8px;font-size:11px}
+  .k-report,.k-sheet,.sheet{padding:14px 12px}
+  .k-sheet-head{flex-direction:column;gap:8px;align-items:flex-start}
+  .k-ref{text-align:left}
+  .k-line{height:26px}
+  .topbar{padding:0 12px}
+  .user-chip .uc-role{display:none}
+  .brand-text em{font-size:9px}
+}
+@media (min-width:561px) and (max-width:900px){
+  .grid2,.f-grid{grid-template-columns:minmax(0,1fr)}
+  .k-counts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .k-detail{grid-template-columns:minmax(0,1fr)}
+}
+
+@media (max-width:700px){
+  .topbar{height:auto;min-height:56px;flex-wrap:wrap;gap:6px;padding:8px 12px}
+  .topbar .crumbs{display:none}
+  .user-chip{margin-left:auto;flex-wrap:wrap;gap:4px}
+  .user-chip .uc-name{font-size:12px}
+  .user-chip .btn-sm{padding:4px 8px}
+}
