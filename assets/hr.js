@@ -7,16 +7,30 @@
 (function () {
   'use strict';
 
-  var PEOPLE = [
-    { sn: 1, name: 'Hassan', middle: 'Ali', family: 'Al Amri', role: 'Security Manager', code: 'EMP-1001' },
-    { sn: 2, name: 'Omar', middle: 'Said', family: 'Fahmy', role: 'Deputy Security Manager', code: 'EMP-1002' },
-    { sn: 3, name: 'Youssef', middle: 'Kamal', family: 'Nabil', role: 'Shift supervisor', code: 'EMP-1003' },
-    { sn: 4, name: 'Karim', middle: 'Adel', family: 'Hassan', role: 'Security officer', code: 'EMP-1004' },
-    { sn: 5, name: 'Tarek', middle: 'Sami', family: 'Mostafa', role: 'Security officer', code: 'EMP-1005' },
-    { sn: 6, name: 'Ahmed', middle: 'Sobhy', family: 'Rashad', role: 'Security officer', code: 'EMP-1006' },
-    { sn: 7, name: 'Mahmoud', middle: 'Refaat', family: 'Saleh', role: 'Gate controller', code: 'EMP-1007' },
-    { sn: 8, name: 'Nadia', middle: 'Fouad', family: 'Ibrahim', role: 'Control room operator', code: 'EMP-1008' }
-  ];
+  /* Eighty people, the size the register will carry. The names are sample rows
+     so the sheet can be judged at real size; the Security Manager heads the list. */
+  var FIRST = ['Hassan','Omar','Youssef','Karim','Tarek','Ahmed','Mahmoud','Sherif','Mostafa','Nadia',
+               'Khaled','Amr','Sami','Waleed','Hany','Ayman','Hesham','Nabil','Fady','Rami'];
+  var MIDDLE = ['Ali','Said','Kamal','Adel','Sami','Sobhy','Refaat','Fouad','Ibrahim','Hassan',
+                'Nasser','Farid','Zaki','Hamdy','Anwar','Galal','Maged','Rashad','Tawfik','Bakr'];
+  var FAMILY = ['Al Amri','Fahmy','Nabil','Hassan','Mostafa','Rashad','Saleh','Kamal','Ibrahim','Fouad',
+                'El Sayed','Abdel Aziz','Mansour','Zaki','Hegazy','Shaker','Ramzy','Salem','Fathy','Othman'];
+  var ROLES = ['Shift supervisor','Security officer','Gate controller','Control room operator','Patrol officer','Store keeper'];
+
+  var PEOPLE = (function () {
+    var out = [{ sn: 1, name: 'Hassan', middle: 'Ali', family: 'Al Amri', role: 'Security Manager', code: 'EMP-1001' }];
+    for (var i = 2; i <= 80; i++) {
+      out.push({
+        sn: i,
+        name: FIRST[(i * 7) % FIRST.length],
+        middle: MIDDLE[(i * 3) % MIDDLE.length],
+        family: FAMILY[(i * 11) % FAMILY.length],
+        role: ROLES[(i * 5) % ROLES.length],
+        code: 'EMP-' + (1000 + i)
+      });
+    }
+    return out;
+  })();
 
   /* The codes he named: duty, off, leave, sick, late, absent.
      Each one has its own colour, and every code gets its own total column. */
@@ -31,6 +45,7 @@
   ];
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var YEAR = 2026;
+  var attState = { q: '', role: '', site: '', page: 0, size: 25 };
   var HOURS_PER_DAY = 8;
 
   /* A fixed, repeatable pattern per person and day: same sheet every time it
@@ -95,9 +110,25 @@
     }).join('') + '<span class="att-lg muted">Hours count ' + HOURS_PER_DAY + ' a day, present and late.</span></div>';
   }
 
+  function attFiltered(month) {
+    var q = attState.q.trim().toLowerCase();
+    return monthRows(month).filter(function (r) {
+      if (attState.role && r.person.role !== attState.role) return false;
+      if (attState.site && (r.person.site || 'National Sky') !== attState.site) return false;
+      if (!q) return true;
+      return [r.person.name, r.person.middle, r.person.family, r.person.code, r.person.role].join(' ').toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
   function viewMonth(month) {
     var idx = Math.max(0, Math.min(11, month - 1));
-    var days = daysInMonth(idx), rows = monthRows(idx), tot = monthTotals(idx);
+    var days = daysInMonth(idx), all = attFiltered(idx), tot = monthTotals(idx);
+    var pages = Math.max(1, Math.ceil(all.length / attState.size));
+    if (attState.page >= pages) attState.page = pages - 1;
+    if (attState.page < 0) attState.page = 0;
+    var rows = all.slice(attState.page * attState.size, (attState.page + 1) * attState.size);
+    var roles = PEOPLE.map(function (p) { return p.role; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    var sites = PEOPLE.map(function (p) { return p.site || 'National Sky'; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
     var dayHead = '';
     for (var d = 1; d <= days; d++) {
       var wd = new Date(YEAR, idx, d).getDay();
@@ -122,6 +153,14 @@
         '<button class="btn btn-accent" data-action="print">Print this month</button>' +
         '<span class="chip pending">Proposal · sample rows</span></div>' +
       monthTabs(idx) + legend() +
+      '<div class="k-tools no-print">' +
+        '<input class="inp" id="a-q" type="search" placeholder="Search name, code or role" aria-label="Search the sheet" value="' + esc(attState.q) + '">' +
+        '<select class="inp" id="a-role" aria-label="Filter by role"><option value="">All roles</option>' +
+          roles.map(function (r) { return '<option value="' + esc(r) + '"' + (attState.role === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
+        '<select class="inp" id="a-site" aria-label="Filter by site"><option value="">All sites</option>' +
+          sites.map(function (r) { return '<option value="' + esc(r) + '"' + (attState.site === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
+        '<span class="small muted">' + all.length + ' of ' + PEOPLE.length + ' people</span>' +
+      '</div>' +
       '<section class="card"><div class="table-wrap"><table class="data att-table"><thead><tr>' +
         '<th class="att-sn">SN</th><th class="att-name">Name</th>' + dayHead +
         '<th class="att-tot d">D</th><th class="att-tot o">O</th><th class="att-tot l">L</th><th class="att-tot s">S</th>' +
@@ -133,6 +172,9 @@
         '<td class="att-tot s">' + tot.S + '</td><td class="att-tot ph">' + tot.PH + '</td><td class="att-tot cod">' + tot.COD + '</td><td class="att-tot a">' + tot.A + '</td>' +
         '<td class="att-tot"><strong>' + tot.hours + '</strong></td></tr>' +
       '</tbody></table></div></section>' +
+      '<div class="att-pager no-print"><button class="btn btn-sm" data-kaction="att-page" data-dir="-1"' + (attState.page === 0 ? ' disabled' : '') + '>Previous</button>' +
+        '<span>Showing ' + (all.length ? (attState.page * attState.size + 1) : 0) + '–' + Math.min(all.length, (attState.page + 1) * attState.size) + ' of ' + all.length + '</span>' +
+        '<button class="btn btn-sm" data-kaction="att-page" data-dir="1"' + (attState.page >= pages - 1 ? ' disabled' : '') + '>Next</button></div>' +
       '<section class="card"><div class="card-body"><p class="small muted">Hours are ' + HOURS_PER_DAY + ' for each duty day. ' +
         'Off, leave, sick, public holiday and absent days carry no hours. The totals row is the sum of every person above it.</p></div></section>';
   }
@@ -182,7 +224,7 @@
   var STAFF = PEOPLE.map(function (p) {
     return { sn: p.sn, name: p.name, middle: p.middle, family: p.family, role: p.role, code: p.code, site: 'National Sky' };
   });
-  var staffState = { q: '', role: '' };
+  var staffState = { q: '', role: '', site: '', page: 0, size: 25 };
 
   function fullName(p) { return [p.name, p.middle, p.family].filter(Boolean).join(' '); }
 
@@ -190,6 +232,7 @@
     var q = staffState.q.trim().toLowerCase();
     return STAFF.filter(function (p) {
       if (staffState.role && p.role !== staffState.role) return false;
+      if (staffState.site && (p.site || 'National Sky') !== staffState.site) return false;
       if (!q) return true;
       return [p.name, p.middle, p.family, fullName(p), p.code, p.role].join(' ').toLowerCase().indexOf(q) !== -1;
     });
@@ -227,7 +270,18 @@
         '<select class="inp" id="m-role" aria-label="Filter by role"><option value="">All roles</option>' +
         roles.map(function (r) { return '<option value="' + esc(r) + '"' + (staffState.role === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') +
         '</select></div>' +
-        '<div id="m-body">' + staffRowsHtml(list) + '</div></section>';
+        '<div id="m-body">' + staffRowsHtml(list.slice(staffState.page * staffState.size, (staffState.page + 1) * staffState.size)) + '</div>' +
+        '<div class="att-pager no-print"><button class="btn btn-sm" data-kaction="staff-page" data-dir="-1"' + (staffState.page === 0 ? ' disabled' : '') + '>Previous</button>' +
+          '<span>Showing ' + (list.length ? staffState.page * staffState.size + 1 : 0) + '–' + Math.min(list.length, (staffState.page + 1) * staffState.size) + ' of ' + list.length + '</span>' +
+          '<button class="btn btn-sm" data-kaction="staff-page" data-dir="1"' + ((staffState.page + 1) * staffState.size >= list.length ? ' disabled' : '') + '>Next</button></div>' +
+        '</section>' +
+      '<section class="card"><div class="card-head"><div><h2>Bulk import</h2>' +
+        '<div class="sub">Paste rows from a spreadsheet, one person per line</div></div></div>' +
+        '<div class="card-body"><p class="small muted">Columns in this order, separated by a tab or a comma: ' +
+        'SN, Name, Middle name, Family name, role, Employee code. A header line is skipped.</p>' +
+        '<textarea class="inp" id="m-import" rows="6" placeholder="2, Omar, Said, Fahmy, Security officer, EMP-1002" style="width:100%;font-family:ui-monospace,monospace;font-size:12px"></textarea>' +
+        '<div class="k-actions"><button class="btn btn-accent" data-kaction="staff-import">Add these people</button>' +
+        '<span class="small muted" id="m-import-note">Nothing is imported until you press the button.</span></div></div></section>';
   }
 
   function viewStaff(code) {
@@ -288,6 +342,13 @@
     if (booted) return;
     booted = true;
     document.addEventListener('input', function (e) {
+      if (e.target.id === 'a-q') {
+        attState.q = e.target.value; attState.page = 0;
+        var pth = (location.hash || '').replace(/^#/, '');
+        var am = pth.match(/^\/attendance\/\d{4}\/(\d{1,2})$/);
+        var hostA = document.getElementById('view');
+        if (am && hostA) hostA.innerHTML = viewMonth(Number(am[1])).html;
+      }
       if (e.target.id === 'm-q') {
         staffState.q = e.target.value;
         var body = document.getElementById('m-body');
@@ -295,6 +356,14 @@
       }
     });
     document.addEventListener('change', function (e) {
+      if (e.target.id === 'a-role' || e.target.id === 'a-site') {
+        if (e.target.id === 'a-role') attState.role = e.target.value; else attState.site = e.target.value;
+        attState.page = 0;
+        var pth2 = (location.hash || '').replace(/^#/, '');
+        var am2 = pth2.match(/^\/attendance\/\d{4}\/(\d{1,2})$/);
+        var hostB = document.getElementById('view');
+        if (am2 && hostB) hostB.innerHTML = viewMonth(Number(am2[1])).html;
+      }
       if (e.target.id === 'm-role') {
         staffState.role = e.target.value;
         var body = document.getElementById('m-body');
@@ -318,6 +387,39 @@
         }
       }
       if (el.getAttribute('data-kaction') === 'manpower-docx') { downloadManpowerDocx(); }
+      var ka = el.getAttribute('data-kaction');
+      if (ka === 'att-page') {
+        attState.page += Number(el.getAttribute('data-dir'));
+        var path = (location.hash || '').replace(/^#/, '');
+        var mm = path.match(/^\/attendance\/\d{4}\/(\d{1,2})$/);
+        if (mm) { var host = document.getElementById('view'); if (host) { var out = viewMonth(Number(mm[1])); host.innerHTML = out.html; } }
+      }
+      if (ka === 'staff-page') {
+        staffState.page += Number(el.getAttribute('data-dir'));
+        var host2 = document.getElementById('view');
+        if (host2) { host2.innerHTML = viewManpower().html; }
+      }
+      if (ka === 'staff-import') {
+        var box = document.getElementById('m-import');
+        var note = document.getElementById('m-import-note');
+        var lines = (box ? box.value : '').split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        var added = 0, skipped = 0;
+        lines.forEach(function (line) {
+          var parts = line.split(/\t|,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(function (x) { return x.replace(/^"|"$/g, '').trim(); });
+          if (parts.length < 6) { skipped++; return; }
+          if (/^sn$/i.test(parts[0])) return;
+          var rec = { sn: parseInt(parts[0], 10) || (STAFF.length + 1), name: parts[1], middle: parts[2], family: parts[3], role: parts[4], code: parts[5], site: parts[6] || 'National Sky' };
+          if (!rec.name || !rec.code) { skipped++; return; }
+          if (STAFF.some(function (x) { return x.code === rec.code; })) { skipped++; return; }
+          STAFF.push(rec); added++;
+        });
+        if (box) box.value = '';
+        if (note) note.textContent = added + ' added' + (skipped ? ', ' + skipped + ' skipped (missing columns or a duplicate employee code)' : '') + '.';
+        var host3 = document.getElementById('view');
+        if (host3) host3.innerHTML = viewManpower().html;
+        var note2 = document.getElementById('m-import-note');
+        if (note2) note2.textContent = added + ' added' + (skipped ? ', ' + skipped + ' skipped' : '') + '.';
+      }
     });
 
     var st = document.createElement('style');
@@ -348,6 +450,12 @@
       '.att-tot.d{color:#166534}.att-tot.o{color:#64748b}.att-tot.l{color:#1e40af}',
       '.att-tot.s{color:#92400e}.att-tot.ph{color:#5b21b6}.att-tot.cod{color:#0f766e}.att-tot.a{color:#991b1b}',
       '.att-sn{width:38px;text-align:center;color:#64748b}',
+      '.att-table th.att-day{position:sticky;top:0;background:#f8fafc;z-index:2}',
+      '.att-table thead th{position:sticky;top:0;z-index:3}',
+      '.att-name{position:sticky;left:0;background:#fff;z-index:1;box-shadow:1px 0 0 #e2e8f0}',
+      '.att-sn{position:sticky;left:0;background:#fff;z-index:1}',
+      '.att-table tbody tr:hover td{background:#f8fafc}',
+      '.att-pager{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:12.5px;color:#475569}',
       '.att-name{min-width:190px}',
       '.att-sumrow td{border-top:2px solid #cbd5e1;background:#f8fafc}',
       '@media print{.att-months,.att-legend,.k-topact,.no-print{display:none!important}.att-table{font-size:8pt}}'
