@@ -558,3 +558,12 @@ body.print-heatmap .topbar,
 body.print-heatmap .report-toolbar{display:none!important}
 body.print-heatmap .heatmap-card{border:0;box-shadow:none}
 body.print-heatmap .heatmap-card .card-head .right .btn{display:none}
+
+/* calculated priority panel */
+.prio{border:1px solid var(--line);border-left:4px solid var(--faint);border-radius:10px;padding:12px 14px;background:#fff}
+.prio-empty{border-left-color:var(--line)}
+.prio .p-l{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint)}
+.prio .p-v{font-size:16px;margin-top:3px;color:var(--ink)}
+.prio .p-score{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-left:8px}
+.prio .p-a{font-size:12.5px;color:var(--ink-2);line-height:1.5;margin-top:6px}
+.prio .p-r{font-size:11.5px;color:var(--faint);margin-top:4px}
