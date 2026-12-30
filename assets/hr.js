@@ -107,7 +107,7 @@
   function legend() {
     return '<div class="att-legend">' + CODES.map(function (c) {
       return '<span class="att-lg"><span class="att-code ' + c.cls + '">' + c.code + '</span>' + c.label + '</span>';
-    }).join('') + '<span class="att-lg muted">Hours count ' + HOURS_PER_DAY + ' a day, present and late.</span></div>';
+    }).join('') + '<span class="att-lg muted">Hours count ' + HOURS_PER_DAY + ' a duty day.</span></div>';
   }
 
   function attFiltered(month) {
@@ -456,6 +456,10 @@
       '.att-sn{position:sticky;left:0;background:#fff;z-index:1}',
       '.att-table tbody tr:hover td{background:#f8fafc}',
       '.att-pager{display:flex;gap:8px;align-items:center;margin:10px 0 0;font-size:12.5px;color:#475569}',
+      '.k-tools{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px;border-top:1px solid #e2e8f0;border-bottom:1px solid #e2e8f0;align-items:center}',
+      '.k-tools .inp{max-width:240px}',
+      '.k-actions{display:flex;gap:12px;align-items:center;margin-top:14px;flex-wrap:wrap}',
+      '.k-empty{padding:28px 16px;text-align:center}',
       '.att-name{min-width:190px}',
       '.att-sumrow td{border-top:2px solid #cbd5e1;background:#f8fafc}',
       '@media print{.att-months,.att-legend,.k-topact,.no-print{display:none!important}.att-table{font-size:8pt}}'
