@@ -428,6 +428,8 @@
       crumb: ['Reports', 'General inventory report'] },
     { re: /^\/attendance(\/\d{4}(\/\d{1,2})?)?$/, view: viewHR, nav: 'attendance', title: 'Attendance',
       crumb: ['Workspace', 'Attendance'] },
+    { re: /^\/manpower(\/.*)?$/,    view: viewHR, nav: 'manpower',   title: 'Manpower',
+      crumb: ['Workspace', 'Manpower'] },
     { re: /^\/reports\/risk$/,      view: viewRiskReport,  nav: 'riskreport',  title: 'Risk report',
       crumb: ['Reports', 'Risk report'] },
     { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
