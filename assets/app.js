@@ -1167,7 +1167,35 @@
 
   /* The risk register as one document: every risk, the heat map, the counts.
      Prints on its own and is the source of the PDF and Word versions. */
+  var REPORT_CSS = '.k-report{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:22px 26px;box-shadow:0 1px 3px rgba(15,26,43,.06);color:#0f1a2b}'
+    + '.k-sheet-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #0f1a2b;padding-bottom:10px;margin-bottom:6px}'
+    + '.k-sheet-brand{display:flex;gap:10px;align-items:center}'
+    + '.k-sheet-mark{width:28px;height:28px;border-radius:7px;background:#0b1220;color:#fff;display:flex;align-items:center;justify-content:center;flex:none}'
+    + '.k-org{font-size:15px;font-weight:700}.k-sub2{font-size:10px;color:#65758c}'
+    + '.k-sub3{font-size:9.5px;letter-spacing:.09em;text-transform:uppercase;color:#65758c;margin-top:2px}'
+    + '.k-ref{text-align:right;font-size:10px;color:#65758c;flex:none}'
+    + '.k-refbox{border:1px solid #94a3b8;border-radius:3px;padding:3px 8px;margin-top:4px;font-family:ui-monospace,monospace;color:#0f1a2b}'
+    + '.k-counts{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}.k-counts-report{margin:8px 0 14px}'
+    + '.k-count{border:1px solid #e2e8f0;border-radius:10px;padding:10px 12px;display:flex;flex-direction:column;gap:2px}'
+    + '.k-num{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}'
+    + '.k-lbl{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#64748b}'
+    + '.k-report h4{font-size:11px;margin:16px 0 6px;padding:4px 8px;background:#eef2f7;border-left:3px solid #0f1a2b;letter-spacing:.03em}'
+    + '.k-report .data{font-size:12px}.k-report-block{margin:0 0 14px;border:0;box-shadow:none}'
+    + '.k-filters{font-size:11px;color:#65758c;margin:8px 0 14px}'
+    + '.k-sheet-foot{margin-top:18px;border-top:1px solid #cbd5e1;padding-top:6px;display:flex;justify-content:space-between;font-size:9px;color:#8b99ab}'
+    + '.risk-heat .heat-cell{padding:6px 8px}.heat-score{font-size:10px;color:#94a3b8}.heat-n{font-weight:700}'
+    + '@media print{.k-report{border:0;box-shadow:none;padding:0}.k-topact,.no-print{display:none!important}}';
+
+  function ensureReportCss() {
+    if (document.getElementById('smao-report-css')) return;
+    var st = document.createElement('style');
+    st.id = 'smao-report-css';
+    st.textContent = REPORT_CSS;
+    document.head.appendChild(st);
+  }
+
   function viewRiskReport() {
+    ensureReportCss();
     var set = riskSet();
     var rows = set.rows.slice().sort(function (x, y) { return riskScore(y) - riskScore(x); });
     var counts = { low: 0, medium: 0, high: 0, critical: 0 };
@@ -1187,7 +1215,7 @@
       for (var lik = 1; lik <= 5; lik++) {
         var score = lik * imp, band = riskBand(score), n = grid[lik + 'x' + imp] || 0;
         heat += '<td class="num heat-cell" style="background:' + band.colour + '14;border-left:3px solid ' + band.colour + '">' +
-          '<span class="heat-score">' + score + '</span>' + (n ? '<span class="heat-n">' + n + '</span>' : '') + '</td>';
+          '<span class="heat-score">' + score + '</span>' + (n ? ' <span class="heat-n">' + n + '</span>' : '') + '</td>';
       }
       heat += '</tr>';
     }
