@@ -8,8 +8,9 @@
 window.SMAO_CONFIG = {
   appName: 'HRE Solutions',
   organisation: 'HRE Solutions',
-  subName: 'Security Management',
-  version: '0.7.0',
+  subName: 'Security and Risk Management System',
+  rights: 'All rights reserved to HRE Solutions · Hany Elframawy',
+  version: '0.8.0',
 
   /* Data source: project security-management, eu-central-1 (Frankfurt). */
   db: {
