@@ -1214,6 +1214,8 @@
       crumb: ['Permissions', 'Form'] },
     { re: /^\/roster(\/\d{4}-\d{2}-\d{2})?$/, view: viewRoster, nav: 'roster', title: 'Daily roster',
       crumb: ['Workspace', 'Daily roster'] },
+    { re: /^\/emergency(\/.*)?$/,   view: viewEmergency,    nav: 'emergency',   title: 'Emergency plans',
+      crumb: ['Workspace', 'Emergency plans'] },
     { re: /^\/password$/,          view: viewPassword,     nav: 'password',    title: 'My password',
       crumb: ['Account', 'My password'] },
     { re: /^\/policy(\/.*)?$/,      view: viewPolicy,      nav: 'policy',      title: 'Policies and procedures',
@@ -1553,6 +1555,7 @@
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
     turnover: 'Monthly turnover',
     policy: 'Policies and procedures',
+    emergency: 'Emergency plans',
     password: 'My password'
   };
 
@@ -1560,10 +1563,10 @@
     security_manager: '*',
     deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
       'roster', 'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -2824,6 +2827,14 @@
         '<div class="k-actions" style="margin-top:10px"><button class="btn btn-accent" data-action="password-save">Save the new password</button>' +
         '<span class="small muted" id="pw-msg"></span></div></div></section>'
     };
+  }
+
+  /* Emergency plans live in assets/emergency.js: one plan per zone, printable,
+     with its approval. This is only the door to it. */
+  function viewEmergency() {
+    if (window.SMAO_EMERGENCY) return window.SMAO_EMERGENCY.view();
+    return { title: 'Emergency plans', html: '<section class="card"><div class="card-body">'
+      + '<p>The emergency plans could not load.</p></div></section>' };
   }
 
   /* Policies and procedures live in assets/policy.js: a form the client fills
@@ -4999,6 +5010,7 @@
     Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
       .then(function () { return loadAccountsFromDb(); })
     .then(function () { return window.SMAO_POLICY ? window.SMAO_POLICY.load() : null; })
+    .then(function () { return window.SMAO_EMERGENCY ? window.SMAO_EMERGENCY.load() : null; })
     .then(function () { route(); });
   }
 })();
