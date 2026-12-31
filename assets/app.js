@@ -1614,8 +1614,10 @@
 
   var ROLE_SECTIONS = {
     security_manager: '*',
-    deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
-      'roster', 'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
+    /* keys and the staff register are closed to the deputy at the database too,
+       so their sections come off the menu with them */
+    deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
+      'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
       'monthly', 'turnover', 'policy', 'emergency', 'password'],
     admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'password'],
     administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'password'],
