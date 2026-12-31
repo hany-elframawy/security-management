@@ -1775,7 +1775,11 @@
     var already = {};
     rostered.forEach(function (o) { if (o.person_code) already[String(o.person_name).toLowerCase()] = true; });
     var people = (DB.people || []).filter(function (p) {
-      return !p.archived && !p.resigned_on && /officer/i.test(String(p.role || ''));
+      if (p.archived || p.resigned_on) return false;
+      if (!/officer/i.test(String(p.role || ''))) return false;
+      /* An officer belongs to a shift: the picker offers the officers of this
+         shift, plus anyone who has no shift set yet. */
+      return !p.shift_code || p.shift_code === shiftCode;
     }).map(function (p) {
       var nm = [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ') || p.name || p.code;
       return { name: nm, code: p.code };
