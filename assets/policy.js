@@ -406,6 +406,12 @@
 
   function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
   function msg(text) {
+    /* A database refusal is never printed raw: it goes through the plain-words
+       reporter so the page says what happened instead of quoting a Postgres
+       code. Ordinary validation sentences stay beside the button. */
+    if (/^\d{3}\s*\{|"code":"\d{5}"|violates|permission denied/i.test(String(text))) {
+      if (window.SMAO_FAIL) { window.SMAO_FAIL(new Error(String(text)), 'policy'); return; }
+    }
     var m = document.getElementById('po-msg');
     if (m) { m.textContent = text; return; }
     /* The form pages have no message line of their own: say it where the eye
