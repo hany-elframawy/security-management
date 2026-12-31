@@ -304,7 +304,8 @@
      as samples, so the sheets are not blank before the first person is added. */
   function syncFromDb() {
     var db = window.SMAO && window.SMAO.db;
-    if (!db || !db.people || !db.people.length) return false;
+    if (!db || !db.people) return false;
+    if (staffState.preview) return false;   /* the sample sheet is on screen on purpose */
     STAFF.length = 0;
     db.people.forEach(function (r) {
       STAFF.push({
@@ -319,7 +320,8 @@
   }
   function liveRegister() {
     var db = window.SMAO && window.SMAO.db;
-    return !!(db && db.people && db.people.length);
+    /* The register is live whenever the database answers, even with nobody in it. */
+    return !!(db && db.people && !staffState.preview);
   }
   function nextEmployeeCode() {
     var top = 1000;
@@ -394,7 +396,7 @@
     if (!p.resigned) return true;
     return dayKey(month, day) < p.resigned;   /* gone from the resignation date onward */
   }
-  var staffState = { q: '', role: '', site: '', page: 0, size: 25 };
+  var staffState = { q: '', role: '', site: '', page: 0, size: 25, preview: false };
 
   function fullName(p) { return [p.name, p.middle, p.family].filter(Boolean).join(' '); }
 
@@ -505,7 +507,20 @@
     var active = list.filter(function (p) { return !p.resigned; });
     var archived = list.filter(function (p) { return !!p.resigned; });
     var roles = STAFF.map(function (p) { return p.role; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
+    if (!STAFF.length && !staffState.preview) {
+      return head('Workspace', 'Project staff management', '') +
+        '<div class="actions k-topact"><a class="btn btn-accent" href="#/manpower/new">New person</a>' +
+          '<button class="btn btn-ghost" data-kaction="staff-preview">Show sample data</button></div>' +
+        '<section class="card"><div class="card-head"><div><h2>Register</h2></div>' +
+          '<div class="right"><span class="chip">0 people</span></div></div>' +
+          '<div class="k-empty"><p><strong>The register is empty.</strong></p>' +
+          '<p class="small muted">Add the first person, and Attendance and the Daily roster read from them.</p>' +
+          '<p><a class="btn btn-accent" href="#/manpower/new">New person</a></p></div></section>';
+    }
     return head('Workspace', 'Project staff management', '') +
+      (staffState.preview ? '<div class="notice info no-print"><div><strong>Sample data — not saved</strong>' +
+        '<p>This is the built-in sample sheet, shown for a look at the layout. Nothing here is a real person and nothing can be saved from it.</p>' +
+        '<p><button class="btn btn-sm" data-kaction="staff-preview">Hide sample data</button></p></div></div>' : '') +
       turnoverBox() + sampleNote('register') +
       '<div class="actions k-topact"><a class="btn btn-accent" href="#/manpower/new">New person</a>' +
         '<a class="btn btn-ghost" href="#/attendance">Attendance</a>' +
@@ -670,6 +685,18 @@
     document.addEventListener('click', function (e) {
       var el = e.target.closest('[data-kaction]');
       if (!el) return;
+      if (el.getAttribute('data-kaction') === 'staff-preview') {
+        staffState.preview = !staffState.preview;
+        if (staffState.preview) {
+          STAFF.length = 0;
+          PEOPLE.forEach(function (p) { STAFF.push(p); });
+        } else {
+          syncFromDb();
+        }
+        var hostP = document.getElementById('view');
+        if (hostP) { var outP = view(); hostP.innerHTML = outP.html; }
+        return;
+      }
       if (el.getAttribute('data-kaction') === 'staff-save') {
         var data = readStaff();
         var code = el.getAttribute('data-code');
