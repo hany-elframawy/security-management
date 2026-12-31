@@ -23,8 +23,8 @@ window.SMAO_ACCOUNTS = [
     role: 'security_manager',
     review: true,
     iterations: 210000,
-    salt: 'KRPyaASPMBcGqwSvgmVFIw==',
-    hash: 'Hk6ht9BIe03eqvgzWOcPPPtYU69AA8MAuAPKqTyIVr8='
+    salt: 'MNNyUbjEEQTGVWJVmYu1wA==',
+    hash: 'zgtey4/llENwwostWFi9Fjlo9+Ez30u3ACxjjE9fSxs='
   },
   {
     username: 'deputy',
@@ -32,8 +32,8 @@ window.SMAO_ACCOUNTS = [
     role: 'deputy_security_manager',
     review: true,
     iterations: 210000,
-    salt: 'KRPyaASPMBcGqwSvgmVFIw==',
-    hash: 'Hk6ht9BIe03eqvgzWOcPPPtYU69AA8MAuAPKqTyIVr8='
+    salt: 'MNNyUbjEEQTGVWJVmYu1wA==',
+    hash: 'zgtey4/llENwwostWFi9Fjlo9+Ez30u3ACxjjE9fSxs='
   },
   {
     username: 'admin',
@@ -41,7 +41,7 @@ window.SMAO_ACCOUNTS = [
     role: 'admin',
     review: true,
     iterations: 210000,
-    salt: 'KRPyaASPMBcGqwSvgmVFIw==',
-    hash: 'Hk6ht9BIe03eqvgzWOcPPPtYU69AA8MAuAPKqTyIVr8='
+    salt: 'MNNyUbjEEQTGVWJVmYu1wA==',
+    hash: 'zgtey4/llENwwostWFi9Fjlo9+Ez30u3ACxjjE9fSxs='
   }
 ];

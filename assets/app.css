@@ -804,3 +804,6 @@ body.signed-out #view{max-width:none}
 .modal-foot{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
 @media (max-width:760px){.report-totals{grid-template-columns:1fr}}
 @media print{.modal{display:none!important}.report-totals{grid-template-columns:1fr 1fr}}
+
+/* A hidden section link stays hidden even though the nav rows are flex. */
+.nav a[hidden], .nav-label[hidden]{display:none!important}
