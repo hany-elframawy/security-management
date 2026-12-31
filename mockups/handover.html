@@ -1,0 +1,404 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shift handover record · design · HRE Solutions</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="description" content="HRE Solutions · Security Management: incident reporting, risk register, live statistics and reports.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M32 12l15 5.5v12.7C47 39.5 40.7 47.5 32 50.7 23.3 47.5 17 39.5 17 30.2V17.5z' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='29' r='4.2' fill='%231d4ed8'/%3E%3Cpath d='M32 33.2v8.5' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../assets/app.css?v=36">
+<link rel="stylesheet" href="../assets/stamp.css?v=1">
+<link rel="stylesheet" href="../assets/roster.css?v=1">
+</head>
+<body>
+<a class="skip-link" href="#view">Skip to content</a>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sections">
+    <div class="brand">
+      <span class="brand-text"><strong>HRE Solutions</strong><em>Security, made simple and powerful.</em></span>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="#1d4ed8"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+    </div>
+
+    <div class="who">
+      <span><b>Client</b> National Sky</span>
+      <span><b>Service provider</b> Musanda Security Services</span>
+    </div>
+
+    <nav class="nav" aria-label="Main navigation">
+      <p class="nav-label">Workspace</p>
+      <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+      <a href="#/incidents" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>Security incident report</span></a>
+      <a href="#/incidents/all" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incidents</span></a>
+      <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Sites</span></a>
+      <a href="#/keys" data-nav="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Keys Management</span></a>
+      <a href="#/permissions" data-nav="permissions"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Security permissions</span></a>
+      <a href="#/risk" data-nav="risk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk Assessment</span></a>
+      <a href="#/hierarchy" data-nav="hierarchy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Hierarchy</span></a>
+      <a href="#/users" data-nav="users"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Users &amp; accounts</span></a>
+      <a href="#/manpower" data-nav="manpower"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Manpower</span></a>
+      <a href="#/roster" data-nav="roster"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Daily roster</span></a>
+      <a href="#/attendance" data-nav="attendance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Attendance</span></a>
+      <a href="#/handover" data-nav="handover"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Shift handover</span></a>
+      <a href="#/dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span></a>
+      <p class="nav-label">Output</p>
+      <a href="#/reports/inventory" data-nav="inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>General inventory report</span></a>
+      <a href="#/reports/risk" data-nav="riskreport"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk report</span></a>
+      <a href="#/reports/individual" data-nav="individual"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Individual report</span></a>
+      <a href="#/reports/statistical" data-nav="statistical"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistical report</span></a>
+      <a href="#/reports/all-incidents" data-nav="allreports"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incident reports</span></a>
+      <a href="#/reports/turnover" data-nav="turnover"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly turnover</span></a>
+      <a href="#/reports/monthly" data-nav="monthly"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly incidents</span></a>
+    </nav>
+
+    <div class="env">
+      <div class="env-head"><span class="dot" aria-hidden="true"></span>Database ready · Frankfurt</div>
+      <p>Reports you save are stored in the database and shared with the team.</p>
+      <p class="rights">© All rights reserved to HRE Solutions · Hany Elframawy</p>
+      <div class="client-stamp" title="Client site"><span class="cs-lbl">Client</span><span class="cs-name">National Sky</span></div>
+    </div>
+  </aside>
+
+  <div class="client-stamp client-stamp-fixed"><span class="cs-lbl">Client</span><span class="cs-name">National Sky</span></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open sections" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="tb-brand">
+        <div class="tb-top">
+          <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.6" fill="currentColor"/><path d="M32 33.6v9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>
+          <strong class="tb-name">HRE Solutions</strong>
+          <span class="tb-slogan">Security, made simple and powerful.</span>
+        </div>
+        <div class="tb-sub">Security and Risk Management System</div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-who">
+          <span class="tb-client">Client: National Sky</span>
+          <span class="tb-provider">Service provider: Musanda Security Services</span>
+        </div>
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="#">Workspace</a><span>/</span><span>Shift handover</span></nav>
+        <div class="topbar-actions" id="topbar-actions"><span class="user-chip"><span class="uc-name">Deputy (review)</span><span class="uc-role">Deputy Security Manager</span><button class="btn btn-sm btn-ghost">Sign out</button></span></div>
+      </div>
+    </header>
+    <main id="view" tabindex="-1">
+<style>
+  .lb-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .lb-tabs a{font-size:12px;padding:6px 12px;border:1px solid #dbe3ec;border-radius:99px;color:#475569;background:#fff;text-decoration:none}
+  .lb-tabs a.on{background:#0f172a;border-color:#0f172a;color:#fff}
+  .lb-day{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}
+  .lb-day .cell{border:1px solid #e6ebf2;border-radius:10px;padding:10px 12px;background:#f8fafc}
+  .lb-day .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:600}
+  .lb-day .v{font-size:13.5px;color:#0f172a;margin-top:2px}
+  .lb-time{font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:760px){ .att-table{display:none} .ho-cards{display:block} }
+  @media (min-width:761px){ .ho-cards{display:none} }
+  .ho-chip{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+    padding:2px 7px;border-radius:99px;border:1px solid transparent;white-space:nowrap}
+  .ho-chip.pend{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
+  .ho-chip.closed{background:#ecfdf5;color:#166534;border-color:#bbf7d0}
+  .ho-chip.late{background:#fef2f2;color:#991b1b;border-color:#fecaca}
+  .ho-chip.zero{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+  .ho-chip.carry{background:#eef2ff;color:#3730a3;border-color:#c7d2fe}
+  .ho-flag{display:inline-block;font-size:10.5px;font-weight:600;color:#9a3412;background:#fff7ed;
+    border:1px dashed #fdba74;border-radius:6px;padding:1px 6px;margin-left:6px}
+  .ho-stamp{font-size:11px;color:#64748b;line-height:1.45}
+  .ho-stamp b{color:#334155;font-weight:600}
+  .ho-trail{border:1px solid #e6ebf2;border-left:3px solid #c7d2fe;border-radius:8px;background:#fbfcff;
+    padding:9px 11px;margin-top:10px;font-size:11.5px;color:#475569}
+  .ho-trail .ttl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:700;margin-bottom:4px}
+  .ho-trail ol{margin:0;padding-left:16px}
+  .ho-trail li{margin:2px 0}
+  .ho-cards .ho-card{border:1px solid #e6ebf2;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+  .ho-cards .t{display:flex;justify-content:space-between;gap:8px;align-items:flex-start;font-size:12.5px;font-weight:600;color:#0f172a}
+  .ho-cards .d{font-size:12px;color:#475569;margin-top:4px}
+  .ho-cards .m{font-size:11px;color:#64748b;margin-top:6px;line-height:1.5}
+  .ho-split{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:14px;align-items:start}
+  @media (max-width:1000px){ .ho-split{grid-template-columns:1fr} }
+  .ho-note{border:1px solid #dbe3ec;border-radius:10px;padding:10px 12px;background:#f8fafc;margin-top:12px;font-size:12px;color:#475569}
+  .ho-note h3{margin:0 0 4px;font-size:12.5px;color:#0f172a}
+  .ho-note p{margin:0}
+  .ho-big{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin:10px 0 0}
+  .ho-big .b{border:1px solid #e6ebf2;border-radius:10px;padding:12px;background:#fff}
+  .ho-big .b .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:700}
+  .ho-big .b .v{font-size:24px;font-weight:700;color:#0f172a;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:2px}
+  .ho-big .b .s{font-size:11px;color:#64748b}
+  .ho-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+  .ho-form .full{grid-column:1/-1}
+  .ho-form label{display:block;font-size:11.5px;font-weight:600;color:#334155;margin-bottom:4px}
+  .ho-form .inp{border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;font-size:13px;color:#0f172a;background:#fff;width:100%}
+  .ho-form .hint{font-size:10.5px;color:#64748b;margin-top:3px}
+  .ho-sec{margin-bottom:16px}
+  .ho-sec h2{font-size:14px;margin:0 0 2px}
+  .ho-sec .sub{font-size:12px;color:#64748b;margin-bottom:8px}
+</style>
+
+<div class="page-head"><div>
+  <p class="eyebrow">Workspace</p>
+  <h1>Shift handover record</h1>
+  <p class="lede">Every shift hands its open tasks to the next one as a list. A task stays in that list, shift after shift, until somebody closes it, so nothing is lost at a handover.
+  Each task carries the name of the person who created it, and when it is closed, the name of the person who closed it, with the time of both.</p>
+</div></div>
+
+<div class="lb-tabs">
+  <a href="#list" class="on" data-t="list">Handover list</a>
+  <a href="#form" data-t="form">New task</a>
+  <a href="#report" data-t="report">Handover report</a>
+  <a href="#dash" data-t="dash">Dashboard counts</a>
+</div>
+
+<!-- ------------------------------------------------------------ LIST -->
+<section data-v="list">
+  <div class="notice info"><div><strong>Thursday, 31 Dec 2026 · Evening shift 15:00–23:00 · handed over at 15:00</strong>
+    <p>Deputy manager on this shift: <strong>Deputy manager, evening (placeholder)</strong>. Two tasks came in from the morning shift and are already on the list.</p></div></div>
+
+  <div class="lb-day">
+    <div class="cell"><div class="k">Tasks on this shift</div><div class="v">5</div></div>
+    <div class="cell"><div class="k">Pending</div><div class="v">4</div></div>
+    <div class="cell"><div class="k">Closed on this shift</div><div class="v">1</div></div>
+    <div class="cell"><div class="k">Overdue</div><div class="v">1</div></div>
+    <div class="cell"><div class="k">Carried in from the morning</div><div class="v">2</div></div>
+  </div>
+
+  <section class="card"><div class="card-head"><div><h2>Handover tasks on this shift</h2>
+      <div class="sub">Oldest deadline first · 5 tasks · counts above are read from this list</div></div>
+      <div class="right"><span class="chip">From the database</span></div></div>
+
+    <div class="table-wrap"><table class="data att-table"><thead><tr>
+      <th>Sn</th><th>Task</th><th>Owner</th><th>Description</th><th>Deadline</th><th>Special notes</th><th>Status</th><th>Overdue</th><th>Stamped by</th>
+    </tr></thead><tbody>
+      <tr>
+        <td class="mono">1</td>
+        <td><strong>Gate 2 floodlight not working</strong><br><span class="ho-chip carry">Carried in</span></td>
+        <td>Officer C (placeholder)<br><span class="ho-flag">Not on this shift</span></td>
+        <td>Floodlight at gate 2 is out. The yard is dark after 18:00.</td>
+        <td class="lb-time mono">29 Dec 2026</td>
+        <td>Electrician booked, ref MX-4471.</td>
+        <td><span class="ho-chip pend">Pending</span></td>
+        <td><span class="ho-chip late">3 shifts</span></td>
+        <td class="ho-stamp"><b>Created</b> Deputy manager, evening<br>30 Dec 2026 16:12</td>
+      </tr>
+      <tr>
+        <td class="mono">2</td>
+        <td><strong>Keys cabinet audit</strong><br><span class="ho-chip carry">Carried in</span></td>
+        <td>Supervisor, evening</td>
+        <td>Count the keys against the register and report anything missing.</td>
+        <td class="lb-time mono">31 Dec 2026</td>
+        <td class="muted">—</td>
+        <td><span class="ho-chip pend">Pending</span></td>
+        <td><span class="ho-chip zero">0</span></td>
+        <td class="ho-stamp"><b>Created</b> Supervisor, morning<br>31 Dec 2026 07:20</td>
+      </tr>
+      <tr>
+        <td class="mono">3</td>
+        <td><strong>Store room door closer too fast</strong></td>
+        <td>Officer B (placeholder)</td>
+        <td>The door slams shut. Risk of injury to staff and damage to the frame.</td>
+        <td class="lb-time mono">29 Dec 2026</td>
+        <td>Waiting on the maintenance quote.</td>
+        <td><span class="ho-chip closed">Closed</span></td>
+        <td><span class="ho-chip zero">closed 1 shift late</span></td>
+        <td class="ho-stamp"><b>Created</b> Deputy manager, morning<br>29 Dec 2026 08:40<br><b>Closed</b> Deputy manager, evening<br>30 Dec 2026 21:15</td>
+      </tr>
+      <tr>
+        <td class="mono">4</td>
+        <td><strong>Visitor log missing signature</strong></td>
+        <td>Officer A (placeholder)</td>
+        <td>Two visitor entries for 30 Dec have no signature.</td>
+        <td class="lb-time mono">31 Dec 2026</td>
+        <td class="muted">—</td>
+        <td><span class="ho-chip pend">Pending</span></td>
+        <td><span class="ho-chip zero">0</span></td>
+        <td class="ho-stamp"><b>Created</b> Deputy manager, evening<br>31 Dec 2026 15:05</td>
+      </tr>
+      <tr>
+        <td class="mono">5</td>
+        <td><strong>Fire extinguisher check, F block</strong></td>
+        <td>Supervisor, evening</td>
+        <td>Monthly check: tag, pressure and a note in the register.</td>
+        <td class="lb-time mono">02 Jan 2027</td>
+        <td class="muted">—</td>
+        <td><span class="ho-chip pend">Pending</span></td>
+        <td><span class="ho-chip zero">0</span></td>
+        <td class="ho-stamp"><b>Created</b> Deputy manager, evening<br>31 Dec 2026 15:08</td>
+      </tr>
+    </tbody></table></div>
+
+    <div class="ho-cards">
+      <div class="ho-card"><div class="t"><span>1 · Gate 2 floodlight not working</span><span class="ho-chip pend">Pending</span></div>
+        <div class="d">Floodlight at gate 2 is out. The yard is dark after 18:00.</div>
+        <div class="m">Owner: Officer C (placeholder) <span class="ho-flag">Not on this shift</span><br>Deadline: 29 Dec 2026 · <span class="ho-chip late">3 shifts overdue</span><br>Notes: Electrician booked, ref MX-4471.<br><span class="ho-chip carry">Carried in</span> Created by Deputy manager, evening · 30 Dec 2026 16:12</div></div>
+      <div class="ho-card"><div class="t"><span>2 · Keys cabinet audit</span><span class="ho-chip pend">Pending</span></div>
+        <div class="d">Count the keys against the register and report anything missing.</div>
+        <div class="m">Owner: Supervisor, evening<br>Deadline: 31 Dec 2026 · <span class="ho-chip zero">0</span><br><span class="ho-chip carry">Carried in</span> Created by Supervisor, morning · 31 Dec 2026 07:20</div></div>
+      <div class="ho-card"><div class="t"><span>3 · Store room door closer too fast</span><span class="ho-chip closed">Closed</span></div>
+        <div class="d">The door slams shut. Risk of injury and damage to the frame.</div>
+        <div class="m">Owner: Officer B (placeholder)<br>Deadline: 29 Dec 2026 · <span class="ho-chip zero">closed 1 shift late</span><br>Created by Deputy manager, morning · 29 Dec 2026 08:40<br>Closed by Deputy manager, evening · 30 Dec 2026 21:15</div></div>
+      <div class="ho-card"><div class="t"><span>4 · Visitor log missing signature</span><span class="ho-chip pend">Pending</span></div>
+        <div class="d">Two visitor entries for 30 Dec have no signature.</div>
+        <div class="m">Owner: Officer A (placeholder)<br>Deadline: 31 Dec 2026 · <span class="ho-chip zero">0</span><br>Created by Deputy manager, evening · 31 Dec 2026 15:05</div></div>
+      <div class="ho-card"><div class="t"><span>5 · Fire extinguisher check, F block</span><span class="ho-chip pend">Pending</span></div>
+        <div class="d">Monthly check: tag, pressure and a note in the register.</div>
+        <div class="m">Owner: Supervisor, evening<br>Deadline: 02 Jan 2027 · <span class="ho-chip zero">0</span><br>Created by Deputy manager, evening · 31 Dec 2026 15:08</div></div>
+    </div>
+
+    <div class="ho-trail">
+      <div class="ttl">Carry-forward trail · task 1, kept with the record</div>
+      <ol>
+        <li>Created on the evening shift of 30 Dec 2026 at 16:12 by <b>Deputy manager, evening</b>.</li>
+        <li>Carried into the morning shift of 31 Dec at the handover, 07:00. Owner then: Officer C (placeholder), who was on that shift.</li>
+        <li>Carried into this evening shift of 31 Dec at the handover, 15:00. Owner unchanged; Officer C is not on this shift.</li>
+        <li>Still pending. It will carry into the night shift at 23:00 unless it is closed before then.</li>
+      </ol>
+    </div>
+
+    <div class="ho-note"><h3>Owner not on this shift</h3>
+      <p>The task stays with Officer C, because the work is theirs, and it is flagged on the list so the deputy can see it at a glance. The deputy can reassign it to somebody who is on the shift; the reassignment is stamped with who did it and when, and the original owner stays in the trail.</p>
+      <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-sm">Reassign task 1</button><button class="btn btn-sm">Keep with Officer C</button></div>
+    </div>
+  </section>
+
+  <div class="lb-actions" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+    <button class="btn btn-accent">Hand this list to the next shift</button>
+    <button class="btn">Print this shift</button>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------ FORM -->
+<section data-v="form" hidden>
+  <section class="card"><div class="card-head"><div><h2>New handover task</h2>
+      <div class="sub">Evening shift, 31 Dec 2026 · goes into this shift's record and carries forward until it is closed</div></div>
+      <div class="right"><span class="chip">Draft</span></div></div>
+
+    <div class="ho-form">
+      <div class="full"><label>Task</label><input class="inp" value="Gate 2 barrier slow to open"></div>
+      <div><label>Owner</label>
+        <select class="inp">
+          <option>Officer A (placeholder) · on this shift</option>
+          <option>Officer B (placeholder) · on this shift</option>
+          <option>Officer C (placeholder) · not on this shift</option>
+          <option>Supervisor, evening · on this shift</option>
+        </select>
+        <div class="hint">Anyone can be the owner, on this shift or not. The list flags it when the owner is not on the shift.</div></div>
+      <div><label>Deadline date</label><input class="inp" value="02/01/2027"><div class="hint">dd/mm/yyyy · the overdue counter starts the shift after this date</div></div>
+      <div class="full"><label>Description</label><textarea class="inp" rows="2">Barrier at gate 2 takes about 20 seconds to lift. Queue builds at shift change.</textarea></div>
+      <div class="full"><label>Special notes</label><textarea class="inp" rows="2">Keep the barrier open by hand between 07:00 and 08:00 until it is repaired.</textarea></div>
+      <div><label>Status</label>
+        <select class="inp"><option>Pending</option><option>Closed</option></select>
+        <div class="hint">Closing stamps your name and the time. Nothing is typed.</div></div>
+      <div><label>Created by</label><input class="inp" value="Deputy manager, evening · 31 Dec 2026 15:12" readonly style="background:#f8fafc;color:#475569">
+        <div class="hint">Written by the system when the task is saved. It never changes, even after the task carries into later shifts.</div></div>
+    </div>
+
+    <div class="ho-note" style="margin-top:14px"><h3>When this task is closed</h3>
+      <p>Whoever closes it is stamped on the task with the date and time, next to the name of the person who created it. Both stay on the record in every shift the task passed through, and in the report.</p></div>
+
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:14px">
+      <button class="btn btn-accent">Save task</button>
+      <button class="btn">Save and add another</button>
+      <button class="btn">Cancel</button>
+    </div>
+  </section>
+</section>
+
+<!-- ---------------------------------------------------------- REPORT -->
+<section data-v="report" hidden>
+  <div class="notice info"><div><strong>Handover report · December 2026</strong>
+    <p>Every handover task in the month, split into the three sections. Counts at the top of each section are read from the rows in it.</p></div></div>
+
+  <section class="card ho-sec"><div class="card-head"><div><h2>All tasks</h2><div class="sub">6 tasks · 4 pending · 2 closed</div></div>
+      <div class="right"><button class="btn btn-sm">Print A4</button></div></div>
+    <div class="table-wrap"><table class="data att-table"><thead><tr>
+      <th>Sn</th><th>Task</th><th>Owner</th><th>Deadline</th><th>Status</th><th>Overdue</th><th>Created by</th><th>Closed by</th>
+    </tr></thead><tbody>
+      <tr><td class="mono">1</td><td>Gate 2 floodlight not working</td><td>Officer C (placeholder)</td><td class="lb-time mono">29 Dec 2026</td><td><span class="ho-chip pend">Pending</span></td><td><span class="ho-chip late">3 shifts</span></td><td class="ho-stamp">Deputy manager, evening<br>30 Dec 2026 16:12</td><td class="muted">—</td></tr>
+      <tr><td class="mono">2</td><td>Keys cabinet audit</td><td>Supervisor, evening</td><td class="lb-time mono">31 Dec 2026</td><td><span class="ho-chip pend">Pending</span></td><td><span class="ho-chip zero">0</span></td><td class="ho-stamp">Supervisor, morning<br>31 Dec 2026 07:20</td><td class="muted">—</td></tr>
+      <tr><td class="mono">3</td><td>Store room door closer too fast</td><td>Officer B (placeholder)</td><td class="lb-time mono">29 Dec 2026</td><td><span class="ho-chip closed">Closed</span></td><td><span class="ho-chip zero">1 shift late</span></td><td class="ho-stamp">Deputy manager, morning<br>29 Dec 2026 08:40</td><td class="ho-stamp">Deputy manager, evening<br>30 Dec 2026 21:15</td></tr>
+      <tr><td class="mono">4</td><td>Visitor log missing signature</td><td>Officer A (placeholder)</td><td class="lb-time mono">31 Dec 2026</td><td><span class="ho-chip pend">Pending</span></td><td><span class="ho-chip zero">0</span></td><td class="ho-stamp">Deputy manager, evening<br>31 Dec 2026 15:05</td><td class="muted">—</td></tr>
+      <tr><td class="mono">5</td><td>Fire extinguisher check, F block</td><td>Supervisor, evening</td><td class="lb-time mono">02 Jan 2027</td><td><span class="ho-chip pend">Pending</span></td><td><span class="ho-chip zero">0</span></td><td class="ho-stamp">Deputy manager, evening<br>31 Dec 2026 15:08</td><td class="muted">—</td></tr>
+      <tr><td class="mono">6</td><td>Roof access ladder unsecured</td><td>Officer C (placeholder)</td><td class="lb-time mono">30 Dec 2026</td><td><span class="ho-chip closed">Closed</span></td><td><span class="ho-chip zero">on time</span></td><td class="ho-stamp">Supervisor, morning<br>30 Dec 2026 09:10</td><td class="ho-stamp">Supervisor, morning<br>30 Dec 2026 11:02</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="card ho-sec"><div class="card-head"><div><h2>Pending</h2><div class="sub">4 tasks · still open, carried into every shift until somebody closes them</div></div></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Sn</th><th>Task</th><th>Owner</th><th>Deadline</th><th>Overdue</th><th>Created by</th></tr></thead><tbody>
+      <tr><td class="mono">1</td><td>Gate 2 floodlight not working</td><td>Officer C (placeholder)</td><td class="lb-time mono">29 Dec 2026</td><td><span class="ho-chip late">3 shifts</span></td><td class="ho-stamp">Deputy manager, evening<br>30 Dec 2026 16:12</td></tr>
+      <tr><td class="mono">2</td><td>Keys cabinet audit</td><td>Supervisor, evening</td><td class="lb-time mono">31 Dec 2026</td><td><span class="ho-chip zero">0</span></td><td class="ho-stamp">Supervisor, morning<br>31 Dec 2026 07:20</td></tr>
+      <tr><td class="mono">4</td><td>Visitor log missing signature</td><td>Officer A (placeholder)</td><td class="lb-time mono">31 Dec 2026</td><td><span class="ho-chip zero">0</span></td><td class="ho-stamp">Deputy manager, evening<br>31 Dec 2026 15:05</td></tr>
+      <tr><td class="mono">5</td><td>Fire extinguisher check, F block</td><td>Supervisor, evening</td><td class="lb-time mono">02 Jan 2027</td><td><span class="ho-chip zero">0</span></td><td class="ho-stamp">Deputy manager, evening<br>31 Dec 2026 15:08</td></tr>
+    </tbody></table></div>
+  </section>
+
+  <section class="card ho-sec"><div class="card-head"><div><h2>Closed</h2><div class="sub">2 tasks · each one shows who closed it and when</div></div></div>
+    <div class="table-wrap"><table class="data"><thead><tr><th>Sn</th><th>Task</th><th>Owner</th><th>Deadline</th><th>Closed by</th><th>Overdue at closing</th></tr></thead><tbody>
+      <tr><td class="mono">3</td><td>Store room door closer too fast</td><td>Officer B (placeholder)</td><td class="lb-time mono">29 Dec 2026</td><td class="ho-stamp">Deputy manager, evening<br>30 Dec 2026 21:15</td><td><span class="ho-chip zero">1 shift late</span></td></tr>
+      <tr><td class="mono">6</td><td>Roof access ladder unsecured</td><td>Officer C (placeholder)</td><td class="lb-time mono">30 Dec 2026</td><td class="ho-stamp">Supervisor, morning<br>30 Dec 2026 11:02</td><td><span class="ho-chip zero">on time</span></td></tr>
+    </tbody></table></div>
+  </section>
+</section>
+
+<!-- -------------------------------------------------------- DASHBOARD -->
+<section data-v="dash" hidden>
+  <section class="card ho-sec"><div class="card-head"><div><h2>This month · December 2026</h2>
+      <div class="sub">Handover tasks created in the month</div></div><div class="right"><span class="chip">From the database</span></div></div>
+    <div class="ho-big">
+      <div class="b"><div class="k">Total</div><div class="v">6</div><div class="s">created in December</div></div>
+      <div class="b"><div class="k">Pending</div><div class="v">4</div><div class="s">still open today</div></div>
+      <div class="b"><div class="k">Closed</div><div class="v">2</div><div class="s">closed in December</div></div>
+    </div>
+    <div class="ho-note"><h3>How the three numbers relate</h3>
+      <p>Total = pending + closed, 6 = 4 + 2. A task that carries into a later month stays counted in the month it was created, so the month's total never changes after the month ends.</p></div>
+  </section>
+
+  <section class="card ho-sec"><div class="card-head"><div><h2>This year · 2026</h2>
+      <div class="sub">Handover tasks created in the year</div></div></div>
+    <div class="ho-big">
+      <div class="b"><div class="k">Total</div><div class="v">41</div><div class="s">created in 2026</div></div>
+      <div class="b"><div class="k">Pending</div><div class="v">4</div><div class="s">still open today</div></div>
+      <div class="b"><div class="k">Closed</div><div class="v">37</div><div class="s">closed in 2026</div></div>
+    </div>
+    <div class="ho-note"><h3>The pending count is the same in both cards</h3>
+      <p>The 4 pending tasks were created in December, so they are pending for the month and for the year at the same time. They stay pending until somebody closes them, however many shifts they pass through.</p></div>
+  </section>
+</section>
+
+<div class="mock-note">Design preview · not live</div>
+<script>
+  (function () {
+    var tabs = document.querySelectorAll('.lb-tabs a');
+    var sections = document.querySelectorAll('[data-v]');
+    function show(name) {
+      if (!name) name = 'shift';
+      Array.prototype.forEach.call(sections, function (s) { s.hidden = s.getAttribute('data-v') !== name; });
+      Array.prototype.forEach.call(tabs, function (a) { a.className = a.getAttribute('data-t') === name ? 'on' : ''; });
+    }
+    window.addEventListener('hashchange', function () { show(location.hash.replace('#', '')); });
+    show(location.hash.replace('#', ''));
+  })();
+</script>
+
+</main>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="i-home"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5z"/></g>
+    <g id="i-report"><path d="M8 4h8l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3z"/><path d="M9 11h6M9 15h6M9 7h2"/></g>
+    <g id="i-grid"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></g>
+    <g id="i-file"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></g>
+    <g id="i-chart"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></g>
+    <g id="i-theft"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></g>
+    <g id="i-sabotage"><path d="M12 3.2l2.3 4.7 5.2-.8-3.7 3.7 2.7 4.5-5-1.1L12 18.9l-1.5-4.7-5 1.1 2.7-4.5L4.5 7.1l5.2.8L12 3.2z"/><path d="M12 8.6v3.2M12 14.4h.01"/></g>
+    <g id="i-fire"><path d="M12 3s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-5 1-7.5z"/></g>
+    <g id="i-print"><path d="M7 9V4h10v5"/><path d="M5 9h14a1 1 0 0 1 1 1v6h-4v4H8v-4H4v-6a1 1 0 0 1 1-1z"/></g>
+    <g id="i-back"><path d="M15 6l-6 6 6 6"/></g>
+    <g id="i-alert"><path d="M12 4l9 16H3l9-16z"/><path d="M12 10v4M12 17h.01"/></g>
+    <g id="i-db"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+  </defs>
+</svg>
+</div>
+</div>
+</body>
+</html>
