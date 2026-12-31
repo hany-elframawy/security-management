@@ -4931,10 +4931,10 @@
             /* The database writes a bare profile row the moment the sign-in is
                made, so this is an upsert: it fills in the name and the role on
                that row instead of trying to add a second one. */
-            h.Prefer = 'resolution=merge-duplicates,return=representation';
-            return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?on_conflict=id', {
-              method: 'POST', headers: h,
-              body: JSON.stringify([{ id: uid, email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole }])
+            h.Prefer = 'return=representation';
+            return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid), {
+              method: 'PATCH', headers: h,
+              body: JSON.stringify({ email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole })
             }).then(function (r2) {
               if (!r2.ok) return r2.text().then(function (t) {
                 throw new Error('The sign-in was made but its profile was refused (' + r2.status + '). ' + t.slice(0, 160));
