@@ -343,7 +343,10 @@
     var pending = list.filter(function (t) { return t.status === 'pending'; }).length;
     var closed = list.filter(function (t) { return t.status === 'closed'; }).length;
     var rows = mine.map(function (t, i) { return taskRow(t, i + 1); }).join('');
-    return '<div class="notice info"><div><strong>' + esc(dayName(ns.day)) + ' · ' + esc(ns.shift.name) + ' shift ' +
+    /* A refused save has to be visible on this page too, not only on the logbook. */
+    var notice = (state.err ? '<p style="color:#991b1b;font-size:13px;margin:0 0 10px"><strong>Nothing was saved.</strong> ' + esc(state.err) + '</p>' : '') +
+                 (state.msg ? '<p style="color:#166534;font-size:13px;margin:0 0 10px">' + esc(state.msg) + '</p>' : '');
+    return notice + '<div class="notice info"><div><strong>' + esc(dayName(ns.day)) + ' · ' + esc(ns.shift.name) + ' shift ' +
       esc(ns.shift.start) + '–' + esc(ns.shift.end) + '</strong><p>Responsibility for a task travels with it: whatever shift it is in, that shift\'s deputy chases it and closes it out.</p></div></div>' +
       '<div class="lb-day"><div class="cell"><div class="k">Tasks on this shift</div><div class="v">' + mine.length + '</div></div>' +
       '<div class="cell"><div class="k">Pending, all shifts</div><div class="v">' + pending + '</div></div>' +
