@@ -885,3 +885,9 @@ a.org-card:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 .att-pick:hover{background:#eef2f7}
 .att-pick.is-on{background:#e8f0fe;font-weight:600}
 .att-pick.cancel{color:#65758c;border-top:1px solid #e3e9f1;border-radius:0 0 6px 6px;margin-top:2px}
+
+/* A data table's second column carries the record's name or task, so it gets
+   room to read as a sentence instead of wrapping letter by letter. */
+table.data td:nth-child(2),table.data th:nth-child(2){min-width:210px}
+table.data td{vertical-align:top}
+table.data td,table.data th{white-space:normal}
