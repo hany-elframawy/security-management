@@ -1943,7 +1943,15 @@
   ];
   function titleLevel(role) {
     var r = String(role || '');
-    for (var i = 0; i < TITLE_LEVELS.length; i++) if (TITLE_LEVELS[i].re.test(r)) return TITLE_LEVELS[i];
+    /* "Deputy Security Manager" contains "Security Manager", so the deputy is
+       matched before the manager and never lands on the manager's level. */
+    var dep = null;
+    for (var j = 0; j < TITLE_LEVELS.length; j++) if (TITLE_LEVELS[j].key === 'dep') dep = TITLE_LEVELS[j];
+    if (dep && /deputy/i.test(r)) return dep;
+    for (var i = 0; i < TITLE_LEVELS.length; i++) {
+      if (TITLE_LEVELS[i].key === 'dep') continue;
+      if (TITLE_LEVELS[i].re.test(r)) return TITLE_LEVELS[i];
+    }
     return null;
   }
   function staffNameOf(p) {
