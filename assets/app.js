@@ -1725,6 +1725,15 @@
     var days = (DB.roster || []).map(function (r) { return r.roster_date; }).filter(Boolean).sort();
     return days.length ? days[days.length - 1] : localISO(new Date());
   }
+  /* The working day: the day the running shift belongs to. Before 07:00 the
+     overnight shift that started yesterday is still on duty, so the roster,
+     the logbook and the handover all have to agree on yesterday. */
+  function workingDayISO() {
+    var now = new Date();
+    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    if (now.getHours() < 7) d.setDate(d.getDate() - 1);
+    return localISO(d);
+  }
   function localISO(d) {
     var t = (d instanceof Date) ? d.getTime() : NaN;
     if (isNaN(t)) d = new Date();
@@ -1808,14 +1817,14 @@
   function viewRoster(params) {
     /* The route hands back the whole segment, slash and all: "/2027-01-01".
        Left as it was, every dated roster address crashed the screen. */
-    var iso = String(params[1] || '').replace(/^\//, '') || localISO(new Date());
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) iso = localISO(new Date());
+    var iso = String(params[1] || '').replace(/^\//, '') || workingDayISO();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) iso = workingDayISO();
     var admin = canFillRoster();
     var shifts = shiftList();
     var day = new Date(iso + 'T00:00:00');
     var prev = localISO(new Date(day.getTime() - 86400000));
     var next = localISO(new Date(day.getTime() + 86400000));
-    var today = localISO(new Date());
+    var today = workingDayISO();
     crumbsFor(['Workspace', 'Daily roster']);
 
     var cards = shifts.map(function (sh) {
@@ -4152,7 +4161,9 @@
     var db = window.SMAO && window.SMAO.db;
     if (!hr || !hr.codes) return null;
     var now = new Date();
-    var year = hr.year || now.getFullYear();
+    /* Today means today on this device: the sheet may be showing another year,
+       but "marked today" must follow the calendar. */
+    var year = now.getFullYear();
     var sameYear = now.getFullYear() === year;
     var month = sameYear ? now.getMonth() : 11;
     var day = sameYear ? now.getDate() : new Date(year, 11, 31).getDate();
