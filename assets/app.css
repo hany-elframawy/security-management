@@ -859,3 +859,25 @@ a.org-card:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
   .org-card{width:100%;min-width:0;max-width:none}
   .org-card .org-n{white-space:normal;overflow:visible;text-overflow:clip}
 }
+
+/* ---------- top bar: one line for the breadcrumb and the account ---------- */
+/* The brand block gives way first, then the slogan. The breadcrumb, the account
+   and the client and service provider lines keep their own width and stay on
+   one line each. Nothing here hides the client's own branding on a desktop. */
+.topbar{gap:10px}
+.tb-brand{flex:1 1 auto;min-width:0}
+.tb-right{flex:0 0 auto;gap:10px}
+.crumbs{flex:0 0 auto;white-space:nowrap;overflow:visible;min-width:0}
+.crumbs .here{white-space:nowrap}
+.crumbs a{white-space:nowrap}
+.user-chip{flex:none;white-space:nowrap}
+.uc-name,.uc-role{white-space:nowrap}
+@media (max-width:1400px){
+  .tb-slogan{display:none}
+  .topbar{gap:10px}
+  .tb-right{gap:10px}
+  .crumbs{font-size:12.5px}
+}
+@media (max-width:700px){
+  .tb-who{display:none}
+}
