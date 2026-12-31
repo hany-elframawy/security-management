@@ -4716,6 +4716,28 @@
     if (action === 'incident-save') {
       var st = typeOf(el.getAttribute('data-type'));
       var schema2 = FORM_SCHEMA[st.id] || [];
+      /* A report that says nothing is not a report. Every field marked required
+         has to carry a value before anything is written, and the ones still
+         empty are named on the screen. */
+      var missing = [];
+      schema2.forEach(function (sec) {
+        sec.fields.forEach(function (f) {
+          if (!f.required || f.type === 'auto' || f.type === 'files') return;
+          if (!isVisible(f)) return;
+          var v0 = fieldValue(f.id);
+          if (v0 === '' || (Array.isArray(v0) && !v0.length)) missing.push(f);
+        });
+      });
+      if (missing.length) {
+        missing.forEach(function (f) { setError(f.id, 'Needed before the report can be saved.'); });
+        var mb = document.getElementById('save-msg');
+        var mtxt = 'Still needed: ' + missing.map(function (f) { return f.label; }).slice(0, 8).join(', ') +
+          (missing.length > 8 ? ', and ' + (missing.length - 8) + ' more' : '') + '. Nothing was saved.';
+        if (mb) { mb.textContent = mtxt; mb.hidden = false; } else { window.alert(mtxt); }
+        var firstEl = fieldNodes(missing[0].id)[0];
+        if (firstEl && firstEl.scrollIntoView) { try { firstEl.scrollIntoView({ block: 'center' }); firstEl.focus(); } catch (e) {} }
+        return;
+      }
       var payload = { type: st.id, status: 'submitted', data: {} };
       schema2.forEach(function (sec) {
         sec.fields.forEach(function (f) {
