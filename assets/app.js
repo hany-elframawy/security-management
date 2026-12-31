@@ -2210,6 +2210,7 @@
           '<option value="security_manager">Security Manager</option>' +
           '<option value="administrator">Administrator</option>' +
           '<option value="supervisor">Shift supervisor</option>' +
+          '<option value="security_officer">Security officer</option>' +
           '<option value="operation_manager">Operations Manager</option>' +
           '<option value="general_manager_operations">General Manager – Operations</option>' +
           '<option value="ceo">Executive Director</option></select></div>' +
@@ -4926,8 +4927,12 @@
           var uid = (j.user && j.user.id) || j.id;
           if (!uid) throw new Error('The sign-in was not created: ' + (j.msg || 'no user came back'));
           return AUTH.fresh().then(function (s2) {
-            var h = DB.h(s2); h['Content-Type'] = 'application/json'; h.Prefer = 'return=representation';
-            return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles', {
+            var h = DB.h(s2); h['Content-Type'] = 'application/json';
+            /* The database writes a bare profile row the moment the sign-in is
+               made, so this is an upsert: it fills in the name and the role on
+               that row instead of trying to add a second one. */
+            h.Prefer = 'resolution=merge-duplicates,return=representation';
+            return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?on_conflict=id', {
               method: 'POST', headers: h,
               body: JSON.stringify([{ id: uid, email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole }])
             }).then(function (r2) {
