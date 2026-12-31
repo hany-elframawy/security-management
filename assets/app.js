@@ -3778,13 +3778,9 @@
     return {
       title: t.name,
       html: head +
-        '<div class="notice info">' + icon('i-report') +
-          '<div><strong>Fields in place: ' + countFields(schema) + ' across ' + schema.length + ' sections</strong>' +
-          '<p>The database is ready and closed to anyone without a staff role, but saving stays disabled until the field lists are agreed and sign-in is added, so nothing typed here is stored. ' +
-          'The field list is the one you approved; tell me if any label or option needs changing.</p></div></div>' +
         '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema) + '</div>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until the field lists are agreed">' + icon('i-report') + 'Save incident</button>' +
+          '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id + '">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
           '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
         (WORD_READY.indexOf(t.id) >= 0
