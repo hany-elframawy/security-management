@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Policy and Procedures · design · HRE Solutions</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="description" content="HRE Solutions · Security Management: incident reporting, risk register, live statistics and reports.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M32 12l15 5.5v12.7C47 39.5 40.7 47.5 32 50.7 23.3 47.5 17 39.5 17 30.2V17.5z' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='29' r='4.2' fill='%231d4ed8'/%3E%3Cpath d='M32 33.2v8.5' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../assets/app.css?v=36">
+<link rel="stylesheet" href="../assets/stamp.css?v=1">
+<link rel="stylesheet" href="../assets/roster.css?v=1">
+</head>
+<body>
+<a class="skip-link" href="#view">Skip to content</a>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sections">
+    <div class="brand">
+      <span class="brand-text"><strong>HRE Solutions</strong><em>Security, made simple and powerful.</em></span>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="#1d4ed8"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+    </div>
+
+    <div class="who">
+      <span><b>Client</b> National Sky</span>
+      <span><b>Service provider</b> Musanda Security Services</span>
+    </div>
+
+    <nav class="nav" aria-label="Main navigation">
+      <p class="nav-label">Workspace</p>
+      <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+      <a href="#/incidents" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>Security incident report</span></a>
+      <a href="#/incidents/all" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incidents</span></a>
+      <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Sites</span></a>
+      <a href="#/keys" data-nav="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Keys Management</span></a>
+      <a href="#/permissions" data-nav="permissions"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Security permissions</span></a>
+      <a href="#/risk" data-nav="risk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk Assessment</span></a>
+      <a href="#/hierarchy" data-nav="hierarchy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Hierarchy</span></a>
+      <a href="#/users" data-nav="users"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Users &amp; accounts</span></a>
+      <a href="#/manpower" data-nav="manpower"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Manpower</span></a>
+      <a href="#/roster" data-nav="roster"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Daily roster</span></a>
+      <a href="#/attendance" data-nav="attendance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Attendance</span></a>
+      <a href="#/handover" data-nav="handover"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Policy and Procedures</span></a>
+      <a href="#/policy" data-nav="policy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Policy and Procedures</span></a>
+      <a href="#/dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span></a>
+      <p class="nav-label">Output</p>
+      <a href="#/reports/inventory" data-nav="inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>General inventory report</span></a>
+      <a href="#/reports/risk" data-nav="riskreport"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk report</span></a>
+      <a href="#/reports/individual" data-nav="individual"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Individual report</span></a>
+      <a href="#/reports/statistical" data-nav="statistical"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistical report</span></a>
+      <a href="#/reports/all-incidents" data-nav="allreports"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incident reports</span></a>
+      <a href="#/reports/turnover" data-nav="turnover"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly turnover</span></a>
+      <a href="#/reports/monthly" data-nav="monthly"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly incidents</span></a>
+    </nav>
+
+    <div class="env">
+      <div class="env-head"><span class="dot" aria-hidden="true"></span>Database ready · Frankfurt</div>
+      <p>Reports you save are stored in the database and shared with the team.</p>
+      <p class="rights">© All rights reserved to HRE Solutions · Hany Elframawy</p>
+      <div class="client-stamp" title="Client site"><span class="cs-lbl">Client</span><span class="cs-name">National Sky</span></div>
+    </div>
+  </aside>
+
+  <div class="client-stamp client-stamp-fixed"><span class="cs-lbl">Client</span><span class="cs-name">National Sky</span></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open sections" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="tb-brand">
+        <div class="tb-top">
+          <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.6" fill="currentColor"/><path d="M32 33.6v9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>
+          <strong class="tb-name">HRE Solutions</strong>
+          <span class="tb-slogan">Security, made simple and powerful.</span>
+        </div>
+        <div class="tb-sub">Security and Risk Management System</div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-who">
+          <span class="tb-client">Client: National Sky</span>
+          <span class="tb-provider">Service provider: Musanda Security Services</span>
+        </div>
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="#">Workspace</a><span>/</span><span>Policy and Procedures</span></nav>
+        <div class="topbar-actions" id="topbar-actions"><span class="user-chip"><span class="uc-name">Deputy (review)</span><span class="uc-role">Deputy Security Manager</span><button class="btn btn-sm btn-ghost">Sign out</button></span></div>
+      </div>
+    </header>
+    <main id="view" tabindex="-1">
+<style>
+  .lb-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .lb-tabs a{font-size:12px;padding:6px 12px;border:1px solid #dbe3ec;border-radius:99px;color:#475569;background:#fff;text-decoration:none}
+  .lb-tabs a.on{background:#0f172a;border-color:#0f172a;color:#fff}
+  .po-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+  @media (max-width:1000px){.po-grid{grid-template-columns:1fr}}
+  .po-sec{margin-bottom:14px}
+  .po-sec h2{font-size:14px;margin:0 0 2px}
+  .po-sec .sub{font-size:12px;color:#64748b;margin-bottom:8px}
+  .po-dl{display:grid;grid-template-columns:150px 1fr;gap:6px 12px;font-size:12.5px}
+  .po-dl dt{color:#64748b;font-weight:600;font-size:11px;letter-spacing:.04em;text-transform:uppercase;padding-top:2px}
+  .po-dl dd{margin:0;color:#0f172a}
+  .po-steps{counter-reset:s;margin:0;padding:0;list-style:none;font-size:12.5px}
+  .po-steps li{counter-increment:s;position:relative;padding:6px 0 6px 30px;border-bottom:1px solid #eef2f7}
+  .po-steps li:before{content:counter(s);position:absolute;left:0;top:6px;width:20px;height:20px;border-radius:99px;background:#0f172a;color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center}
+  .sig{border:1px solid #e6ebf2;border-radius:10px;padding:10px 12px;background:#fff;margin-bottom:8px}
+  .sig .lbl{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:700}
+  .sig .nm{font-size:13px;font-weight:600;color:#0f172a;margin-top:2px}
+  .sig .ti{font-size:11.5px;color:#475569}
+  .sig .dt{font-size:11px;color:#64748b;margin-top:4px}
+  .sig.pending{border-style:dashed;border-color:#fdba74;background:#fffbf5}
+  .po-chip{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid transparent}
+  .po-chip.ok{background:#ecfdf5;color:#166534;border-color:#bbf7d0}
+  .po-chip.wait{background:#fff7ed;color:#9a3412;border-color:#fed7aa}
+  .po-chip.draft{background:#f1f5f9;color:#475569;border-color:#e2e8f0}
+  .po-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+  .po-form .full{grid-column:1/-1}
+  .po-form label{display:block;font-size:11.5px;font-weight:600;color:#334155;margin-bottom:4px}
+  .po-form .inp{border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;font-size:13px;width:100%;background:#fff}
+  .po-note{border:1px solid #dbe3ec;border-radius:10px;padding:10px 12px;background:#f8fafc;font-size:12px;color:#475569;margin-top:12px}
+  .po-pdf{border:1px solid #cbd5e1;background:#fff;padding:22px;border-radius:4px;font-size:12px;color:#0f172a}
+  .po-pdf .ph{border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:14px;font-size:11px;color:#475569}
+  .po-pdf .pf{border-top:1px solid #cbd5e1;margin-top:16px;padding-top:6px;font-size:10.5px;color:#64748b;display:flex;justify-content:space-between}
+  .po-pdf h3{margin:14px 0 6px;font-size:13px}
+</style>
+
+<div class="page-head"><div>
+  <p class="eyebrow">Governance</p>
+  <h1>Policy and Procedures</h1>
+  <p class="lede">One controlled set of documents. A policy states what the site does and why; each policy names the procedures that carry it out, and every procedure links back to its policy. Document control follows ISO 9001:2015 clause 7.5, and the content is laid out for a private security operation as ISO 18788:2015 describes it. Only the Security Manager creates a document; the Deputy Managers raise amendment requests; a document becomes effective after the Operation Manager and then the CEO approve it.</p>
+</div></div>
+
+<div class="lb-tabs">
+  <a href="#land" class="on" data-t="land">Section</a>
+  <a href="#policy" data-t="policy">A policy</a>
+  <a href="#proc" data-t="proc">A procedure</a>
+  <a href="#amend" data-t="amend">Amendment request</a>
+  <a href="#pdf" data-t="pdf">The PDF</a>
+</div>
+
+<section data-v="land">
+  <div class="lb-day">
+    <div class="cell"><div class="k">Policies</div><div class="v">6 · 5 effective, 1 in approval</div></div>
+    <div class="cell"><div class="k">Procedures</div><div class="v">14 · 13 effective, 1 in approval</div></div>
+    <div class="cell"><div class="k">Amendment requests</div><div class="v">3 open</div></div>
+    <div class="cell"><div class="k">Next review due</div><div class="v">31 Mar 2027</div></div>
+  </div>
+  <div class="po-grid">
+    <section class="card po-sec"><div class="card-head"><div><h2>Policies</h2><div class="sub">Numbered so the family shows: POL-SEC-01 and its procedures are PRO-SEC-01-01 onward</div></div>
+      <div class="right"><span class="chip">From the database</span></div></div>
+      <div class="table-wrap"><table class="data"><thead><tr><th>Number</th><th>Title</th><th>Revision</th><th>Procedures</th><th>Status</th></tr></thead><tbody>
+        <tr><td class="mono">POL-SEC-01</td><td>Site security management</td><td>3 · 12 Nov 2026</td><td>4</td><td><span class="po-chip ok">Effective</span></td></tr>
+        <tr><td class="mono">POL-SEC-02</td><td>Access control and visitors</td><td>2 · 04 Sep 2026</td><td>3</td><td><span class="po-chip ok">Effective</span></td></tr>
+        <tr><td class="mono">POL-SEC-03</td><td>Key and asset custody</td><td>1 · 20 Jun 2026</td><td>2</td><td><span class="po-chip ok">Effective</span></td></tr>
+        <tr><td class="mono">POL-SEC-04</td><td>Incident reporting and investigation</td><td>2 · 01 Aug 2026</td><td>3</td><td><span class="po-chip ok">Effective</span></td></tr>
+        <tr><td class="mono">POL-SEC-05</td><td>Workplace conduct and use of force</td><td>1 · 20 Jun 2026</td><td>2</td><td><span class="po-chip ok">Effective</span></td></tr>
+        <tr><td class="mono">POL-SEC-06</td><td>Emergency response</td><td>0 · draft</td><td>0</td><td><span class="po-chip wait">Awaiting CEO</span></td></tr>
+      </tbody></table></div>
+    </section>
+    <section class="card po-sec"><div class="card-head"><div><h2>Amendment requests</h2><div class="sub">Raised by the Deputy Managers</div></div></div>
+      <div class="card-body">
+        <div class="sig"><div class="lbl">AMR-2026-014 · POL-SEC-02</div><div class="nm">Add a visitor pre-registration step</div><div class="ti">Raised by Deputy manager, evening · 28 Dec 2026</div><div class="dt">With the Security Manager</div></div>
+        <div class="sig"><div class="lbl">AMR-2026-013 · PRO-SEC-01-03</div><div class="nm">Patrol checkpoint list out of date</div><div class="ti">Raised by Deputy manager, morning · 22 Dec 2026</div><div class="dt">Approved · in revision</div></div>
+        <div class="sig"><div class="lbl">AMR-2026-012 · POL-SEC-04</div><div class="nm">Reporting time for a serious incident</div><div class="ti">Raised by Deputy manager, night · 15 Dec 2026</div><div class="dt">Rejected with a reason</div></div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section data-v="policy" hidden>
+  <div class="notice info"><div><strong>POL-SEC-02 · Access control and visitors · Revision 2 · effective 04 Sep 2026</strong>
+    <p>Prepared by the Security Manager. Approved by the Operation Manager on 02 Sep 2026, then by the CEO on 04 Sep 2026.</p></div></div>
+  <div class="po-grid">
+    <section class="card po-sec"><div class="card-head"><div><h2>Policy</h2><div class="sub">What the site does, and why</div></div><div class="right"><span class="po-chip ok">Effective</span></div></div>
+      <div class="card-body"><dl class="po-dl">
+        <dt>Number</dt><dd class="mono">POL-SEC-02</dd>
+        <dt>Title</dt><dd>Access control and visitors</dd>
+        <dt>Purpose</dt><dd>Make sure only people who are allowed to be on site get in, and that every visit leaves a record.</dd>
+        <dt>Scope</dt><dd>Every entrance, every visitor, every contractor, day and night, at the National Sky site.</dd>
+        <dt>Policy statement</dt><dd>Nobody enters the site without an identified reason, a check against the day's permissions, and a record of entry and exit. A visitor is escorted or badged, never left unaccompanied in a restricted area.</dd>
+        <dt>Responsibilities</dt><dd>The Security Manager owns this policy. The deputy on shift applies it. Every officer at a gate applies it at the point of entry.</dd>
+        <dt>Related procedures</dt><dd>PRO-SEC-02-01 Visitor entry and escort · PRO-SEC-02-02 Contractor access · PRO-SEC-02-03 Vehicle entry</dd>
+        <dt>References</dt><dd>ISO 9001:2015 clause 7.5 · ISO 18788:2015 · Client site rules</dd>
+      </dl>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn btn-accent">Show the 3 procedures for this policy</button>
+        <button class="btn">Print this policy</button>
+      </div></div>
+    </section>
+    <section class="card po-sec"><div class="card-head"><div><h2>Approval</h2><div class="sub">Both levels are needed before it is effective</div></div></div>
+      <div class="card-body">
+        <div class="sig"><div class="lbl">Prepared by</div><div class="nm">Hany Elframawy</div><div class="ti">Security Manager</div><div class="dt">01 Sep 2026</div></div>
+        <div class="sig"><div class="lbl">Approved by · level 1</div><div class="nm">Operation Manager (name)</div><div class="ti">Operation Manager</div><div class="dt">Signed 02 Sep 2026</div></div>
+        <div class="sig"><div class="lbl">Approved by · level 2</div><div class="nm">CEO (name)</div><div class="ti">Chief Executive Officer</div><div class="dt">Signed 04 Sep 2026</div></div>
+        <div class="po-note"><b>Revision history</b><br>Rev 2 · 04 Sep 2026 · visitor escort tightened after the store room audit.<br>Rev 1 · 20 Jun 2026 · first issue.</div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section data-v="proc" hidden>
+  <div class="notice info"><div><strong>PRO-SEC-02-01 · Visitor entry and escort · Revision 4 · effective 04 Sep 2026</strong>
+    <p>This procedure belongs to <a href="#policy">POL-SEC-02 Access control and visitors</a>. The number shows the parent policy.</p></div></div>
+  <div class="po-grid">
+    <section class="card po-sec"><div class="card-head"><div><h2>Procedure</h2><div class="sub">Who does what, in order, and what is left behind as evidence</div></div></div>
+      <div class="card-body"><dl class="po-dl">
+        <dt>Number</dt><dd class="mono">PRO-SEC-02-01</dd>
+        <dt>Parent policy</dt><dd>POL-SEC-02 Access control and visitors</dd>
+        <dt>Purpose</dt><dd>Get a visitor in and out with a record that stands up to an audit.</dd>
+        <dt>Scope</dt><dd>All visitors, including client staff without a site pass.</dd>
+        <dt>Definitions</dt><dd>Visitor: anyone without a site pass. Escort: an officer who stays with the visitor in a restricted area.</dd>
+        <dt>Responsibilities</dt><dd>Gate officer records the visit. Deputy on shift reviews the log at the handover. Security Manager audits it monthly.</dd>
+        <dt>Records and evidence</dt><dd>Visitor log entry with signature, the permission or appointment, and the badge number issued.</dd>
+        <dt>Related forms</dt><dd>Visitor log sheet · Badge issue slip</dd>
+      </dl>
+      <h3 style="margin:14px 0 4px;font-size:12.5px">Steps</h3>
+      <ol class="po-steps">
+        <li>Ask for the name and who the visitor is seeing. Check the appointment against today's permissions.</li>
+        <li>Record the entry in the visitor log: name, company, time in, person visited, badge issued.</li>
+        <li>Issue a badge and tell the visitor where they may and may not go.</li>
+        <li>Escort in any restricted area. The officer stays with the visitor until they leave it.</li>
+        <li>Take the badge back, record the time out, and ask the visitor to sign the log.</li>
+        <li>At the handover, the deputy checks the log for entries with no time out.</li>
+      </ol></div>
+    </section>
+    <section class="card po-sec"><div class="card-head"><div><h2>Approval</h2><div class="sub">Same two levels as the policy</div></div></div>
+      <div class="card-body">
+        <div class="sig"><div class="lbl">Prepared by</div><div class="nm">Hany Elframawy</div><div class="ti">Security Manager</div><div class="dt">01 Sep 2026</div></div>
+        <div class="sig"><div class="lbl">Approved by · level 1</div><div class="nm">Operation Manager (name)</div><div class="ti">Operation Manager</div><div class="dt">Signed 02 Sep 2026</div></div>
+        <div class="sig"><div class="lbl">Approved by · level 2</div><div class="nm">CEO (name)</div><div class="ti">Chief Executive Officer</div><div class="dt">Signed 04 Sep 2026</div></div>
+        <div class="po-note"><b>Revision history</b><br>Rev 4 · 04 Sep 2026 · escort rule added for the store room.<br>Rev 3 · 12 Mar 2026 · badge numbers added.<br>Rev 2 · 04 Jan 2026 · log fields aligned to the client form.<br>Rev 1 · 20 Jun 2025 · first issue.</div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section data-v="amend" hidden>
+  <div class="notice info"><div><strong>Amendment request · AMR-2026-014</strong>
+    <p>Raised by a Deputy Manager against POL-SEC-02. It goes to the Security Manager, who decides whether it becomes a revision.</p></div></div>
+  <div class="po-grid">
+    <section class="card po-sec"><div class="card-head"><div><h2>Request</h2><div class="sub">What should change, and why</div></div><div class="right"><span class="po-chip wait">With the Security Manager</span></div></div>
+      <div class="card-body"><div class="po-form">
+        <div><label>Document</label><input class="inp" value="POL-SEC-02 · Access control and visitors · Rev 2" readonly></div>
+        <div><label>Requested by</label><input class="inp" value="Deputy manager, evening" readonly></div>
+        <div><label>Date raised</label><input class="inp" value="28/12/2026" readonly></div>
+        <div><label>Clause or section</label><input class="inp" value="Policy statement, second sentence"></div>
+        <div class="full"><label>What should change</label><textarea class="inp" rows="2">Add a pre-registration step: the host sends the visitor's name the day before, and the gate checks it before the visitor arrives.</textarea></div>
+        <div class="full"><label>Why</label><textarea class="inp" rows="2">Three visitors waited at the gate on 27 Dec while the host was called. Pre-registration removes the wait and gives the gate a list to check against.</textarea></div>
+        <div class="full"><label>Impact</label><textarea class="inp" rows="2">Affects PRO-SEC-02-01 steps 1 and 2, and the visitor log fields. No change to the client's own form.</textarea></div>
+        <div><label>Decision</label><input class="inp" value="Pending" readonly></div>
+        <div><label>Decided by</label><input class="inp" value="Security Manager" readonly></div>
+        <div><label>Effective date</label><input class="inp" value="—" readonly></div>
+      </div>
+      <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn btn-accent">Accept and open a revision</button><button class="btn">Reject with a reason</button><button class="btn">Print the request</button></div>
+      </div>
+    </section>
+    <section class="card po-sec"><div class="card-head"><div><h2>Register</h2><div class="sub">Every request stays on the record</div></div></div>
+      <div class="card-body">
+        <div class="sig"><div class="lbl">AMR-2026-014 · POL-SEC-02</div><div class="nm">Visitor pre-registration</div><div class="dt">Deputy manager, evening · 28 Dec 2026 · with the Security Manager</div></div>
+        <div class="sig"><div class="lbl">AMR-2026-013 · PRO-SEC-01-03</div><div class="nm">Patrol checkpoint list out of date</div><div class="dt">Deputy manager, morning · 22 Dec 2026 · accepted, revision 5 in progress</div></div>
+        <div class="sig"><div class="lbl">AMR-2026-012 · POL-SEC-04</div><div class="nm">Reporting time for a serious incident</div><div class="dt">Deputy manager, night · 15 Dec 2026 · rejected: the client contract sets the hour</div></div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<section data-v="pdf" hidden>
+  <div class="notice info"><div><strong>The whole document as one PDF</strong>
+    <p>Cover, document control table, contents, then every policy with its procedures. Each page carries its number, revision and page x of y in the header and footer.</p></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px"><button class="btn btn-accent">Export the full document as PDF</button><button class="btn">Export one policy with its procedures</button></div>
+  <div class="po-pdf">
+    <div class="ph"><strong>HRE Solutions · Security Management</strong> · POL-SEC-02 · Rev 2 · Page 4 of 38</div>
+    <div style="font-size:16px;font-weight:700;margin-bottom:2px">Access control and visitors</div>
+    <div style="font-size:11px;color:#64748b;margin-bottom:12px">POL-SEC-02 · Revision 2 · Effective 04 Sep 2026</div>
+    <div class="po-dl" style="grid-template-columns:120px 1fr">
+      <dt>Purpose</dt><dd>Make sure only people who are allowed to be on site get in, and that every visit leaves a record.</dd>
+      <dt>Scope</dt><dd>Every entrance, every visitor, every contractor, day and night, at the National Sky site.</dd>
+    </div>
+    <h3>Policy statement</h3>
+    <p style="margin:0">Nobody enters the site without an identified reason, a check against the day's permissions, and a record of entry and exit.</p>
+    <h3>Procedures under this policy</h3>
+    <p style="margin:0">PRO-SEC-02-01 Visitor entry and escort · Rev 4<br>PRO-SEC-02-02 Contractor access · Rev 2<br>PRO-SEC-02-03 Vehicle entry · Rev 1</p>
+    <h3>Approval</h3>
+    <p style="margin:0">Prepared by Hany Elframawy, Security Manager, 01 Sep 2026.<br>Approved by Operation Manager (name), 02 Sep 2026.<br>Approved by CEO (name), 04 Sep 2026.</p>
+    <div class="pf"><span>Controlled document · uncontrolled when printed</span><span>Page 4 of 38</span></div>
+  </div>
+</section>
+
+<div class="mock-note">Design preview · not live</div>
+<script>
+  (function () {
+    var tabs = document.querySelectorAll('.lb-tabs a');
+    var sections = document.querySelectorAll('[data-v]');
+    function show(name) {
+      if (!name) name = 'shift';
+      Array.prototype.forEach.call(sections, function (s) { s.hidden = s.getAttribute('data-v') !== name; });
+      Array.prototype.forEach.call(tabs, function (a) { a.className = a.getAttribute('data-t') === name ? 'on' : ''; });
+    }
+    window.addEventListener('hashchange', function () { show(location.hash.replace('#', '')); });
+    show(location.hash.replace('#', ''));
+  })();
+</script>
+
+</main>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="i-home"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5z"/></g>
+    <g id="i-report"><path d="M8 4h8l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3z"/><path d="M9 11h6M9 15h6M9 7h2"/></g>
+    <g id="i-grid"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></g>
+    <g id="i-file"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></g>
+    <g id="i-chart"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></g>
+    <g id="i-theft"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></g>
+    <g id="i-sabotage"><path d="M12 3.2l2.3 4.7 5.2-.8-3.7 3.7 2.7 4.5-5-1.1L12 18.9l-1.5-4.7-5 1.1 2.7-4.5L4.5 7.1l5.2.8L12 3.2z"/><path d="M12 8.6v3.2M12 14.4h.01"/></g>
+    <g id="i-fire"><path d="M12 3s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-5 1-7.5z"/></g>
+    <g id="i-print"><path d="M7 9V4h10v5"/><path d="M5 9h14a1 1 0 0 1 1 1v6h-4v4H8v-4H4v-6a1 1 0 0 1 1-1z"/></g>
+    <g id="i-back"><path d="M15 6l-6 6 6 6"/></g>
+    <g id="i-alert"><path d="M12 4l9 16H3l9-16z"/><path d="M12 10v4M12 17h.01"/></g>
+    <g id="i-db"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+  </defs>
+</svg>
+</div>
+</div>
+</body>
+</html>
