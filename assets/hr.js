@@ -74,8 +74,8 @@
         var key = p.code + '|' + dayKey(month, d);
         var saved = (window.SMAO && window.SMAO.db && window.SMAO.db.att) ? window.SMAO.db.att[key] : null;
         var m = (window.SMAO && window.SMAO.db && window.SMAO.db.attMeta) ? window.SMAO.db.attMeta[key] : null;
-        var c = saved || dayCode(i, month, d);
-        cells.push(c); meta.push(saved ? (m || { source: 'manual' }) : null); t[c] += 1;
+        if (!saved) { cells.push(''); meta.push(null); continue; }
+        cells.push(saved); meta.push(m || { source: 'manual' }); t[saved] = (t[saved] || 0) + 1;
       }
       var hours = t.D * HOURS_PER_DAY;
       return { person: p, cells: cells, meta: meta, totals: t, hours: hours };
@@ -241,8 +241,7 @@
       '<div class="att-pager no-print"><button class="btn btn-sm" data-kaction="att-page" data-dir="-1"' + (attState.page === 0 ? ' disabled' : '') + '>Previous</button>' +
         '<span>Showing ' + (all.length ? (attState.page * attState.size + 1) : 0) + '–' + Math.min(all.length, (attState.page + 1) * attState.size) + ' of ' + all.length + '</span>' +
         '<button class="btn btn-sm" data-kaction="att-page" data-dir="1"' + (attState.page >= pages - 1 ? ' disabled' : '') + '>Next</button></div>' +
-      '<section class="card"><div class="card-body"><p class="small muted">Hours are ' + HOURS_PER_DAY + ' for each duty day. ' +
-        'Off, leave, sick, public holiday and absent days carry no hours. The totals row is the sum of every person above it.</p></div></section>';
+      '';
   }
 
   function viewYear() {
@@ -262,9 +261,8 @@
       year.sick += t.S; year.holiday += t.PH; year.cod += t.COD; year.absent += t.A; year.hours += t.hours;
     }
 
-    return head('Attendance · ' + YEAR, 'The year, month by month',
-        'Each month with its totals, so the whole year reads at a glance. Open a month to see the day-by-day sheet. ' +
-        'This is a proposal, so tell us what to keep and what to change.') +
+    var marked = year.duty + year.off + year.leave + year.sick + year.holiday + year.cod + year.absent;
+    return head('Attendance · ' + YEAR, 'The year, month by month', '') +
       '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/attendance/' + YEAR + '/1">Open January</a>' +
         '<button class="btn btn-accent" data-action="print">Print the year</button>' +
         '<button class="btn" data-kaction="att-year-word">Download the year as a document</button>' +
@@ -273,17 +271,17 @@
       monthTabs(-1) + sampleNote('register') +
       '<section class="card"><div class="card-head"><div><h2>' + YEAR + '</h2>' +
         '<div class="sub">' + STAFF.length + ' people · 12 months</div></div></div>' +
-        '<div class="table-wrap"><table class="data"><thead><tr><th>Month</th><th class="num">Days</th>' +
+        (marked ? '<div class="table-wrap"><table class="data"><thead><tr><th>Month</th><th class="num">Days</th>' +
         '<th class="num">Duty</th><th class="num">Off</th><th class="num">Leave</th><th class="num">Sick</th>' +
         '<th class="num">Public holiday</th><th class="num">COD</th><th class="num">Absent</th><th class="num">Hours</th></tr></thead><tbody>' + rows +
         '<tr class="k-total"><td><strong>Year</strong></td><td class="num">365</td>' +
         '<td class="num">' + year.duty + '</td><td class="num">' + year.off + '</td><td class="num">' + year.leave + '</td>' +
         '<td class="num">' + year.sick + '</td><td class="num">' + year.holiday + '</td><td class="num">' + year.cod + '</td><td class="num">' + year.absent + '</td>' +
         '<td class="num"><strong>' + year.hours + '</strong></td></tr>' +
-        '</tbody></table></div></section>' +
-      '<section class="card"><div class="card-body"><p class="small muted">Every code gets its own column, so a month reads at a glance. ' +
-        'Hours are ' + HOURS_PER_DAY + ' for each duty day. ' +
-        'Every figure here is added up from the month sheets, not typed.</p></div></section>';
+        '</tbody></table></div>'
+         : '<div class="k-empty"><p><strong>Nothing is marked yet.</strong></p>' +
+           '<p class="small muted">Approving a roster fills its shift, and anything you mark on a month shows here.</p></div>') +
+      '</section>';
   }
 
   /* ---------------------------------------------------------------- Manpower
