@@ -624,7 +624,7 @@
         kpi('Value recorded', g.valued ? money(g.value) : 'Not recorded',
           g.valued ? g.valued + ' of ' + total + ' records carry a value' : 'No record this month carries an item value', ''),
         kpi('Average headcount', g.mp ? n1(g.mp.avg) : '—',
-          g.mp ? g.mp.left + ' resigned · turnover ' + pct1(g.mp.rate) : 'No manpower register', ''),
+          g.mp ? g.mp.left + ' resigned · turnover ' + pct1(g.mp.rate) : 'No staff register', ''),
         kpi('Open risks', g.risk.open,
           (g.risk.bands.critical || 0) + ' critical · ' + (g.risk.bands.high || 0) + ' high',
           (g.risk.bands.critical || 0) ? 'is-bad' : '')
@@ -806,7 +806,7 @@
       ['Twelve-month mean and standard deviation', 'The same register, twelve months ending ' + g.label + '.'],
       ['Normal curve', 'Fitted to those twelve monthly totals, not to the incidents themselves. ' + levelText],
       ['Value and recovery', 'The item values on each record; a record without one is counted as not recorded, never as zero.'],
-      ['Headcount, resignations, turnover', 'The manpower register: resigned ÷ average headcount × 100, resigned counted only with a leaving date in the month.'],
+      ['Headcount, resignations, turnover', 'Resigned ÷ average headcount × 100.'],
       ['Attendance', 'The attendance sheet for the month, one row per person per day.'],
       ['Permissions issued', 'The serial counters behind the four permission sheets, a running total to date, not a monthly count.'],
       ['Keys', 'The key register as it stands today.'],
@@ -1092,7 +1092,7 @@
       ['Value recorded', { v: g.valued ? money(g.value) : 'Not recorded' },
         g.valued + ' of ' + total + ' records carry a value'],
       ['Average headcount', { v: g.mp ? n1(g.mp.avg) : '—' },
-        g.mp ? g.mp.left + ' resigned, turnover ' + pct1(g.mp.rate) : 'no manpower register'],
+        g.mp ? g.mp.left + ' resigned, turnover ' + pct1(g.mp.rate) : 'no staff register'],
       ['Open risks', { v: String(g.risk.open) },
         (g.risk.bands.critical || 0) + ' critical, ' + (g.risk.bands.high || 0) + ' high']
     ], null, [3600, 1400, 4638]);
@@ -1172,7 +1172,7 @@
 
     out += wpara('8 · Manpower and attendance', { style: 'MRH2' });
     if (g.mp) {
-      out += wtable(['Manpower', { label: 'Value', num: true }], [
+      out += wtable(['Staff', { label: 'Value', num: true }], [
         ['Headcount on the first day', { v: String(g.mp.start) }],
         ['Headcount on the last day', { v: String(g.mp.end) }],
         ['Average headcount', { v: n1(g.mp.avg) }],
@@ -1180,7 +1180,7 @@
         ['Turnover', { v: pct1(g.mp.rate) }]
       ], null, [6638, 3000]);
     } else {
-      out += wpara('No manpower register is loaded, so no headcount is shown.', { style: 'MRSmall' });
+      out += wpara('No staff register loaded.', { style: 'MRSmall' });
     }
     if (g.att) {
       out += wtable(['Attendance code', { label: 'Person-days', num: true }, { label: 'Share', num: true }],
@@ -1232,7 +1232,7 @@
       ['Twelve-month mean and standard deviation', 'The same register, twelve months ending ' + g.label + '.'],
       ['Normal curve', 'Fitted to those twelve monthly totals, not to the incidents themselves.'],
       ['Value and recovery', 'The item values on each record; a record without one is counted as not recorded, never as zero.'],
-      ['Headcount, resignations, turnover', 'The manpower register: resigned ÷ average headcount × 100.'],
+      ['Headcount, resignations, turnover', 'Resigned ÷ average headcount × 100.'],
       ['Attendance', 'The attendance sheet for the month, one row per person per day.'],
       ['Permissions issued', 'The serial counters behind the four permission sheets, a running total to date.'],
       ['Keys', 'The key register as it stands today.'],
