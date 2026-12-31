@@ -1761,8 +1761,12 @@
           icon('i-check') + 'Save this shift</button>' + submitBtn + approveBtn + '</div>' +
         '</div>') : ('<div class="ros-edit no-print">' + approveBtn + '</div>');
 
+      var depName = ((shiftTeamRow(sh.code, 'deputy') || {}).person_name || '');
+      var supName = ((shiftTeamRow(sh.code, 'supervisor') || {}).person_name || '');
+
       return '<section class="card ros-card"><div class="card-head"><div><h2>' + esc(sh.name) + ' shift</h2>' +
-        '<div class="sub">' + esc(shiftHours(sh)) + ' · ' + officers.length + (officers.length === 1 ? ' officer' : ' officers') + '</div></div>' +
+        '<div class="sub">' + esc(shiftHours(sh)) + ' · ' + officers.length + (officers.length === 1 ? ' officer' : ' officers') +
+          (depName ? ' · deputy ' + esc(depName) : '') + (supName ? ' · supervisor ' + esc(supName) : '') + '</div></div>' +
         '<div class="right"><span class="chip">' + esc(sh.code) + '</span> ' + (STATUS_CHIP[st.status] || '') + '</div></div>' +
         '<div class="card-body"><ul class="ros-posts">' + posts + '</ul>' +
         '<div class="ros-off-head">Officers</div>' + officerList + approvedNote + editor + '</div></section>';
