@@ -881,3 +881,7 @@ a.org-card:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 @media (max-width:700px){
   .tb-who{display:none}
 }
+
+/* phone: the account chip no longer needs its divider, since the block it
+   separated from is not shown there */
+@media (max-width:700px){.user-chip{border-left:0;padding-left:0}}
