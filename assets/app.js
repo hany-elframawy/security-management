@@ -614,6 +614,30 @@
         fields: d, total_value: r.total_value
       };
     },
+    risks: [],
+    loadRisks: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('risks?select=*&order=id.asc&limit=1000'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        DB.risks = rows; return rows;
+      }).catch(function () { DB.risks = []; return []; });
+    },
+    createRisk: function (row) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to save a risk.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('risks'), {
+          method: 'POST',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(row)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the save (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
     locs: [],
     loadLocations: function () {
       var sess = AUTH.session();
@@ -1789,6 +1813,21 @@
   }
 
   function riskSet() {
+    /* The register lives in the database once it has risks in it. */
+    if (DB.risks && DB.risks.length) {
+      return { example: false, rows: DB.risks.map(function (r) {
+        var d = r.data || {};
+        return {
+          ref: r.id, title: r.title, category: r.category, location: r.site,
+          likelihood: r.likelihood, impact: r.impact, score: r.score,
+          owner: r.owner, status: r.status || 'Open',
+          raised: d.raised || null, review: d.review || null,
+          description: d.description || '', existing_controls: d.existing_controls || '',
+          mitigations: d.mitigations || '', action_owner: d.action_owner || '',
+          target_date: d.target_date || null, incident_link: d.incident_link || ''
+        };
+      }) };
+    }
     var real = Store.listRisks();
     if (real && real.length) return { rows: real, example: false };
     return { rows: RISK_EXAMPLES, example: true };
@@ -2054,13 +2093,15 @@
         '<div class="notice info">' + icon('i-alert') +
           '<div><strong>Priority is calculated as you score</strong>' +
           '<p>Score is likelihood times impact, banded Low 1 to 4, Medium 5 to 9, High 10 to 14, Critical 15 to 25. ' +
-          'Saving is still closed until the database and sign-in are switched on, so nothing typed here is stored.</p></div></div>' +
+          'Saving writes the risk to the database, so it appears in the register and both risk reports.</p></div></div>' +
         '<div class="form-body" data-form="risk">' + renderForm({ code: 'RSK' }, RISK_FORM) + '</div>' +
         '<section class="card" id="risk-priority-card"><div class="card-head"><div><h2>Result</h2>' +
           '<div class="sub">Shown before saving, so the score is never a surprise</div></div></div>' +
           '<div class="card-body"><div id="risk-priority">' + priorityPanel() + '</div></div></section>' +
         '<div class="form-actions">' +
-          '<button class="btn btn-accent" disabled aria-disabled="true" title="Disabled until saving is switched on">' + icon('i-report') + 'Save risk</button>' +
+          (CONFIG.db.writesEnabled
+            ? '<button class="btn btn-accent" data-action="risk-save">' + icon('i-report') + 'Save risk</button>'
+            : '<button class="btn btn-accent" disabled aria-disabled="true" title="Saving is switched off">' + icon('i-report') + 'Save risk</button>') +
           '<button class="btn" data-action="validate">Review fields</button>' +
           '<button class="btn" data-action="blank-pdf" data-type="risk">' + icon('i-print') + 'Blank form (PDF)</button>' +
           '<a class="btn btn-ghost" href="#/risk">Cancel</a>' +
@@ -4021,7 +4062,7 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations()]).then(function () { route(); });
+        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks()]).then(function () { route(); });
       });
       return;
     }
@@ -4140,6 +4181,33 @@
       route();
       return;
     }
+    if (action === 'risk-save') {
+      var rf = {};
+      Array.prototype.forEach.call(document.querySelectorAll('[data-field]'), function (f) {
+        var id = f.getAttribute('data-field');
+        if (rf[id] !== undefined) return;
+        var v = fieldValue(id);
+        if (v === '' || (Array.isArray(v) && !v.length)) return;
+        rf[id] = v;
+      });
+      if (!rf.risk_title) { window.alert('The risk title is needed.'); return; }
+      var lik = parseInt(String(rf.likelihood || '0').split(' ')[0], 10) || 0;
+      var imp = parseInt(String(rf.impact || '0').split(' ')[0], 10) || 0;
+      var row = {
+        id: 'RSK-' + new Date().getFullYear() + '-' + String(Date.now()).slice(-5),
+        title: rf.risk_title, category: rf.category || null, site: rf.location || null,
+        likelihood: lik, impact: imp, score: lik * imp, owner: rf.owner || null,
+        status: 'Open',
+        data: { raised: rf.raised || null, review: rf.review || null, description: rf.description || '',
+                existing_controls: rf.existing_controls || '', mitigations: rf.mitigations || '',
+                action_owner: rf.action_owner || '', target_date: rf.target_date || null,
+                incident_link: rf.incident_link || '' }
+      };
+      DB.createRisk(row).then(function () { return DB.loadRisks(); })
+        .then(function () { go('#/risk'); })
+        .catch(function (err) { window.alert(err.message); });
+      return;
+    }
     if (action === 'risk-cell') {
       var lik = Number(el.getAttribute('data-lik')), imp = Number(el.getAttribute('data-imp'));
       riskCell = (riskCell && riskCell.lik === lik && riskCell.imp === imp) ? null : { lik: lik, imp: imp };
@@ -4231,6 +4299,6 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations()]).then(function () { route(); });
+    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks()]).then(function () { route(); });
   }
 })();
