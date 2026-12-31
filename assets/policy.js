@@ -365,7 +365,7 @@
      and the rest of the app keeps working the way it does everywhere else. */
   window.SMAO_POLICY.view = function () {
     css();
-    bind();
+    if (P.bind) P.bind();
     var path = (location.hash || '').replace(/^#/, '');
     var mNew = path.match(/^\/policy\/new\/(policy|procedure)$/);
     var mEdit = path.match(/^\/policy\/([0-9a-f-]{36})\/edit$/);
