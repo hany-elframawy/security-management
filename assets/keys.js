@@ -570,8 +570,11 @@
         '</div>' +
         '<div class="k-math" id="kf-math"><span class="k-math-lbl">Stock</span>' +
           '<p class="mono k-math-line" id="kf-math-line">0 total − 0 delivered − 0 lost − 0 broken = 0 in stock</p></div>' +
-        '<div class="k-actions"><button class="btn btn-accent" data-kaction="validate">Review the fields</button>' +
-        '<span class="small muted">Saving stays off until the database rules and sign-in are in place, so nothing typed here is stored.</span></div>' +
+        '<div class="k-actions">' +
+        (canEditKeys() ? '<button class="btn btn-accent" data-kaction="create">Add to the register</button>'
+                       : '<button class="btn btn-accent" disabled aria-disabled="true">Only the Security Manager adds a key record</button>') +
+        '<button class="btn" data-kaction="validate">Review the fields</button>' +
+        '<span class="small muted">The record is written to the database, and the stock line is worked out from the numbers you enter.</span></div>' +
         '</div></section>';
   }
 
@@ -626,13 +629,37 @@
       if (a === 'save') {
         var id = el.getAttribute('data-id');
         var rec = KEYS.filter(function (x) { return x.id === id; })[0];
+        var kdb = window.SMAO && window.SMAO.db;
+        if (!canEditKeys()) { window.alert('Only the Security Manager changes the key register.'); return; }
         if (rec) {
           var e2 = readEdit();
           rec.usage = e2.usage; rec.site = e2.site; rec.serial = e2.serial; rec.layout = e2.layout;
           rec.type = e2.type; rec.sub = e2.sub; rec.users = e2.users;
           rec.total = e2.total; rec.delivered = e2.delivered; rec.lost = e2.lost; rec.broken = e2.broken;
+          if (kdb && window.SMAO.config.db.writesEnabled && liveKeyRegister()) {
+            kdb.updateKey(id, { site: e2.site, usage: e2.usage, serial: e2.serial, layout: e2.layout,
+                key_type: e2.type, key_sub: e2.sub, users: e2.users,
+                total: e2.total, delivered: e2.delivered, lost: e2.lost, broken: e2.broken })
+              .then(function () { return kdb.loadKeys(); })
+              .then(function () { syncKeysFromDb(); location.hash = '#/keys/' + id; var h = document.getElementById('view'); if (h) h.innerHTML = view().html; })
+              .catch(function (err) { window.alert(err.message); });
+            return;
+          }
           location.hash = '#/keys/' + id;
         }
+        return;
+      }
+      if (a === 'create') {
+        var kdb2 = window.SMAO && window.SMAO.db;
+        if (!canEditKeys()) { window.alert('Only the Security Manager changes the key register.'); return; }
+        if (!kdb2 || !window.SMAO.config.db.writesEnabled) { window.alert('Saving is switched off in this build.'); return; }
+        var e3 = readEdit();
+        var row = { id: nextKeyId(), site: e3.site, usage: e3.usage, serial: e3.serial, layout: e3.layout,
+                    key_type: e3.type, key_sub: e3.sub, users: e3.users,
+                    total: e3.total, delivered: e3.delivered, lost: e3.lost, broken: e3.broken };
+        kdb2.createKey(row).then(function () { return kdb2.loadKeys(); })
+          .then(function () { syncKeysFromDb(); location.hash = '#/keys/' + row.id; var h2 = document.getElementById('view'); if (h2) h2.innerHTML = view().html; })
+          .catch(function (err) { window.alert(err.message); });
         return;
       }
       if (a === 'print-sheet') { window.print(); return; }
@@ -709,7 +736,40 @@
     document.head.appendChild(style);
   }
 
+  /* The register lives in the database. When it holds rows they replace the
+     built-in examples; while it is empty the examples stay, marked as samples. */
+  function syncKeysFromDb() {
+    var db = window.SMAO && window.SMAO.db;
+    if (!db || !db.keys || !db.keys.length) return false;
+    KEYS.length = 0;
+    db.keys.forEach(function (r) {
+      KEYS.push({
+        id: r.id, site: r.site || '', usage: r.usage || '', serial: r.serial || '', layout: r.layout || '',
+        type: r.key_type || '', sub: r.key_sub || '', users: r.users || ['', '', ''],
+        total: r.total || 0, delivered: r.delivered || 0, lost: r.lost || 0, broken: r.broken || 0
+      });
+    });
+    return true;
+  }
+  function liveKeyRegister() {
+    var db = window.SMAO && window.SMAO.db;
+    return !!(db && db.keys && db.keys.length);
+  }
+  function canEditKeys() {
+    var s = window.SMAO && window.SMAO.auth ? window.SMAO.auth.session() : null;
+    return !!(s && s.role === 'security_manager');
+  }
+  function nextKeyId() {
+    var top = 0;
+    KEYS.forEach(function (k) { var m = String(k.id || '').match(/KEY-(\d+)/); if (m && Number(m[1]) > top) top = Number(m[1]); });
+    (window.SMAO && window.SMAO.db && window.SMAO.db.keys ? window.SMAO.db.keys : []).forEach(function (k) {
+      var m = String(k.id || '').match(/KEY-(\d+)/); if (m && Number(m[1]) > top) top = Number(m[1]);
+    });
+    return 'KEY-' + String(top + 1).padStart(4, '0');
+  }
+
   function view() {
+    syncKeysFromDb();
     bind();
     var path = (location.hash || '').replace(/^#/, '');
     if (/^\/reports\/inventory$/.test(path)) return { title: 'General inventory report', html: viewInventoryReport() };
