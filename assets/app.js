@@ -1169,7 +1169,10 @@
     var cutoff = new Date(now.getTime() - 30 * 864e5);
     rows.forEach(function (r) {
       if (s.byType[r.type] !== undefined) s.byType[r.type] += 1;
-      if (s.byStatus[r.status] !== undefined) s.byStatus[r.status] += 1;
+      /* Draft, submitted and in review are all open work. Counting a status
+         called "pending" left every submitted report in neither bucket. */
+      if (r.status === 'closed') s.byStatus.closed += 1;
+      else s.byStatus.pending += 1;
       var d = new Date(r.created_at);
       if (isNaN(d)) return;
       var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
