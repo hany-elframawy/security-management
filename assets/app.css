@@ -822,3 +822,12 @@ body.signed-out #view{max-width:none}
 .tv-bar{width:100%;background:#1d4ed8;border-radius:3px 3px 0 0;min-height:2px}
 .tv-bar.is-zero{background:#cbd5e1}
 .tv-m{font-size:10px;color:#8b99ab;text-transform:uppercase;letter-spacing:.04em}
+
+/* Phone: a card header carries a sentence and links. Stack them so the
+   sentence gets the full width and the links sit on their own line. */
+@media (max-width:640px){
+  .card-head{flex-wrap:wrap;row-gap:10px}
+  .card-head>div:first-child{flex:1 1 100%;min-width:0}
+  .card-head .right{margin-left:0;flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap;row-gap:8px}
+  .card-head .right .btn{flex:0 0 auto}
+}
