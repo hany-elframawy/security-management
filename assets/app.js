@@ -2366,13 +2366,13 @@
     var session = AUTH.session();
     if (!session || !session.token || CONFIG.db.mode !== 'supabase') return Promise.resolve(false);
     return AUTH.fresh().then(function (s2) {
-      return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?select=id,email,full_name,username,role&order=username', { headers: DB.h(s2) });
+      return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?select=id,email,full_name,username,role,person_code&order=username', { headers: DB.h(s2) });
     }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
       if (!rows || !rows.length) return false;
       ACCOUNTS.length = 0;
       rows.forEach(function (p) {
         ACCOUNTS.push({ id: p.id, name: p.full_name || p.username || p.email || '', username: p.username || '',
-          role: p.role, privileges: [], fromDb: true,
+          role: p.role, privileges: [], fromDb: true, personCode: p.person_code || '',
           reserved: String(p.username || '').toLowerCase() === 'helframawy' });
       });
       return true;
@@ -2420,10 +2420,24 @@
   function viewUsers() {
     var session = AUTH.session();
     var canManage = canManageAccounts(session);
+    var people = ((window.SMAO && window.SMAO.db && window.SMAO.db.people) || []).slice();
+    var personByCode = {};
+    people.forEach(function (p) { personByCode[p.code] = p; });
+    var linked = {};
+    ACCOUNTS.forEach(function (a) { if (a.personCode) linked[a.personCode] = true; });
+    var free = people.filter(function (p) { return !linked[p.code] && (!p.status || p.status === 'active'); });
+    var personCell = function (a) {
+      if (!a.fromDb) return '<span class="small muted">example</span>';
+      if (!a.personCode) return '<span class="chip pending">No person linked</span>';
+      var p = personByCode[a.personCode];
+      return p ? esc((p.first_name || '') + ' ' + (p.family_name || '')) + ' <span class="mono small muted">' + esc(p.code) + '</span>'
+               : '<span class="chip pending">Linked to ' + esc(a.personCode) + ', not in the register</span>';
+    };
     var rows = ACCOUNTS.map(function (a) {
       return '<tr><td><strong>' + esc(a.name) + '</strong></td>' +
         '<td class="mono">' + esc(a.username) + '</td>' +
         '<td>' + esc(ROLE_LABEL[a.role] || a.role) + '</td>' +
+        '<td>' + personCell(a) + '</td>' +
         '<td class="num muted">' + (a.fromDb ? '<span class="small muted">set by the role</span>'
           : a.privileges.length + ' of ' + PRIVILEGES.length) + '</td>' +
         '<td class="right"><a class="btn btn-sm btn-ghost" href="#/users/' + encodeURIComponent(a.id) + '">' +
@@ -2444,6 +2458,16 @@
         '<div class="fld"><label class="f-lbl" for="u-pass">Password</label>' +
           '<input class="inp" id="u-pass" type="password" autocomplete="new-password"' + (canManage ? '' : ' disabled') + '>' +
           '<p class="f-hint">8 characters or more, letters and digits.</p></div>' +
+        '<div class="fld"><label class="f-lbl" for="u-person">Person in the register</label>' +
+          '<select class="inp" id="u-person"' + (canManage ? '' : ' disabled') + '>' +
+          '<option value="">No person (a system account)</option>' +
+          free.map(function (p) {
+            return '<option value="' + esc(p.code) + '">' + esc((p.first_name || '') + ' ' + (p.family_name || '')) +
+              ' · ' + esc(p.code) + '</option>';
+          }).join('') + '</select>' +
+          '<p class="f-hint">' + (free.length
+            ? free.length + ' person' + (free.length === 1 ? '' : 's') + ' in the register without an account. Suspending or resigning a person takes their sign-in with it.'
+            : 'Every person in the register already has an account, or the register is empty.') + '</p></div>' +
         '<div class="fld"><label class="f-lbl" for="u-role">Role</label><select class="inp" id="u-role"' + (canManage ? '' : ' disabled') + '>' +
           '<option value="deputy_security_manager">Deputy Security Manager</option>' +
           '<option value="security_manager">Security Manager</option>' +
@@ -2490,7 +2514,7 @@
           '<div class="right">' + (ACCOUNTS.some(function (a) { return a.fromDb; })
             ? '<span class="chip ok">Saved in the database</span>'
             : '<span class="chip pending">Not stored in the database</span>') + '</div></div>' +
-          '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th class="num">Privileges</th><th></th></tr></thead><tbody>' +
+          '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th>Person in the register</th><th class="num">Privileges</th><th></th></tr></thead><tbody>' +
           rows + '</tbody></table></div></section>' + matrix + createForm,
       actions: ''
     };
@@ -5198,7 +5222,8 @@
               return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid), {
                 method: 'PATCH',
                 headers: (function () { var hh = DB.h(s2); hh['Content-Type'] = 'application/json'; hh.Prefer = 'return=minimal'; return hh; })(),
-                body: JSON.stringify({ email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole })
+                body: JSON.stringify({ email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole,
+                  person_code: (document.getElementById('u-person') || {}).value || null })
               });
             };
             var readProfile = function () {
