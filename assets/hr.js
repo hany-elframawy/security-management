@@ -213,7 +213,8 @@
       '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/attendance/' + YEAR + '">Whole year</a>' +
         '<button class="btn btn-accent" data-action="print">Print this month</button>' +
         '<button class="btn" data-kaction="att-word" data-month="' + idx + '">Download the month as a document</button>' +
-        '<span class="chip pending">Proposal · sample rows</span></div>' +
+        (sampleCount() ? '<span class="chip pending">Sample team · ' + sampleCount() + ' people</span>'
+                       : (liveRegister() ? '<span class="chip ok">Live register</span>' : '<span class="chip pending">Sample rows</span>')) + '</div>' +
       monthTabs(idx) + legend() + rosterNote + sampleNote('register') +
       (canEditAttendance()
         ? '<p class="small muted no-print" style="margin:-4px 0 10px">Click any day to change its code. Every change is saved to the database straight away.</p>'
@@ -224,7 +225,7 @@
           roles.map(function (r) { return '<option value="' + esc(r) + '"' + (attState.role === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
         '<select class="inp" id="a-site" aria-label="Filter by site"><option value="">All sites</option>' +
           sites.map(function (r) { return '<option value="' + esc(r) + '"' + (attState.site === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
-        '<span class="small muted">' + all.length + ' of ' + PEOPLE.length + ' people</span>' +
+        '<span class="small muted">' + all.length + ' of ' + STAFF.length + ' people</span>' +
       '</div>' +
       '<section class="card"><div class="table-wrap"><table class="data att-table"><thead><tr>' +
         '<th class="att-sn">SN</th><th class="att-name">Name</th>' + dayHead +
@@ -507,7 +508,7 @@
         '<a class="btn btn-ghost" href="#/attendance">Attendance</a>' +
         '<button class="btn" data-action="blank-pdf" data-type="manpower">Blank form (PDF)</button>' +
         '<button class="btn btn-ghost" data-kaction="manpower-docx">Blank form (Word)</button>' +
-        '<span class="chip pending">Preview records · saving off</span></div>' +
+        (liveRegister() ? '<span class="chip ok">Live register</span>' : '<span class="chip pending">Preview records · saving off</span>') + '</div>' +
       '<section class="card"><div class="card-head"><div><h2>Register</h2>' +
         '<div class="sub">' + list.length + ' of ' + STAFF.length + ' people</div></div></div>' +
         '<div class="k-tools"><input class="inp" id="m-q" type="search" placeholder="Search name, employee code or role" aria-label="Search manpower" value="' + esc(staffState.q) + '">' +
