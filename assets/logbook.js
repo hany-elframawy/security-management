@@ -443,9 +443,9 @@
   function table(list) {
     if (!list.length) return '<p class="muted">None.</p>';
     return '<div class="table-wrap"><table class="data"><thead><tr><th>Sn</th><th>Task</th><th>Owner</th>' +
-      '<th>Responsible shift</th><th>Deadline</th><th>Status</th><th>Overdue</th><th>Created by</th><th>Closed by</th></tr></thead><tbody>' +
+      '<th>Responsible shift</th><th>Deadline</th><th>Status</th><th>Overdue (days)</th><th>Created by</th><th>Closed by</th></tr></thead><tbody>' +
       list.map(function (t, i) {
-        var late = t.status === 'closed' ? t.overdue_at_close : t.overdue_shifts;
+        var late = t.status === 'closed' ? t.overdue_at_close : (t.overdue_days || 0);
         return '<tr><td class="mono">' + (i + 1) + '</td><td>' + esc(t.task) + '</td><td>' + esc(t.owner_name) +
           '</td><td>' + esc(shiftByCode(t.responsible_shift).name + ', ' + t.responsible_day) + '</td><td class="mono">' +
           esc(t.deadline_date) + '</td><td><span class="ho-chip ' + (t.status === 'closed' ? 'closed' : 'pend') + '">' +
@@ -477,11 +477,34 @@
     var pend = list.filter(function (t) { return t.status === 'pending'; }).length;
     var clos = list.filter(function (t) { return t.status === 'closed'; }).length;
     return '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>' + esc(title) +
-      '</h2><div class="sub">Handover tasks created in the period</div></div></div><div class="card-body">' +
+      '</h2><div class="sub">Handover tasks raised in this period only — open items outside it are named below and counted in Open now</div></div></div><div class="card-body">' +
       '<div class="lb-day"><div class="cell"><div class="k">Total</div><div class="v" style="font-size:22px;font-weight:700">' +
       list.length + '</div></div><div class="cell"><div class="k">Pending</div><div class="v" style="font-size:22px;font-weight:700">' +
       pend + '</div></div><div class="cell"><div class="k">Closed</div><div class="v" style="font-size:22px;font-weight:700">' +
       clos + '</div></div></div><p class="ho-stamp">Total = pending + closed: ' + list.length + ' = ' + pend + ' + ' + clos + '.</p></div></section>';
+  }
+
+  function openNowCard(list) {
+    var pend = list.filter(function (t) { return t.status === 'pending'; });
+    var late = pend.filter(function (t) { return (t.overdue_days || 0) > 0; });
+    var worst = pend.reduce(function (a, t) { return Math.max(a, t.overdue_days || 0); }, 0);
+    var oldest = pend.slice().sort(function (a, b) { return String(a.created_at).localeCompare(String(b.created_at)); })[0];
+    return '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Open now</h2>' +
+      '<div class="sub">Every task still open, whenever it was raised — not filtered by month or year</div></div></div>' +
+      '<div class="card-body"><div class="lb-day">' +
+      '<div class="cell"><div class="k">Open</div><div class="v" style="font-size:22px;font-weight:700">' + pend.length + '</div></div>' +
+      '<div class="cell"><div class="k">Overdue</div><div class="v" style="font-size:22px;font-weight:700">' + late.length + '</div></div>' +
+      '<div class="cell"><div class="k">Longest overdue</div><div class="v" style="font-size:22px;font-weight:700">' + worst +
+      (worst === 1 ? ' day' : ' days') + '</div></div></div>' +
+      '<p class="ho-stamp">' + (oldest ? 'Oldest open task raised ' + esc(String(oldest.created_at).slice(0, 10)) + '.' : 'Nothing is open.') +
+      ' Every open task is listed under Pending above.</p></div></section>';
+  }
+
+  function outsideLine(list, period) {
+    var out = list.filter(function (t) { return t.status === 'pending' && !period.some(function (p) { return p.id === t.id; }); });
+    if (!out.length) return '';
+    return '<p class="ho-stamp" style="color:#9a3412"><b>' + out.length + ' open task' + (out.length === 1 ? '' : 's') +
+      ' from outside this period</b> ' + (out.length === 1 ? 'is' : 'are') + ' still open and counted in Open now and in Pending above.</p>';
   }
 
   function renderCounts() {
@@ -489,8 +512,11 @@
     var list = state.tasks;
     var month = list.filter(function (t) { var d = new Date(t.created_at); return d.getFullYear() === y && d.getMonth() === m; });
     var year = list.filter(function (t) { return new Date(t.created_at).getFullYear() === y; });
-    return countsCard('This month · ' + dayName(new Date(y, m, 1)).replace(/^\w+, /, ''), month) +
-      countsCard('This year · ' + y, year);
+    return openNowCard(list) +
+      countsCard('This month · ' + dayName(new Date(y, m, 1)).replace(/^\w+, /, '') + ' (raised in this month)', month) +
+      outsideLine(list, month) +
+      countsCard('This year · ' + y + ' (raised in this year)', year) +
+      outsideLine(list, year);
   }
 
   /* ------------------------------------------------------------- the views */
