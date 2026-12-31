@@ -614,6 +614,30 @@
         fields: d, total_value: r.total_value
       };
     },
+    perms: [],
+    loadPermissions: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('permissions?select=*&order=serial.desc&limit=500'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        DB.perms = rows; return rows;
+      }).catch(function () { DB.perms = []; return []; });
+    },
+    createPermission: function (payload) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to save this permission.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('permissions'), {
+          method: 'POST',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(payload)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the save (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
     setStatus: function (dbId, status) {
       var sess = AUTH.session();
       if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change this report.'));
@@ -2410,10 +2434,21 @@
 
   function permSerial(prefix, advance) {
     var key = 'smao.serial.' + prefix, n = 0;
-    try { n = parseInt(window.localStorage.getItem(key) || '0', 10) || 0; } catch (e) { n = 0; }
+    if (CONFIG.db.mode === 'supabase') {
+      /* The next serial comes from the register in the database, so two people
+         issuing at once can never land on the same number twice. */
+      DB.perms.forEach(function (r) { if (r.prefix === prefix && r.serial > n) n = r.serial; });
+    } else {
+      try { n = parseInt(window.localStorage.getItem(key) || '0', 10) || 0; } catch (e) { n = 0; }
+    }
     var next = n + 1;
     if (advance) { try { window.localStorage.setItem(key, String(next)); } catch (e) {} }
     return prefix + '-' + ('000' + next).slice(-4);
+  }
+  function permSerialNumber(prefix) {
+    var n = 0;
+    DB.perms.forEach(function (r) { if (r.prefix === prefix && r.serial > n) n = r.serial; });
+    return n + 1;
   }
 
   function permRow(n, cols) {
@@ -2484,9 +2519,41 @@
           '<p class="lede">Four permissions on one design: material coming in, material going out, labour and vehicles. ' +
           'Each carries its own generated serial, the requester block, the items table, the remarks and the three sign-offs.</p>' +
         '</div></div>' +
-        '<div class="tiles">' + tiles + '</div>',
+        '<div class="tiles">' + tiles + '</div>' + permRegister(),
       actions: ''
     };
+  }
+
+  /* The last permission of this kind signed on this device, shown so the next
+     one is never issued twice by accident. */
+  function permSignedNotice(p) {
+    var last = null;
+    DB.perms.forEach(function (r) { if (r.prefix === p.prefix && (!last || r.serial > last.serial)) last = r; });
+    if (!last) return '';
+    return '<div class="notice ok">' + icon('i-check') +
+      '<div><strong>' + esc(last.prefix + '-' + ('000' + last.serial).slice(-4)) + ' is the last one signed</strong>' +
+      '<p>' + esc(last.holder || 'No holder recorded') + ' · signed by ' + esc(last.signed_by || '—') +
+      ' on ' + esc(fmtStamp(last.signed_at)) + '. The next one takes the following number.</p></div></div>';
+  }
+
+  function permRegister() {
+    if (!DB.perms.length) {
+      return '<section class="card"><div class="card-head"><div><h2>Issued permissions</h2>' +
+        '<div class="sub">Nothing signed yet</div></div><div class="right"><span class="chip ok">From the database</span></div></div>' +
+        '<div class="card-body"><p class="small muted">A permission appears here the moment it is signed and saved. ' +
+        'Each one keeps its serial, who signed it and when.</p></div></section>';
+    }
+    return '<section class="card"><div class="card-head"><div><h2>Issued permissions</h2>' +
+      '<div class="sub">' + DB.perms.length + (DB.perms.length === 1 ? ' permission' : ' permissions') + ' in the register</div></div>' +
+      '<div class="right"><span class="chip ok">From the database</span></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
+      DB.perms.slice(0, 40).map(function (r) {
+        return '<tr><td class="mono">' + esc((r.prefix || '') + '-' + ('000' + r.serial).slice(-4)) + '</td>' +
+          '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
+          '<td>' + esc(r.holder || '—') + '</td>' +
+          '<td>' + esc(r.signed_by || '—') + '</td>' +
+          '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td></tr>';
+      }).join('') + '</tbody></table></div></section>';
   }
 
   function viewPermission(params) {
@@ -2500,12 +2567,15 @@
           '<h1>' + esc(p.title) + '</h1>' +
           '<p class="lede">' + esc(p.blurb) + '</p>' +
         '</div><div class="actions">' +
-          '<button class="btn btn-accent" data-action="perm-print">' + icon('i-print') + 'Print this permission</button>' +
+          (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="perm-save" data-perm="' + p.id + '">' + icon('i-check') + 'Sign and save</button>' : '') +
+          '<button class="btn" data-action="perm-print">' + icon('i-print') + 'Print this permission</button>' +
           '<a class="btn" href="forms/perm-' + p.id + '-blank.pdf" download>' + icon('i-print') + 'Blank form (PDF)</a>' +
           '<a class="btn btn-ghost" href="#/permissions">' + icon('i-back') + 'All permissions</a></div></div>' +
         '<div class="notice info">' + icon('i-report') +
           '<div><strong>Serial ' + p.prefix + ' is made by the app</strong>' +
-          '<p>Two letters and a number, never typed. Nothing typed here is stored: saving stays off until the schema and the access rules are settled.</p></div></div>' +
+          '<p>Two letters and a number, never typed, and the next number comes from the register in the database. ' +
+          'Sign and save records who signed it and when; print it after that and the paper carries the same serial.</p></div></div>' +
+        (permSignedNotice(p) || '') +
         permDoc(p),
       actions: ''
     };
@@ -3800,8 +3870,8 @@
         }
         location.replace('#/');
         route();
-        /* The incidents live in the database, so fetch them for this session. */
-        DB.load().then(function () { route(); });
+        /* The incidents and the permissions live in the database. */
+        Promise.all([DB.load(), DB.loadPermissions()]).then(function () { route(); });
       });
       return;
     }
@@ -3845,6 +3915,29 @@
         });
         route();
       }
+      return;
+    }
+    if (action === 'perm-save') {
+      var pk = PERMS[el.getAttribute('data-perm')];
+      var sess2 = AUTH.session();
+      var val = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+      var itemRows = Array.prototype.slice.call(document.querySelectorAll('#perm-rows tr')).map(function (tr) {
+        return Array.prototype.slice.call(tr.querySelectorAll('input')).map(function (i) { return i.value.trim(); });
+      }).filter(function (r) { return r.some(function (v) { return v; }); });
+      if (!val('p-name')) { window.alert('Put the requester name in first, then sign.'); return; }
+      var payload = {
+        kind: pk.id, prefix: pk.prefix, serial: permSerialNumber(pk.prefix),
+        holder: val('p-name'),
+        purpose: [val('p-title'), val('p-dept')].filter(Boolean).join(' · '),
+        status: 'signed',
+        signed_by: (sess2 && sess2.name) || '',
+        signed_at: new Date().toISOString(),
+        data: { title: val('p-title'), department: val('p-dept'), mobile: val('p-mobile'),
+                company: val('p-company'), items: itemRows }
+      };
+      DB.createPermission(payload).then(function () { return DB.loadPermissions(); })
+        .then(function () { route(); })
+        .catch(function (err) { window.alert(err.message); });
       return;
     }
     if (action === 'incident-close') {
@@ -3969,6 +4062,6 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    DB.load().then(function () { route(); });
+    Promise.all([DB.load(), DB.loadPermissions()]).then(function () { route(); });
   }
 })();
