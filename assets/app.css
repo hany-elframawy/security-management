@@ -860,28 +860,13 @@ a.org-card:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
   .org-card .org-n{white-space:normal;overflow:visible;text-overflow:clip}
 }
 
-/* ---------- top bar: one line for the breadcrumb and the account ---------- */
-/* The brand block gives way first, then the slogan. The breadcrumb, the account
-   and the client and service provider lines keep their own width and stay on
-   one line each. Nothing here hides the client's own branding on a desktop. */
-.topbar{gap:10px}
-.tb-brand{flex:1 1 auto;min-width:0}
-.tb-right{flex:0 0 auto;gap:10px}
-.crumbs{flex:0 0 auto;white-space:nowrap;overflow:visible;min-width:0}
-.crumbs .here{white-space:nowrap}
-.crumbs a{white-space:nowrap}
-.user-chip{flex:none;white-space:nowrap}
-.uc-name,.uc-role{white-space:nowrap}
-@media (max-width:1400px){
-  .tb-slogan{display:none}
-  .topbar{gap:10px}
-  .tb-right{gap:10px}
-  .crumbs{font-size:12.5px}
-}
-@media (max-width:700px){
-  .tb-who{display:none}
-}
-
-/* phone: the account chip no longer needs its divider, since the block it
-   separated from is not shown there */
-@media (max-width:700px){.user-chip{border-left:0;padding-left:0}}
+/* Attendance: a day cell the administrator can change, and its code picker. */
+.att-cell.editable{cursor:pointer}
+.att-cell.editable:hover{outline:2px solid #1d4ed8;outline-offset:-2px}
+.att-picker{position:absolute;z-index:60;background:#fff;border:1px solid #cbd5e1;border-radius:10px;
+  box-shadow:0 10px 30px rgba(15,26,43,.18);padding:6px;display:flex;flex-direction:column;gap:2px;min-width:190px}
+.att-pick{display:flex;align-items:center;gap:8px;background:none;border:0;border-radius:6px;padding:6px 8px;
+  font:inherit;font-size:12.5px;color:#0f1a2b;text-align:left;cursor:pointer}
+.att-pick:hover{background:#eef2f7}
+.att-pick.is-on{background:#e8f0fe;font-weight:600}
+.att-pick.cancel{color:#65758c;border-top:1px solid #e3e9f1;border-radius:0 0 6px 6px;margin-top:2px}
