@@ -1,0 +1,33 @@
+/* Daily roster: three shifts side by side, stacking on a phone.
+   The hours and the shift list come from the database, so nothing here sets them. */
+
+.ros-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px;align-items:start}
+
+.ros-card .card-head h2{font-size:15px}
+.ros-posts{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ros-post{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border:1px solid #e6ebf2;border-radius:8px;background:#f8fafc}
+.ros-role{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:600}
+.ros-who{font-size:13.5px;color:#0f172a;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.ros-who .chip{font-size:9.5px}
+
+.ros-off-head{margin:12px 0 4px;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:600}
+.ros-officers{margin:0;padding-left:18px;font-size:13.5px;color:#0f172a;display:flex;flex-direction:column;gap:3px}
+
+.ros-edit{margin-top:12px;padding-top:12px;border-top:1px dashed #dbe3ec;display:flex;flex-direction:column;gap:4px}
+.ros-edit .f-lbl{margin-top:6px}
+.ros-edit .inp{width:100%}
+.ros-edit textarea.inp{min-height:88px;resize:vertical;font-family:inherit}
+.ros-edit .btn{margin-top:10px;align-self:flex-start}
+
+@media (max-width:900px){
+  .ros-grid{grid-template-columns:1fr;gap:12px}
+  .ros-edit .btn{width:100%;justify-content:center}
+}
+@media print{
+  .ros-edit{display:none!important}
+  .ros-grid{grid-template-columns:1fr 1fr 1fr;gap:8px}
+}
+
+.ros-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ros-actions .btn{margin-top:0}
+.chip.warn{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
