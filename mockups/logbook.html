@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Logbook design · HRE Solutions · Security and Risk Management System</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<meta name="description" content="HRE Solutions · Security Management: incident reporting, risk register, live statistics and reports.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M32 12l15 5.5v12.7C47 39.5 40.7 47.5 32 50.7 23.3 47.5 17 39.5 17 30.2V17.5z' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='29' r='4.2' fill='%231d4ed8'/%3E%3Cpath d='M32 33.2v8.5' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../assets/app.css?v=36">
+<link rel="stylesheet" href="../assets/stamp.css?v=1">
+<link rel="stylesheet" href="../assets/roster.css?v=1">
+</head>
+<body>
+<a class="skip-link" href="#view">Skip to content</a>
+
+<div class="app">
+  <aside class="sidebar" id="sidebar" aria-label="Sections">
+    <div class="brand">
+      <span class="brand-text"><strong>HRE Solutions</strong><em>Security, made simple and powerful.</em></span>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="#1d4ed8"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+    </div>
+
+    <div class="who">
+      <span><b>Client</b> National Sky</span>
+      <span><b>Service provider</b> Musanda Security Services</span>
+    </div>
+
+    <nav class="nav" aria-label="Main navigation">
+      <p class="nav-label">Workspace</p>
+      <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+      <a href="#/incidents" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>Security incident report</span></a>
+      <a href="#/incidents/all" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incidents</span></a>
+      <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Sites</span></a>
+      <a href="#/keys" data-nav="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Keys Management</span></a>
+      <a href="#/permissions" data-nav="permissions"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Security permissions</span></a>
+      <a href="#/risk" data-nav="risk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk Assessment</span></a>
+      <a href="#/hierarchy" data-nav="hierarchy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Hierarchy</span></a>
+      <a href="#/users" data-nav="users"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Users &amp; accounts</span></a>
+      <a href="#/manpower" data-nav="manpower"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Manpower</span></a>
+      <a href="#/roster" data-nav="roster"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Daily roster</span></a>
+      <a href="#/attendance" data-nav="attendance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Attendance</span></a>
+      <a href="#/dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span></a>
+      <p class="nav-label">Output</p>
+      <a href="#/reports/inventory" data-nav="inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>General inventory report</span></a>
+      <a href="#/reports/risk" data-nav="riskreport"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk report</span></a>
+      <a href="#/reports/individual" data-nav="individual"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Individual report</span></a>
+      <a href="#/reports/statistical" data-nav="statistical"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistical report</span></a>
+      <a href="#/reports/all-incidents" data-nav="allreports"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incident reports</span></a>
+      <a href="#/reports/turnover" data-nav="turnover"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly turnover</span></a>
+      <a href="#/reports/monthly" data-nav="monthly"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly incidents</span></a>
+    </nav>
+
+    <div class="env">
+      <div class="env-head"><span class="dot" aria-hidden="true"></span>Database ready · Frankfurt</div>
+      <p>Reports you save are stored in the database and shared with the team.</p>
+      <p class="rights">© All rights reserved to HRE Solutions · Hany Elframawy</p>
+      <div class="client-stamp" title="Client site"><span class="cs-lbl">Client</span><span class="cs-name">National Sky</span></div>
+    </div>
+  </aside>
+
+  <div class="client-stamp client-stamp-fixed"><span class="cs-lbl">Client</span><span class="cs-name">National Sky</span></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open sections" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="tb-brand">
+        <div class="tb-top">
+          <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.6" fill="currentColor"/><path d="M32 33.6v9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>
+          <strong class="tb-name">HRE Solutions</strong>
+          <span class="tb-slogan">Security, made simple and powerful.</span>
+        </div>
+        <div class="tb-sub">Security and Risk Management System</div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-who">
+          <span class="tb-client">Client: National Sky</span>
+          <span class="tb-provider">Service provider: Musanda Security Services</span>
+        </div>
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><a href="#">Workspace</a><span>/</span><span>Activities logbook</span></nav>
+        <div class="topbar-actions" id="topbar-actions"><span class="user-chip"><span class="uc-name">Deputy (review)</span><span class="uc-role">Deputy Security Manager</span><button class="btn btn-sm btn-ghost">Sign out</button></span></div>
+      </div>
+    </header>
+    <main id="view" tabindex="-1">
+<style>
+  .lb-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+  .lb-tabs a{font-size:12px;padding:6px 12px;border:1px solid #dbe3ec;border-radius:99px;color:#475569;background:#fff;text-decoration:none}
+  .lb-tabs a.on{background:#0f172a;border-color:#0f172a;color:#fff}
+  .lb-day{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+  .lb-day .cell{border:1px solid #e6ebf2;border-radius:10px;padding:10px 12px;background:#f8fafc}
+  .lb-day .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:600}
+  .lb-day .v{font-size:13.5px;color:#0f172a;margin-top:2px}
+  .lb-two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:14px;align-items:start}
+  @media (max-width:1000px){ .lb-two{grid-template-columns:1fr} }
+  .lb-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+  .lb-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .lb-time{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lb-card-meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  @media (max-width:760px){ .att-table{display:none} .lb-cards{display:block} }
+  @media (min-width:761px){ .lb-cards{display:none} }
+  .lb-entry-card{border:1px solid #e6ebf2;border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff}
+  .lb-entry-card .t{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:#0f172a;font-weight:600}
+  .lb-entry-card .d{font-size:12.5px;color:#475569;margin-top:4px}
+  .lb-entry-card .f{font-size:11px;color:#64748b;margin-top:6px}
+  .lb-submit{border:1px solid #dbe3ec;border-radius:10px;padding:12px;background:#f8fafc;margin-top:14px}
+  .lb-submit h3{margin:0 0 4px;font-size:13px}
+  .lb-submit p{margin:0 0 10px;font-size:12px;color:#475569}
+  .lb-shiftblock{border:1px solid #e6ebf2;border-radius:10px;margin-bottom:14px;overflow:hidden;background:#fff}
+  .lb-shiftblock .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;
+    padding:10px 12px;background:#f1f5f9;border-bottom:1px solid #e6ebf2}
+  .lb-shiftblock .hd .nm{font-size:13px;font-weight:700;color:#0f172a}
+  .lb-shiftblock .hd .dm{font-size:11.5px;color:#475569;margin-top:2px}
+  .lb-shiftblock .bd{padding:10px 12px}
+  .lb-comment{border:1px solid #dbe3ec;border-radius:10px;padding:10px 12px;background:#fff;margin-top:10px}
+  .lb-comment .who{font-size:11.5px;color:#64748b;margin-bottom:4px}
+  .mock-note{position:fixed;right:12px;bottom:12px;background:#0f172a;color:#cfe0f5;font-size:10.5px;
+    padding:5px 9px;border-radius:6px;letter-spacing:.06em;text-transform:uppercase;z-index:60;opacity:.85}
+</style>
+
+<div class="page-head"><div>
+  <p class="eyebrow">Workspace</p>
+  <h1>Shift activities logbook</h1>
+  <p class="lede">One logbook for each shift. The system opens it at the handover with the date and time, and the deputy manager on that shift is named on it.
+  At the end of the shift the deputy submits it to the Security Manager, who reads it and comments. The three shifts of a day roll into one all-day logbook for audit.</p>
+</div></div>
+
+<div class="lb-tabs">
+  <a href="#shift" class="on" data-t="shift">Shift logbook</a>
+  <a href="#submitted" data-t="submitted">After submitting</a>
+  <a href="#manager" data-t="manager">Security Manager</a>
+  <a href="#allday" data-t="allday">All-day report</a>
+  <a href="#entry" data-t="entry">Entry form</a>
+</div>
+
+<!-- ------------------------------------------------------- SHIFT LOGBOOK -->
+<section data-v="shift">
+  <div class="notice info"><div><strong>Thursday, 31 Dec 2026 · Evening shift 15:00–23:00 · logbook opened 15:00 at the handover</strong>
+    <p>Deputy manager on this shift: <strong>Deputy manager, evening (placeholder)</strong>. Supervisor: Supervisor, evening (placeholder).
+    The date and the opening time are written by the system; nobody types them.</p></div></div>
+
+  <div class="lb-day">
+    <div class="cell"><div class="k">Shift</div><div class="v">Evening 15:00–23:00</div></div>
+    <div class="cell"><div class="k">Opened</div><div class="v lb-time">15:00 · at the handover</div></div>
+    <div class="cell"><div class="k">Deputy on shift</div><div class="v">Deputy manager, evening (placeholder)</div></div>
+    <div class="cell"><div class="k">Entries</div><div class="v">4</div></div>
+    <div class="cell"><div class="k">State</div><div class="v"><span class="chip">Open · not submitted</span></div></div>
+  </div>
+
+  <section class="card"><div class="card-head"><div><h2>Entries, in the order they happened</h2>
+      <div class="sub">4 entries · first at 15:05 · last at 22:40</div></div>
+      <div class="right"><span class="chip ok">From the database</span></div></div>
+    <div class="table-wrap"><table class="data att-table"><thead><tr>
+      <th class="lb-time">Start</th><th>Action</th><th>Description</th><th class="lb-time">End</th><th>Reported by</th><th>Remarks</th>
+    </tr></thead><tbody>
+      <tr><td class="lb-time mono">15:05</td><td>Handover</td><td>Morning shift handed over; keys counted, radio checked, nothing outstanding.</td><td class="lb-time mono">15:20</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+      <tr><td class="lb-time mono">16:40</td><td>Patrol round</td><td>Full perimeter round, all checkpoints, no damage found.</td><td class="lb-time mono">17:15</td><td>Officer A (placeholder)</td><td class="muted">Gate 2 light out</td></tr>
+      <tr><td class="lb-time mono">19:30</td><td>Visitor escort</td><td>Courier escorted to the store room, delivery checked against the order sheet.</td><td class="lb-time mono">19:50</td><td>Officer B (placeholder)</td><td class="muted">—</td></tr>
+      <tr><td class="lb-time mono">22:40</td><td>Radio check</td><td>All posts answered the radio check before the handover.</td><td class="lb-time mono">22:45</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+    </tbody></table></div>
+    <div class="lb-cards">
+      <div class="lb-entry-card"><div class="t"><span>15:05 – 15:20 · Handover</span></div><div class="d">Morning shift handed over; keys counted, radio checked.</div><div class="f">Supervisor, evening</div></div>
+      <div class="lb-entry-card"><div class="t"><span>16:40 – 17:15 · Patrol round</span></div><div class="d">Full perimeter round, all checkpoints, no damage found.</div><div class="f">Officer A (placeholder) · Gate 2 light out</div></div>
+      <div class="lb-entry-card"><div class="t"><span>19:30 – 19:50 · Visitor escort</span></div><div class="d">Courier escorted to the store room, checked against the order sheet.</div><div class="f">Officer B (placeholder)</div></div>
+      <div class="lb-entry-card"><div class="t"><span>22:40 – 22:45 · Radio check</span></div><div class="d">All posts answered before the handover.</div><div class="f">Supervisor, evening</div></div>
+    </div>
+    <div class="lb-submit">
+      <h3>End of the shift</h3>
+      <p>The shift is still open. Anything can be added or corrected until it is submitted; submitting sends it to the Security Manager and locks it.</p>
+      <div class="lb-actions">
+        <button class="btn btn-accent">Submit this shift to the Security Manager</button>
+        <button class="btn">Print this shift</button>
+      </div>
+    </div>
+  </section>
+</section>
+
+<!-- ---------------------------------------------------------- SUBMITTED -->
+<section data-v="submitted" hidden>
+  <div class="notice ok"><div><strong>Submitted to the Security Manager at 23:06 by Deputy (review)</strong>
+    <p>Evening shift, 31 Dec 2026. The shift is read only now. If something has to change, the Security Manager returns it with a reason and it opens again.</p></div></div>
+
+  <div class="lb-day">
+    <div class="cell"><div class="k">Shift</div><div class="v">Evening 15:00–23:00</div></div>
+    <div class="cell"><div class="k">Submitted</div><div class="v lb-time">23:06 · Deputy (review)</div></div>
+    <div class="cell"><div class="k">Entries</div><div class="v">4</div></div>
+    <div class="cell"><div class="k">State</div><div class="v"><span class="chip ok">Submitted · waiting for review</span></div></div>
+  </div>
+
+  <section class="card"><div class="card-head"><div><h2>Entries, locked</h2>
+      <div class="sub">4 entries · submitted 23:06</div></div>
+      <div class="right"><span class="chip">Read only</span></div></div>
+    <div class="table-wrap"><table class="data att-table"><thead><tr>
+      <th class="lb-time">Start</th><th>Action</th><th>Description</th><th class="lb-time">End</th><th>Reported by</th><th>Remarks</th>
+    </tr></thead><tbody>
+      <tr><td class="lb-time mono">15:05</td><td>Handover</td><td>Morning shift handed over; keys counted, radio checked.</td><td class="lb-time mono">15:20</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+      <tr><td class="lb-time mono">16:40</td><td>Patrol round</td><td>Full perimeter round, all checkpoints, no damage found.</td><td class="lb-time mono">17:15</td><td>Officer A (placeholder)</td><td class="muted">Gate 2 light out</td></tr>
+      <tr><td class="lb-time mono">19:30</td><td>Visitor escort</td><td>Courier escorted to the store room, checked against the order sheet.</td><td class="lb-time mono">19:50</td><td>Officer B (placeholder)</td><td class="muted">—</td></tr>
+      <tr><td class="lb-time mono">22:40</td><td>Radio check</td><td>All posts answered before the handover.</td><td class="lb-time mono">22:45</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+    </tbody></table></div>
+
+    <div class="lb-comment">
+      <div class="who">Comment from the Security Manager · 23:41</div>
+      <div class="small">Gate 2 light: raise a maintenance request tomorrow morning and note the reference in the remarks.</div>
+    </div>
+
+    <div class="lb-submit">
+      <h3>Nothing to do here</h3>
+      <p>The shift is with the Security Manager. You can read it, print it, and read his comment; you cannot change it unless he returns it.</p>
+      <div class="lb-actions"><button class="btn">Print this shift</button></div>
+    </div>
+  </section>
+</section>
+
+<!-- ------------------------------------------------------------ MANAGER -->
+<section data-v="manager" hidden>
+  <div class="lb-two">
+    <div>
+      <section class="card"><div class="card-head"><div><h2>Evening shift · 31 Dec 2026</h2>
+          <div class="sub">Submitted 23:06 by Deputy manager, evening (placeholder)</div></div>
+          <div class="right"><span class="chip ok">Submitted</span></div></div>
+        <div class="table-wrap"><table class="data att-table"><thead><tr>
+          <th class="lb-time">Start</th><th>Action</th><th>Description</th><th class="lb-time">End</th><th>Reported by</th><th>Remarks</th>
+        </tr></thead><tbody>
+          <tr><td class="lb-time mono">15:05</td><td>Handover</td><td>Morning shift handed over; keys counted.</td><td class="lb-time mono">15:20</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+          <tr><td class="lb-time mono">16:40</td><td>Patrol round</td><td>Full perimeter round, all checkpoints.</td><td class="lb-time mono">17:15</td><td>Officer A</td><td class="muted">Gate 2 light out</td></tr>
+          <tr><td class="lb-time mono">19:30</td><td>Visitor escort</td><td>Courier escorted to the store room.</td><td class="lb-time mono">19:50</td><td>Officer B</td><td class="muted">—</td></tr>
+          <tr><td class="lb-time mono">22:40</td><td>Radio check</td><td>All posts answered.</td><td class="lb-time mono">22:45</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+        </tbody></table></div>
+        <div class="lb-submit">
+          <h3>Review this shift</h3>
+          <p>Comment goes back to the deputy who submitted the shift. Return sends it back to him to correct, with a reason, and it can be submitted again.</p>
+          <div class="fld"><label class="f-lbl" for="lb-cm">Comment</label>
+            <textarea class="inp" id="lb-cm" rows="3">Gate 2 light: raise a maintenance request tomorrow and note the reference.</textarea></div>
+          <div class="lb-actions">
+            <button class="btn btn-accent">Send comment</button>
+            <button class="btn">Mark as reviewed</button>
+            <button class="btn btn-ghost">Return to the deputy</button>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div>
+      <section class="card"><div class="card-head"><div><h2>Submitted to you</h2><div class="sub">Thursday, 31 Dec 2026</div></div></div>
+        <div class="card-body">
+          <ul class="ros-posts">
+            <li class="ros-post"><span class="ros-role">Morning · 07:00–15:00</span>
+              <span class="ros-who">Deputy manager, morning <span class="chip ok">Reviewed 15:20</span></span></li>
+            <li class="ros-post"><span class="ros-role">Evening · 15:00–23:00</span>
+              <span class="ros-who">Deputy manager, evening <span class="chip warn">Waiting · submitted 23:06</span></span></li>
+            <li class="ros-post"><span class="ros-role">Overnight · 23:00–07:00</span>
+              <span class="ros-who">Deputy manager, overnight <span class="chip">Still open</span></span></li>
+          </ul>
+          <div class="lb-actions"><button class="btn btn-sm">Open the all-day logbook</button></div>
+        </div></section>
+      <section class="card"><div class="card-head"><div><h2>The day so far</h2><div class="sub">Read from the registers</div></div></div>
+        <div class="card-body"><div class="k-counts" style="grid-template-columns:repeat(auto-fit,minmax(84px,1fr))">
+          <div class="k-count"><span class="k-num">3</span><span class="k-lbl">Shifts</span></div>
+          <div class="k-count"><span class="k-num">2</span><span class="k-lbl">Submitted</span></div>
+          <div class="k-count"><span class="k-num">1</span><span class="k-lbl">Waiting</span></div>
+          <div class="k-count"><span class="k-num">0</span><span class="k-lbl">Returned</span></div>
+        </div></div></section>
+    </div>
+  </div>
+</section>
+
+<!-- ------------------------------------------------------------- ALL DAY -->
+<section data-v="allday" hidden>
+  <div class="notice info"><div><strong>All day activities logbook · Thursday, 31 Dec 2026</strong>
+    <p>Three shifts in order, each with the deputy manager who submitted it, the shift record and every entry. This is the audit copy: it is built from the submitted shifts and cannot be edited.</p></div></div>
+
+  <div class="lb-shiftblock">
+    <div class="hd"><div><div class="nm">Morning shift · 07:00–15:00</div>
+      <div class="dm">Deputy manager: Deputy manager, morning (placeholder) · Supervisor: Supervisor, morning (placeholder)</div></div>
+      <div><span class="chip ok">Reviewed by the Security Manager 15:20</span></div></div>
+    <div class="bd">
+      <div class="table-wrap"><table class="data att-table"><thead><tr>
+        <th class="lb-time">Start</th><th>Action</th><th>Description</th><th class="lb-time">End</th><th>Reported by</th><th>Remarks</th>
+      </tr></thead><tbody>
+        <tr><td class="lb-time mono">07:00</td><td>Handover</td><td>Night shift handed over; keys counted.</td><td class="lb-time mono">07:15</td><td>Supervisor, morning</td><td class="muted">—</td></tr>
+        <tr><td class="lb-time mono">08:40</td><td>Gate check</td><td>Vehicle log against today's permissions.</td><td class="lb-time mono">09:00</td><td>Officer B</td><td class="muted">—</td></tr>
+        <tr><td class="lb-time mono">13:40</td><td>Radio check</td><td>All posts answered.</td><td class="lb-time mono">13:45</td><td>Supervisor, morning</td><td class="muted">—</td></tr>
+      </tbody></table></div>
+      <div class="lb-cards">
+        <div class="lb-entry-card"><div class="t"><span>07:00 – 07:15 · Handover</span></div><div class="d">Night shift handed over; keys counted.</div><div class="f">Supervisor, morning</div></div>
+        <div class="lb-entry-card"><div class="t"><span>08:40 – 09:00 · Gate check</span></div><div class="d">Vehicle log against today's permissions.</div><div class="f">Officer B</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lb-shiftblock">
+    <div class="hd"><div><div class="nm">Evening shift · 15:00–23:00</div>
+      <div class="dm">Deputy manager: Deputy manager, evening (placeholder) · Supervisor: Supervisor, evening (placeholder)</div></div>
+      <div><span class="chip ok">Submitted 23:06 · reviewed</span></div></div>
+    <div class="bd">
+      <div class="table-wrap"><table class="data att-table"><thead><tr>
+        <th class="lb-time">Start</th><th>Action</th><th>Description</th><th class="lb-time">End</th><th>Reported by</th><th>Remarks</th>
+      </tr></thead><tbody>
+        <tr><td class="lb-time mono">15:05</td><td>Handover</td><td>Morning shift handed over; keys counted.</td><td class="lb-time mono">15:20</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+        <tr><td class="lb-time mono">16:40</td><td>Patrol round</td><td>Full perimeter round, all checkpoints.</td><td class="lb-time mono">17:15</td><td>Officer A</td><td class="muted">Gate 2 light out</td></tr>
+        <tr><td class="lb-time mono">22:40</td><td>Radio check</td><td>All posts answered.</td><td class="lb-time mono">22:45</td><td>Supervisor, evening</td><td class="muted">—</td></tr>
+      </tbody></table></div>
+      <div class="lb-cards">
+        <div class="lb-entry-card"><div class="t"><span>15:05 – 15:20 · Handover</span></div><div class="d">Morning shift handed over; keys counted.</div><div class="f">Supervisor, evening</div></div>
+        <div class="lb-entry-card"><div class="t"><span>16:40 – 17:15 · Patrol round</span></div><div class="d">Full perimeter round, all checkpoints.</div><div class="f">Officer A</div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="lb-shiftblock">
+    <div class="hd"><div><div class="nm">Overnight shift · 23:00–07:00</div>
+      <div class="dm">Deputy manager: Deputy manager, overnight (placeholder) · Supervisor: Supervisor, overnight (placeholder)</div></div>
+      <div><span class="chip">Still open</span></div></div>
+    <div class="bd"><p class="small muted" style="margin:0">The shift has not been submitted yet. Its entries appear here the moment it is submitted.</p></div>
+  </div>
+
+  <section class="card"><div class="card-body">
+    <div class="small muted">Generated 31 Dec 2026, 23:12 · 3 shifts · 10 entries · 2 submitted, 1 open · the all-day copy is read only.</div>
+    <div class="lb-actions"><button class="btn">Print the all-day logbook</button><button class="btn btn-ghost">Download as a document</button></div>
+  </div></section>
+</section>
+
+<!-- --------------------------------------------------------------- ENTRY -->
+<section data-v="entry" hidden>
+  <div class="lb-two">
+    <section class="card"><div class="card-head"><div><h2>New entry</h2>
+        <div class="sub">Evening shift, 31 Dec 2026 · goes into the open shift logbook</div></div>
+        <div class="right"><span class="chip">Draft</span></div></div>
+      <div class="card-body">
+        <div class="lb-row">
+          <div class="fld"><label class="f-lbl" for="lb-start">Start time (24 hour)</label><input class="inp" id="lb-start" type="text" inputmode="numeric" maxlength="5" value="22:50" aria-label="Start time, 24 hour"></div>
+          <div class="fld"><label class="f-lbl" for="lb-action">Action</label>
+            <select class="inp" id="lb-action">
+              <option>Patrol round</option><option>Gate check</option><option>Handover</option>
+              <option>Key handover</option><option>Visitor escort</option><option>Incident response</option>
+              <option>Radio check</option><option>Other</option>
+            </select></div>
+          <div class="fld"><label class="f-lbl" for="lb-end">End time (24 hour)</label><input class="inp" id="lb-end" type="text" inputmode="numeric" maxlength="5" value="23:00" aria-label="End time, 24 hour"></div>
+        </div>
+        <div class="fld"><label class="f-lbl" for="lb-desc">Description</label>
+          <textarea class="inp" id="lb-desc" rows="4">Final round before the handover, all checkpoints.</textarea></div>
+        <div class="lb-row">
+          <div class="fld"><label class="f-lbl" for="lb-by">Reported by</label>
+            <input class="inp" id="lb-by" type="text" value="Deputy (review)"></div>
+          <div class="fld"><label class="f-lbl" for="lb-rem">Remarks</label>
+            <input class="inp" id="lb-rem" type="text" placeholder="Optional"></div>
+        </div>
+        <div class="lb-actions">
+          <button class="btn btn-accent">Save entry</button>
+          <button class="btn">Save and add another</button>
+          <button class="btn btn-ghost">Cancel</button>
+        </div>
+        <p class="small muted" style="margin:12px 0 0">The date, the shift, the opening time and the deputy manager come from the system and the shift
+        assignment, so nobody types them. Start and end time are the only times you set, both on the 24-hour clock.</p>
+      </div>
+    </section>
+
+    <section class="card"><div class="card-head"><div><h2>This shift so far</h2><div class="sub">Last three entries</div></div></div>
+      <div class="card-body">
+        <div class="lb-entry-card"><div class="t"><span>19:30 – 19:50</span><span class="chip">Visitor escort</span></div>
+          <div class="d">Courier escorted to the store room, checked against the order sheet.</div><div class="f">Officer B (placeholder)</div></div>
+        <div class="lb-entry-card"><div class="t"><span>16:40 – 17:15</span><span class="chip">Patrol round</span></div>
+          <div class="d">Full perimeter round, all checkpoints, no damage found.</div><div class="f">Officer A (placeholder)</div></div>
+        <div class="lb-entry-card"><div class="t"><span>15:05 – 15:20</span><span class="chip">Handover</span></div>
+          <div class="d">Morning shift handed over; keys counted.</div><div class="f">Supervisor, evening</div></div>
+        <div class="lb-card-meta"><span class="chip">Open · not submitted</span><span class="chip">4 entries</span></div>
+      </div>
+    </section>
+  </div>
+</section>
+
+<div class="mock-note">Design preview · not live</div>
+
+<script>
+  (function () {
+    var tabs = document.querySelectorAll('.lb-tabs a');
+    var sections = document.querySelectorAll('[data-v]');
+    function show(name) {
+      if (!name) name = 'shift';
+      Array.prototype.forEach.call(sections, function (s) { s.hidden = s.getAttribute('data-v') !== name; });
+      Array.prototype.forEach.call(tabs, function (a) { a.className = a.getAttribute('data-t') === name ? 'on' : ''; });
+    }
+    window.addEventListener('hashchange', function () { show(location.hash.replace('#', '')); });
+    show(location.hash.replace('#', ''));
+  })();
+</script>
+
+</main>
+</div>
+</div>
+</body>
+</html>
