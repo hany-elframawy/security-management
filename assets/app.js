@@ -3446,7 +3446,7 @@
 
   function viewDraftEdit(params) {
     var want = decodeURIComponent(params[1]);
-    var row = (DB.incidents || []).filter(function (r) { return String(r.dbId) === want || String(r.id) === want; })[0];
+    var row = records().filter(function (r) { return String(r.dbId) === want || String(r.id) === want; })[0];
     if (!row) {
       return { title: 'Draft not found', html: '<div class="page-head"><div><p class="eyebrow">Security incident report</p>' +
         '<h1>Draft not found</h1><p class="lede">That report is no longer on the register.</p></div>' +
