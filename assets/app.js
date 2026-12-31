@@ -1938,6 +1938,26 @@
                    'attendance.view', 'reports.view'], example: true }
   ];
 
+  /* The accounts are rows in the profiles table. Until this runs, the list on
+     the screen is the built-in example set; once a session exists the real
+     accounts replace it, so what is listed is what can actually sign in. */
+  function loadAccountsFromDb() {
+    var session = AUTH.session();
+    if (!session || !session.token || CONFIG.db.mode !== 'supabase') return Promise.resolve(false);
+    return AUTH.fresh().then(function (s2) {
+      return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?select=id,email,full_name,username,role&order=username', { headers: DB.h(s2) });
+    }).then(function (r) { return r.ok ? r.json() : null; }).then(function (rows) {
+      if (!rows || !rows.length) return false;
+      ACCOUNTS.length = 0;
+      rows.forEach(function (p) {
+        ACCOUNTS.push({ id: p.id, name: p.full_name || p.username || p.email || '', username: p.username || '',
+          role: p.role, privileges: [], fromDb: true,
+          reserved: String(p.username || '').toLowerCase() === 'helframawy' });
+      });
+      return true;
+    }).catch(function () { return false; });
+  }
+
   function usernameFor(fullName) {
     var parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
     if (parts.length < 2) return '';
@@ -1983,7 +2003,8 @@
       return '<tr><td><strong>' + esc(a.name) + '</strong></td>' +
         '<td class="mono">' + esc(a.username) + '</td>' +
         '<td>' + esc(ROLE_LABEL[a.role] || a.role) + '</td>' +
-        '<td class="num muted">' + a.privileges.length + ' of ' + PRIVILEGES.length + '</td>' +
+        '<td class="num muted">' + (a.fromDb ? '<span class="small muted">set by the role</span>'
+          : a.privileges.length + ' of ' + PRIVILEGES.length) + '</td>' +
         '<td class="right"><a class="btn btn-sm btn-ghost" href="#/users/' + encodeURIComponent(a.id) + '">' +
           (canManage ? 'Privileges' : 'View') + '</a></td></tr>';
     }).join('');
@@ -2013,7 +2034,7 @@
       '<div class="priv-wrap"><div class="priv-title">Privileges for this account</div>' + privilegeList([], !canManage) + '</div>' +
       '<div class="u-err" id="u-err" role="alert"></div></div>' +
       '<div class="card-foot"><button class="btn btn-accent" data-action="account-create"' + (canManage ? '' : ' disabled') + '>Create the account</button>' +
-      '<span class="small muted">Saved in this session only: accounts switch on with sign-in and the database.</span></div></section>';
+      '<span class="small muted">The account is created in the database with its own sign-in, and the person can use it straight away.</span></div></section>';
 
     var matrix = '<section class="card"><div class="card-head"><div><h2>What each role can do</h2>' +
         '<div class="sub">Read from the same list the menu and the pages use, so it cannot drift</div></div>' +
@@ -2043,7 +2064,9 @@
           '<div class="actions"><a class="btn btn-ghost" href="#/hierarchy">' + icon('i-grid') + 'Hierarchy</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Accounts</h2>' +
           '<div class="sub">' + ACCOUNTS.length + (ACCOUNTS.length === 1 ? ' account' : ' accounts') + '</div></div>' +
-          '<div class="right"><span class="chip pending">Session only until sign-in is on</span></div></div>' +
+          '<div class="right">' + (ACCOUNTS.some(function (a) { return a.fromDb; })
+            ? '<span class="chip ok">Saved in the database</span>'
+            : '<span class="chip pending">Session only until sign-in is on</span>') + '</div></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th class="num">Privileges</th><th></th></tr></thead><tbody>' +
           rows + '</tbody></table></div></section>' + matrix + createForm,
       actions: ''
@@ -4532,7 +4555,8 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()]).then(function () { route(); });
+        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
+      .then(function () { return loadAccountsFromDb(); }).then(function () { route(); });
       });
       return;
     }
@@ -4851,6 +4875,7 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()]).then(function () { route(); });
+    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
+      .then(function () { return loadAccountsFromDb(); }).then(function () { route(); });
   }
 })();
