@@ -3566,7 +3566,7 @@
     if (!rows.length) {
       return { title: 'All incidents',
         html: head + emptyState('No incidents yet',
-          'Reports appear here the moment a deputy submits one. Nothing has been submitted yet.', 'i-report'),
+          'A report you save without submitting waits here as a draft, visible to you and to the Security Manager. Nothing has been written yet.', 'i-report'),
         actions: '' };
     }
 
@@ -3588,6 +3588,26 @@
         '<div class="card-foot"><span class="small muted">Closing a report marks it reviewed. Only the Security Manager closes a report.</span></div></section>'
       : '';
 
+    /* Drafts: written, not sent. The author sees his own, the Security Manager
+       sees every draft, and nothing here counts as submitted. */
+    var drafts = rows.filter(function (r) { return r.status === 'draft'; });
+    var canSubmit = sess && ['deputy_security_manager', 'security_manager', 'administrator'].indexOf(sess.role) >= 0;
+    var draftBlock = drafts.length
+      ? '<section class="card"><div class="card-head"><div><h2>Drafts</h2>' +
+          '<div class="sub">' + drafts.length + (drafts.length === 1 ? ' report is' : ' reports are') +
+          ' written and not sent yet</div></div>' +
+          '<div class="right"><span class="chip">Not in the queue</span></div></div>' +
+        '<div class="table-wrap"><table class="data"><thead><tr><th>Incident code</th><th>Incident title</th><th>Last saved</th><th></th></tr></thead><tbody>' +
+        drafts.map(function (r) {
+          return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.title || 'Untitled incident') + '</td>' +
+            '<td class="muted">' + esc(fmtDate(r.created_at)) + '</td>' +
+            '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(r.id) + '">Open it</a> ' +
+            (canSubmit ? '<button class="btn btn-sm btn-accent" data-action="incident-submit" data-id="' + esc(r.dbId) + '">Submit for review</button>' : '') +
+            '</td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="card-foot"><span class="small muted">A draft is visible to the person who wrote it and to the Security Manager, and it reaches the review queue only when it is submitted.</span></div></section>'
+      : '';
+
     var body = '<div class="table-wrap"><table class="data"><thead><tr>' +
         '<th>Status</th><th>Incident code</th><th>Incident title</th><th></th>' +
       '</tr></thead><tbody>' +
@@ -3600,7 +3620,7 @@
       }).join('') + '</tbody></table></div>';
 
     return { title: 'All incidents',
-      html: head + queue + '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
+      html: head + draftBlock + queue + '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
         '<div class="sub">' + rows.length + (rows.length === 1 ? ' incident' : ' incidents') + ' · newest first</div></div></div>' +
         body + '</section>',
       actions: '' };
@@ -4707,6 +4727,14 @@
         .catch(function (err) { window.alert(err.message); });
       return;
     }
+    if (action === 'incident-submit') {
+      var sid = el.getAttribute('data-id');
+      el.disabled = true;
+      DB.setStatus(sid, 'submitted').then(function () { return DB.load(); }).then(function () {
+        route();
+      }).catch(function (err) { el.disabled = false; window.alert(err.message); });
+      return;
+    }
     if (action === 'incident-close') {
       var cid = el.getAttribute('data-id');
       DB.setStatus(cid, 'closed').then(function () { return DB.load(); }).then(function () { route(); })
@@ -4738,7 +4766,9 @@
         if (firstEl && firstEl.scrollIntoView) { try { firstEl.scrollIntoView({ block: 'center' }); firstEl.focus(); } catch (e) {} }
         return;
       }
-      var payload = { type: st.id, status: 'submitted', data: {} };
+      /* Saved, not sent: a report is written as a draft and only reaches the
+         review queue when its author submits it. */
+      var payload = { type: st.id, status: 'draft', data: {} };
       schema2.forEach(function (sec) {
         sec.fields.forEach(function (f) {
           if (f.type === 'auto' || f.type === 'files') return;
@@ -4754,14 +4784,14 @@
       payload.location = payload.data.location || payload.data.place || null;
       payload.summary = payload.data.summary || payload.data.title || (st.name + ' reported');
       var msg = document.getElementById('save-msg');
-      if (msg) { msg.textContent = 'Saving…'; msg.hidden = false; }
+      if (msg) { msg.textContent = 'Saving the draft…'; msg.hidden = false; }
       DB.createIncident(payload).then(function () {
         return DB.load();
       }).then(function () {
         location.hash = '#/incidents/all';
         route();
         var box = document.getElementById('save-msg');
-        if (box) { box.textContent = 'Saved to the database.'; box.hidden = false; }
+        if (box) { box.textContent = 'Saved as a draft. It stays out of the review queue until you submit it.'; box.hidden = false; }
       }).catch(function (err) {
         var box2 = document.getElementById('save-msg');
         if (box2) { box2.textContent = err.message; box2.hidden = false; } else { window.alert(err.message); }
