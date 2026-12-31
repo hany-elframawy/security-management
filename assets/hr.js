@@ -70,7 +70,10 @@
       var days = daysInMonth(month), cells = [], t = { D: 0, O: 0, L: 0, S: 0, PH: 0, COD: 0, A: 0 };
       for (var d = 1; d <= days; d++) {
         if (!onRoll(p, month, d)) { cells.push(''); continue; }
-        var c = dayCode(i, month, d);
+        /* A day saved in the database wins over the built-in sheet. */
+        var key = p.code + '|' + dayKey(month, d);
+        var saved = (window.SMAO && window.SMAO.db && window.SMAO.db.att) ? window.SMAO.db.att[key] : null;
+        var c = saved || dayCode(i, month, d);
         cells.push(c); t[c] += 1;
       }
       var hours = t.D * HOURS_PER_DAY;
@@ -152,8 +155,14 @@
         '<td colspan="7" class="att-countspacer"></td></tr>';
     }).join('');
 
+    var canEdit = canEditAttendance();
     var body = rows.map(function (r) {
-      var cells = r.cells.map(function (c) {
+      var cells = r.cells.map(function (c, di) {
+        var day = di + 1;
+        if (canEdit && c) {
+          return '<td class="att-cell ' + c.toLowerCase() + ' editable" data-kaction="att-cell" data-person="' + esc(r.person.code) + '"' +
+            ' data-day="' + esc(dayKey(idx, day)) + '" role="button" tabindex="0" title="Change ' + esc(r.person.name) + ' on ' + day + '">' + c + '</td>';
+        }
         return '<td class="att-cell ' + (c ? c.toLowerCase() : 'gone') + '">' + (c || '') + '</td>';
       }).join('');
       return '<tr><td class="att-sn">' + r.person.sn + '</td>' +
@@ -286,6 +295,27 @@
     });
     return 'EMP-' + (top + 1);
   }
+  function canEditAttendance() {
+    var s = window.SMAO && window.SMAO.auth ? window.SMAO.auth.session() : null;
+    return !!(s && (s.role === 'administrator' || s.role === 'security_manager'));
+  }
+
+  /* The little code picker that opens on a day cell. */
+  function attPicker(personCode, day, current) {
+    var box = document.getElementById('att-picker');
+    if (box) box.remove();
+    box = document.createElement('div');
+    box.id = 'att-picker';
+    box.className = 'att-picker';
+    box.innerHTML = CODES.map(function (c) {
+      return '<button type="button" class="att-pick ' + c.cls + (c.code === current ? ' is-on' : '') + '"' +
+        ' data-kaction="att-set" data-person="' + esc(personCode) + '" data-day="' + esc(day) + '" data-code="' + esc(c.code) + '">' +
+        '<span class="att-code ' + c.cls + '">' + esc(c.code) + '</span> ' + esc(c.label) + '</button>';
+    }).join('') + '<button type="button" class="att-pick cancel" data-kaction="att-cancel">Cancel</button>';
+    document.body.appendChild(box);
+    return box;
+  }
+
   function canEditManpower() {
     var s = window.SMAO && window.SMAO.auth ? window.SMAO.auth.session() : null;
     return !!(s && (s.role === 'security_manager' || s.role === 'administrator'));
@@ -595,7 +625,32 @@
         attState.page += Number(el.getAttribute('data-dir'));
         var path = (location.hash || '').replace(/^#/, '');
         var mm = path.match(/^\/attendance\/\d{4}\/(\d{1,2})$/);
-        if (mm) { var host = document.getElementById('view'); if (host) { var out = viewMonth(Number(mm[1])); host.innerHTML = out.html; } }
+        if (mm) { var host = document.getElementById('view'); if (host) { host.innerHTML = viewMonth(Number(mm[1])); } }
+      }
+      if (ka === 'att-cell') {
+        var box0 = attPicker(el.getAttribute('data-person'), el.getAttribute('data-day'), el.textContent.trim());
+        var rect = el.getBoundingClientRect();
+        box0.style.top = (rect.bottom + window.scrollY + 4) + 'px';
+        box0.style.left = Math.max(8, rect.left + window.scrollX - 70) + 'px';
+        return;
+      }
+      if (ka === 'att-cancel') {
+        var bc = document.getElementById('att-picker');
+        if (bc) bc.remove();
+        return;
+      }
+      if (ka === 'att-set') {
+        var pcode = el.getAttribute('data-person'), aday = el.getAttribute('data-day'), acode = el.getAttribute('data-code');
+        if (!canEditAttendance()) { window.alert('Your role cannot change attendance.'); return; }
+        var adb = window.SMAO && window.SMAO.db;
+        if (!adb || !window.SMAO.config.db.writesEnabled) { window.alert('Saving is switched off in this build.'); return; }
+        adb.setAttendance(pcode, aday, acode).then(function () {
+          var bx = document.getElementById('att-picker'); if (bx) bx.remove();
+          var p2 = (location.hash || '').replace(/^#/, '');
+          var m2 = p2.match(/^\/attendance\/\d{4}\/(\d{1,2})$/);
+          if (m2) { var h2 = document.getElementById('view'); if (h2) h2.innerHTML = viewMonth(Number(m2[1])); }
+        }).catch(function (err) { window.alert(err.message); });
+        return;
       }
       if (ka === 'staff-resign') {
         var code2 = el.getAttribute('data-code');
