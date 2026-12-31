@@ -5001,7 +5001,13 @@
 
   /* Expose the config so the next stage (Supabase wiring) has one entry point. */
   window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store, db: DB, auth: AUTH,
-                  route: route };
+                  route: route,
+                  /* The live zone list, so other sections (emergency plans) show
+                     exactly the zones this register shows. */
+                  zones: function () {
+                    return locations().filter(function (l) { return l.active; })
+                      .map(function (l) { return { id: l.id, name: l.name }; });
+                  } };
 
   /* The incidents come from the database now, so the first render waits for
      them; if the read fails the app still opens and says so. */
