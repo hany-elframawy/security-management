@@ -614,6 +614,44 @@
         fields: d, total_value: r.total_value
       };
     },
+    people: [],
+    loadPeople: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('manpower_people?select=*&order=sn.asc'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        DB.people = rows; return rows;
+      }).catch(function () { DB.people = []; return []; });
+    },
+    createPerson: function (person) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to add a person.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('manpower_people'), {
+          method: 'POST',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(person)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the save (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
+    updatePerson: function (code, changes) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change a person.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('manpower_people?code=eq.' + encodeURIComponent(code)), {
+          method: 'PATCH',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(changes)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
     perms: [],
     loadPermissions: function () {
       var sess = AUTH.session();
@@ -3871,7 +3909,7 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadPermissions()]).then(function () { route(); });
+        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople()]).then(function () { route(); });
       });
       return;
     }
@@ -4062,6 +4100,6 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    Promise.all([DB.load(), DB.loadPermissions()]).then(function () { route(); });
+    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople()]).then(function () { route(); });
   }
 })();
