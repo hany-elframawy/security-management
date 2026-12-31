@@ -1409,11 +1409,14 @@
             /* A person who is suspended or has left keeps no way in, even if the
                login itself still exists. Profiles with no person are not touched. */
             if (!p.person_code) return p;
-            return window.fetch(db.supabaseUrl + '/rest/v1/manpower_people?select=status&code=eq.' + encodeURIComponent(p.person_code), {
-              headers: auth
-            }).then(function (r3) { return r3.ok ? r3.json() : []; }).then(function (pr) {
-              var st = (pr && pr[0] && pr[0].status) || 'active';
-              if (st !== 'active') return { blocked: st };
+            /* read through a definer function: the person's own status row is
+               hidden from them by the same rule that blocks them */
+            return window.fetch(db.supabaseUrl + '/rest/v1/rpc/smao_my_person_status', {
+              method: 'POST', headers: auth, body: '{}'
+            }).then(function (r3) { return r3.ok ? r3.text() : '"active"'; }).then(function (t3) {
+              var st = 'active';
+              try { st = JSON.parse(t3); } catch (e) { st = String(t3).replace(/"/g, '') || 'active'; }
+              if (st && st !== 'active') return { blocked: st };
               return p;
             });
           }).then(function (p) {
