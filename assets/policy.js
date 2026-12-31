@@ -304,17 +304,17 @@
       '<section class="card"><div class="card-head"><div><h2>' + (d ? 'Edit ' + (isProc ? 'procedure' : 'policy') : 'New ' + (isProc ? 'procedure' : 'policy')) + '</h2>' +
         '<div class="sub">' + (d ? esc(d.number) + ' · revision ' + d.revision : 'Nothing is saved until you press Save') + '</div></div></div>' +
       '<div class="card-body"><div class="po-form">' +
-        field('Title', 'po-title', d ? d.title : '', { wide: true, hint: 'One line naming the document' }) +
-        field(isProc ? 'Procedure number' : 'Policy number', 'po-number', d ? d.number : (isProc ? 'PRO-' : 'POL-'), { hint: 'For example POL-SEC-01' }) +
-        field('Owner', 'po-owner', d ? d.owner_name : '', { hint: 'Who is answerable for this document' }) +
-        field('Last review date', 'po-review', d && d.last_reviewed ? d.last_reviewed : '', { type: 'date' }) +
-        field('Status', 'po-status', '', { select: statusOpts }) +
-        (isProc ? field('Serves which policy', 'po-parent', '', { select: parentOpts, wide: true }) : '') +
+        field('Title', 'pof-title', d ? d.title : '', { wide: true, hint: 'One line naming the document' }) +
+        field(isProc ? 'Procedure number' : 'Policy number', 'pof-number', d ? d.number : (isProc ? 'PRO-' : 'POL-'), { hint: 'For example POL-SEC-01' }) +
+        field('Owner', 'pof-owner', d ? d.owner_name : '', { hint: 'Who is answerable for this document' }) +
+        field('Last review date', 'pof-review', d && d.last_reviewed ? d.last_reviewed : '', { type: 'date' }) +
+        field('Status', 'pof-status', '', { select: statusOpts }) +
+        (isProc ? field('Serves which policy', 'pof-parent', '', { select: parentOpts, wide: true }) : '') +
         '<div class="fld wide"><label class="f-lbl" for="po-docx">Fill the text from a Word file</label>' +
           '<input class="inp" id="po-docx" type="file" accept=".docx">' +
           '<p class="f-hint">Choose a .docx and its text lands in the box below, ready to edit. Nothing is uploaded anywhere: the file is read in this page.</p></div>' +
-        field('Text', 'po-text', d ? d.body : '', { area: true, rows: 14, wide: true, hint: 'Paste the policy or procedure here, or let the Word file fill it' }) +
-        (isProc ? field('Steps', 'po-steps', stepText, { area: true, rows: 8, wide: true, hint: 'One step per line. They are numbered in the order written.' }) : '') +
+        field('Text', 'pof-text', d ? d.body : '', { area: true, rows: 14, wide: true, hint: 'Paste the policy or procedure here, or let the Word file fill it' }) +
+        (isProc ? field('Steps', 'pof-steps', stepText, { area: true, rows: 8, wide: true, hint: 'One step per line. They are numbered in the order written.' }) : '') +
       '</div>' +
       '<div class="k-actions" style="margin-top:12px"><button class="btn btn-accent" data-po="save" data-id="' + esc(d ? d.id : '') + '" data-kind="' + (isProc ? 'procedure' : 'policy') + '">Save</button>' +
         '<span class="small muted" id="po-msg">' + (d ? 'Editing revision ' + d.revision : 'A new document starts as a draft.') + '</span></div>' +
@@ -404,15 +404,15 @@
   function save(el) {
     var id = el.getAttribute('data-id');
     var kind = el.getAttribute('data-kind');
-    var title = val('po-title'), number = val('po-number');
+    var title = val('pof-title'), number = val('pof-number');
     if (!title) { msg('The title is needed.'); return; }
     if (!number) { msg('The number is needed.'); return; }
-    var chosen = val('po-status');
+    var chosen = val('pof-status');
     var row = {
       kind: kind, number: number, title: title,
-      owner_name: val('po-owner') || null,
-      last_reviewed: val('po-review') || null,
-      body: val('po-text') || null,
+      owner_name: val('pof-owner') || null,
+      last_reviewed: val('pof-review') || null,
+      body: val('pof-text') || null,
       docx_name: state.docxName || null
     };
     var cur = id ? state.docs.filter(function (x) { return x.id === id; })[0] : null;
@@ -420,7 +420,7 @@
     else if (chosen === 'effective' && cur.status !== 'effective') row.status = 'effective';
     else if (chosen === 'draft' && cur.status === 'effective') row.status = 'draft';
     if (kind === 'procedure') {
-      var parent = val('po-parent');
+      var parent = val('pof-parent');
       row.parent_id = parent || null;
     }
     msg('Saving…');
@@ -430,7 +430,7 @@
     work.then(function (rows) {
       var docId = id || (rows && rows[0] && rows[0].id);
       if (!docId) throw new Error('The document was not saved.');
-      var stepsRaw = val('po-steps');
+      var stepsRaw = val('pof-steps');
       if (kind !== 'procedure' || !stepsRaw) return docId;
       var lines = stepsRaw.split('\n').map(function (l) { return l.trim(); }).filter(Boolean);
       return P.req('policy_steps?document_id=eq.' + encodeURIComponent(docId), { method: 'DELETE' })
@@ -484,17 +484,17 @@
 
     document.addEventListener('change', function (e) {
       var id = e.target && e.target.id;
-      if (id === 'po-kind' || id === 'po-status' || id === 'po-owner') {
-        state[id === 'po-kind' ? 'kind' : id === 'po-status' ? 'status' : 'owner'] = e.target.value;
+      if (id === 'po-kind' || id === 'pof-status' || id === 'pof-owner') {
+        state[id === 'po-kind' ? 'kind' : id === 'pof-status' ? 'status' : 'owner'] = e.target.value;
         var host = document.getElementById('view');
         if (host) host.innerHTML = P.listView();
         return;
       }
-      if (id === 'po-docx' && e.target.files && e.target.files[0]) {
+      if (id === 'pof-docx' && e.target.files && e.target.files[0]) {
         var file = e.target.files[0];
         msg('Reading ' + file.name + '…');
         P.docxText(file).then(function (text) {
-          var box = document.getElementById('po-text');
+          var box = document.getElementById('pof-text');
           if (box) { box.value = text; box.dispatchEvent(new Event('input', { bubbles: true })); }
           state.docxName = file.name;
           msg('Filled from ' + file.name + ' · ' + text.split(/\s+/).filter(Boolean).length + ' words. Edit it if anything needs changing, then Save.');
