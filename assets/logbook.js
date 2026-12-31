@@ -221,7 +221,7 @@
 
   function submitShift() {
     var lb = state.logbook || {};
-    var q = 'handover_tasks?select=id,task,status,origin_day,origin_shift,responsible_day,responsible_shift' +
+    var q = 'handover_tasks_live?select=id,task,status,origin_day,origin_shift,responsible_day,responsible_shift' +
       '&origin_day=eq.' + lb.day_date + '&origin_shift=eq.' + lb.shift_code + '&status=eq.pending';
     state.err = ''; state.msg = '';
     req(q).then(function (rows) {
