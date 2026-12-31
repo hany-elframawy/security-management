@@ -405,7 +405,14 @@
   var bound = false;
 
   function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
-  function msg(text) { var m = document.getElementById('po-msg'); if (m) m.textContent = text; }
+  function msg(text) {
+    var m = document.getElementById('po-msg');
+    if (m) { m.textContent = text; return; }
+    /* The form pages have no message line of their own: say it where the eye
+       already is, instead of writing it into nothing. */
+    if (/^(Saving…|Reading )/.test(text)) return;
+    if (window.SMAO_FAIL) window.SMAO_FAIL(new Error(text), 'policy');
+  }
 
   function reload() {
     state.loaded = false;
