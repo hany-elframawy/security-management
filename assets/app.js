@@ -1776,6 +1776,8 @@
     rostered.forEach(function (o) { if (o.person_code) already[String(o.person_name).toLowerCase()] = true; });
     var people = (DB.people || []).filter(function (p) {
       if (p.archived || p.resigned_on) return false;
+      /* A suspended officer stays on the register but is not offered for a shift. */
+      if (p.status === 'suspended' || p.status === 'resigned') return false;
       if (!/officer/i.test(String(p.role || ''))) return false;
       /* An officer belongs to a shift: the picker offers the officers of this
          shift, plus anyone who has no shift set yet. */
@@ -2007,10 +2009,11 @@
       opts = opts || {};
       var cls = 'oc-node' + (opts.cls ? ' ' + opts.cls : '');
       var shift = p.shift_code ? '<span class="c">' + esc(shiftLabelOf(p.shift_code)) + '</span>' : '';
+      var susp = p.status === 'suspended' ? '<span class="c" style="background:#fef3c7;color:#92400e">Suspended</span>' : '';
       return '<div class="' + cls + '">' +
         '<div class="n">' + esc(staffNameOf(p)) + '</div>' +
         '<div class="p">' + esc(opts.title || p.role || '') + '</div>' +
-        shift +
+        shift + susp +
         (p.code ? '<span class="k">' + esc(p.code) + '</span>' : '') +
       '</div>';
     }
@@ -2019,7 +2022,9 @@
         '<div class="p">' + esc(label) + '</div></div>';
     }
 
-    var people = (DB.people || []).filter(function (p) { return !p.resigned_on && !p.archived; });
+    var people = (DB.people || []).filter(function (p) {
+      return !p.archived && !p.resigned_on && p.status !== 'resigned';
+    });
     var byLevel = {};
     TITLE_LEVELS.forEach(function (l) { byLevel[l.key] = []; });
     var loose = [];
