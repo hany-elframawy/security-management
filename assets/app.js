@@ -1200,6 +1200,8 @@
       crumb: ['Permissions', 'Form'] },
     { re: /^\/roster(\/\d{4}-\d{2}-\d{2})?$/, view: viewRoster, nav: 'roster', title: 'Daily roster',
       crumb: ['Workspace', 'Daily roster'] },
+    { re: /^\/policy(\/.*)?$/,      view: viewPolicy,      nav: 'policy',      title: 'Policies and procedures',
+      crumb: ['Workspace', 'Policies and procedures'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Zones',
       crumb: ['Settings', 'Zones'] },
     { re: /^\/keys(\/.*)?$/,       view: viewKeys,        nav: 'keys',        title: 'Keys Management',
@@ -1533,17 +1535,18 @@
     users: 'Users & accounts', manpower: 'Manpower', attendance: 'Attendance', dashboard: 'Dashboard',
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
-    turnover: 'Monthly turnover'
+    turnover: 'Monthly turnover',
+    policy: 'Policies and procedures'
   };
 
   var ROLE_SECTIONS = {
     security_manager: '*',
     deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
       'roster', 'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook'],
-    supervisor: ['home', 'roster', 'logbook'],
+      'monthly', 'turnover', 'policy'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy'],
+    supervisor: ['home', 'roster', 'logbook', 'policy'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -2785,6 +2788,15 @@
   function viewHR() {
     if (window.SMAO_HR) return window.SMAO_HR.view();
     return { title: 'Attendance', html: '<section class="card"><div class="card-body"><p>The attendance sheet could not load.</p></div></section>' };
+  }
+
+  /* Policies and procedures live in assets/policy.js: a form the client fills
+     himself, or fills from a Word file, with numbered steps, the reading log
+     and a print. This is only the door to it. */
+  function viewPolicy() {
+    if (window.SMAO_POLICY) return window.SMAO_POLICY.view();
+    return { title: 'Policies and procedures', html: '<section class="card"><div class="card-body">'
+      + '<p>The policies section could not load.</p></div></section>' };
   }
 
   /* Keys Management lives in assets/keys.js: the client's own field list, and counts
@@ -4921,13 +4933,16 @@
   window.addEventListener('hashchange', route);
 
   /* Expose the config so the next stage (Supabase wiring) has one entry point. */
-  window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store, db: DB, auth: AUTH };
+  window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store, db: DB, auth: AUTH,
+                  route: route };
 
   /* The incidents come from the database now, so the first render waits for
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
     Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
-      .then(function () { return loadAccountsFromDb(); }).then(function () { route(); });
+      .then(function () { return loadAccountsFromDb(); })
+    .then(function () { return window.SMAO_POLICY ? window.SMAO_POLICY.load() : null; })
+    .then(function () { route(); });
   }
 })();
