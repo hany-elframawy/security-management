@@ -183,6 +183,9 @@
         '<button class="btn" data-kaction="att-word" data-month="' + idx + '">Download the month as a document</button>' +
         '<span class="chip pending">Proposal · sample rows</span></div>' +
       monthTabs(idx) + legend() +
+      (canEditAttendance()
+        ? '<p class="small muted no-print" style="margin:-4px 0 10px">Click any day to change its code. Every change is saved to the database straight away.</p>'
+        : (liveRegister() ? '' : '<p class="small muted no-print" style="margin:-4px 0 10px">This is the sample sheet, so the days cannot be changed. Add people to the manpower register and the sheet becomes editable.</p>')) +
       '<div class="k-tools no-print">' +
         '<input class="inp" id="a-q" type="search" placeholder="Search name, code or role" aria-label="Search the sheet" value="' + esc(attState.q) + '">' +
         '<select class="inp" id="a-role" aria-label="Filter by role"><option value="">All roles</option>' +
@@ -297,7 +300,10 @@
   }
   function canEditAttendance() {
     var s = window.SMAO && window.SMAO.auth ? window.SMAO.auth.session() : null;
-    return !!(s && (s.role === 'administrator' || s.role === 'security_manager'));
+    if (!s || !(s.role === 'administrator' || s.role === 'security_manager')) return false;
+    /* Only a person on the register can carry attendance: the sample sheet is
+       not in the database, so its cells stay read-only until real people exist. */
+    return liveRegister();
   }
 
   /* The little code picker that opens on a day cell. */
