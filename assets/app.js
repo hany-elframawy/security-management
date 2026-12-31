@@ -837,15 +837,29 @@
         return r.roster_date === iso && r.shift_code === shiftCode && (r.role || 'officer') === 'officer' && r.person_code;
       });
       if (!entries.length) return Promise.resolve(0);
+      var codes = entries.map(function (r) { return r.person_code; });
+      /* A row the administrator typed by hand is never overwritten: it is field
+         work. A sample row is ours, so the approved roster takes it over first,
+         which is what makes the sheet say where each day came from. */
       return AUTH.fresh().then(function (s2) {
-        var rows = entries.map(function (r) {
-          return { person_code: r.person_code, day: iso, code: 'D', source: 'roster',
-                   shift_code: shiftCode, roster_entry_id: r.id, roster_status: 'approved', stale: false };
-        });
         var h = DB.h(s2);
-        h.Prefer = 'resolution=ignore-duplicates,return=minimal';
-        return window.fetch(DB.url('attendance_days?on_conflict=person_code,day'), {
-          method: 'POST', headers: h, body: JSON.stringify(rows)
+        h.Prefer = 'return=minimal';
+        return window.fetch(DB.url('attendance_days?day=eq.' + iso + '&shift_code=eq.' + shiftCode +
+          '&source=eq.sample&person_code=in.(' + codes.join(',') + ')'), {
+          method: 'PATCH', headers: h,
+          body: JSON.stringify({ source: 'roster', roster_status: 'approved', stale: false, code: 'D' })
+        });
+      }).then(function () {
+        return AUTH.fresh().then(function (s2) {
+          var rows = entries.map(function (r) {
+            return { person_code: r.person_code, day: iso, code: 'D', source: 'roster',
+                     shift_code: shiftCode, roster_entry_id: r.id, roster_status: 'approved', stale: false };
+          });
+          var h2 = DB.h(s2);
+          h2.Prefer = 'resolution=ignore-duplicates,return=minimal';
+          return window.fetch(DB.url('attendance_days?on_conflict=person_code,day'), {
+            method: 'POST', headers: h2, body: JSON.stringify(rows)
+          });
         });
       }).then(function (r) {
         if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the attendance (' + r.status + '). ' + t.slice(0, 160)); });
