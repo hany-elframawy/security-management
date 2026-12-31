@@ -17,13 +17,13 @@ window.SMAO_CONFIG = {
 
   /* Data source: project security-management, eu-central-1 (Frankfurt). */
   db: {
-    mode: 'local',                 // 'local' | 'supabase'
+    mode: 'supabase',              // 'local' | 'supabase'
     supabaseUrl: 'https://ddgmoogyaktqewgkdptt.supabase.co',
     supabaseAnonKey: 'sb_publishable_woeLMCgI7M041iUd83U82A_Tls6t24O',
     project: 'security-management',
     region: 'eu-central-1 (Frankfurt)',
     table: 'incidents',
-    writesEnabled: false
+    writesEnabled: true
   },
   /* Sign-in accounts live in assets/accounts.js: a salt and a PBKDF2 hash per
      account, never a password. The accounts table replaces that file when the
