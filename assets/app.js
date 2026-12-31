@@ -1539,8 +1539,9 @@
     admin: 'Administrator',
     supervisor: 'Shift supervisor',
     security_officer: 'Security officer',
-    operation_manager: 'Operation Manager',
-    ceo: 'CEO'
+    operation_manager: 'Operations Manager',
+    general_manager_operations: 'General Manager – Operations',
+    ceo: 'Executive Director'
   };
 
   /* ------------------------------------------------------- what a role opens
@@ -1570,8 +1571,12 @@
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
-    operation_manager: ['home', 'policy', 'password'],
-    ceo: ['home', 'policy', 'password']
+    /* The three levels above the Security Manager sit in the chain of command
+       only. They hold no screen until the user maps their permissions: no
+       incidents, no roster, no policies. */
+    operation_manager: [],
+    general_manager_operations: [],
+    ceo: []
   };
 
   function canSee(sec) {
@@ -1834,6 +1839,8 @@
   function viewHierarchy() {
     function shown(a) { return !a.archived && !(hierHideExamples && a.example); }
     var ceos = ACCOUNTS.filter(function (a) { return a.role === 'ceo' && shown(a); });
+    var gms = ACCOUNTS.filter(function (a) { return a.role === 'general_manager_operations' && shown(a); });
+    var oms = ACCOUNTS.filter(function (a) { return a.role === 'operation_manager' && shown(a); });
     var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && shown(a); });
     var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && shown(a); });
     var examplesShown = ACCOUNTS.filter(function (a) { return a.example && !a.archived; }).length;
@@ -1903,9 +1910,17 @@
     }).join('');
 
     var tree = '<div class="hier2">' +
-      '<div class="h2-label">Chief Executive</div>' +
+      '<div class="h2-label">Executive Director</div>' +
       '<div class="h2-row">' + (ceos.length ? ceos.map(function (a) { return hierNode(a, 'is-ceo'); }).join('')
-        : hierEmpty('No CEO account yet', 'Add one on the Users & accounts screen')) + '</div>' +
+        : hierEmpty('Executive Director · position only', 'In the chain, no system access')) + '</div>' +
+      '<div class="h2-stem"></div>' +
+      '<div class="h2-label">General Manager – Operations</div>' +
+      '<div class="h2-row">' + (gms.length ? gms.map(function (a) { return hierNode(a, 'is-gm'); }).join('')
+        : hierEmpty('General Manager – Operations · position only', 'In the chain, no system access')) + '</div>' +
+      '<div class="h2-stem"></div>' +
+      '<div class="h2-label">Operations Manager</div>' +
+      '<div class="h2-row">' + (oms.length ? oms.map(function (a) { return hierNode(a, 'is-om'); }).join('')
+        : hierEmpty('Operations Manager · position only', 'In the chain, no system access')) + '</div>' +
       '<div class="h2-stem"></div>' +
       '<div class="h2-label">Security Manager</div>' +
       '<div class="h2-row">' + (managers.length ? managers.map(function (a) { return hierNode(a, 'is-manager'); }).join('')
@@ -1927,7 +1942,9 @@
       '</div>' +
     '</div>';
 
-    var summary = (ceos.length ? ceos.length + ' chief executive · ' : '') +
+    var summary = (ceos.length ? ceos.length + ' executive director · ' : '') +
+      (gms.length ? gms.length + ' general manager · ' : '') +
+      (oms.length ? oms.length + ' operations manager · ' : '') +
       managers.length + ' ' + (managers.length === 1 ? 'manager' : 'managers') + ' · ' +
       branches.length + ' shift branches · ' +
       officerTotal + ' security officer' + (officerTotal === 1 ? '' : 's') + ' on shift · ' +
@@ -1939,7 +1956,7 @@
       title: 'Hierarchy',
       html: css2 + '<div class="page-head"><div>' +
           '<p class="eyebrow">Team</p><h1>Hierarchy</h1>' +
-          '<p class="lede">The chain of command as it stands: the Chief Executive, then the Security Manager, then one branch for each shift. ' +
+          '<p class="lede">The chain of command as it stands: the Executive Director, the General Manager – Operations, the Operations Manager, then the Security Manager, then one branch for each shift. ' +
           'Inside a branch the deputy comes first, the shift supervisor under him, and only the security officers rostered on that shift. ' +
           'Anyone on the Manpower register who is not on a shift is listed apart.</p>' +
         '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
@@ -2100,8 +2117,9 @@
           '<option value="security_manager">Security Manager</option>' +
           '<option value="administrator">Administrator</option>' +
           '<option value="supervisor">Shift supervisor</option>' +
-          '<option value="operation_manager">Operation Manager</option>' +
-          '<option value="ceo">CEO</option></select></div>' +
+          '<option value="operation_manager">Operations Manager</option>' +
+          '<option value="general_manager_operations">General Manager – Operations</option>' +
+          '<option value="ceo">Executive Director</option></select></div>' +
       '</div>' +
       '<div class="priv-wrap"><div class="priv-title">Privileges for this account</div>' + privilegeList([], !canManage) + '</div>' +
       '<div class="u-err" id="u-err" role="alert"></div></div>' +
