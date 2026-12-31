@@ -31,3 +31,15 @@
 .ros-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .ros-actions .btn{margin-top:0}
 .chip.warn{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+
+/* Attendance cells: a dot means the day was written by an approved roster,
+   a dashed amber outline means the roster moved after that approval. */
+.att-cell.from-roster{position:relative}
+.att-cell.from-roster::after{content:"";position:absolute;left:3px;top:3px;width:4px;height:4px;border-radius:50%;background:#0f766e}
+.att-cell.is-stale{outline:1px dashed #b45309;outline-offset:-2px;background:#fffbeb}
+
+/* A date and a 24-hour time, side by side. Used by the incident forms so the
+   time is never shown as AM/PM by the browser's own picker. */
+.dtpair{display:flex;gap:8px;flex-wrap:wrap}
+.dtpair .dt-date{flex:1 1 160px}
+.dtpair .dt-time{flex:0 0 96px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
