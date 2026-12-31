@@ -55,7 +55,7 @@
     { code: 'NIGHT', name: 'Night', start: '23:00', end: '07:00' }
   ];
 
-  var state = { logbook: null, entries: [], manager: [], tasks: [], trail: [], msg: '', err: '', busy: false };
+  var state = { logbook: null, entries: [], manager: [], tasks: [], trail: [], clock: null, msg: '', err: '', busy: false };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -434,7 +434,12 @@
 
   function loadHandoverReport() {
     paint('<section class="card"><div class="card-body"><p>Reading the handover tasks…</p></div></section>');
-    req('handover_tasks_live?select=*&order=deadline_date.asc&limit=2000').then(function (rows) {
+    /* the period cards read the database clock, not the device clock, so a
+       wrong phone cannot move a month */
+    req('app_clock?select=today,this_month,this_year').then(function (c) {
+      state.clock = (c && c[0]) || null;
+      return req('handover_tasks_live?select=*&order=deadline_date.asc&limit=2000');
+    }).then(function (rows) {
       state.tasks = rows || []; paint(renderHandoverReport());
     }).catch(function (e) {
       paint('<section class="card"><div class="card-body"><p>The report could not load: ' + esc(e.message) + '</p></div></section>');
@@ -509,14 +514,16 @@
   }
 
   function renderCounts() {
-    var now = new Date(), y = now.getFullYear(), m = now.getMonth();
     var list = state.tasks;
-    var month = list.filter(function (t) { var d = new Date(t.created_at); return d.getFullYear() === y && d.getMonth() === m; });
-    var year = list.filter(function (t) { return new Date(t.created_at).getFullYear() === y; });
+    var c = state.clock || {};
+    var monthKey = c.this_month || '', yearKey = c.this_year || '';
+    var label = monthKey ? dayName(new Date(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)) - 1, 1)).replace(/^\w+, /, '') : '';
+    var month = list.filter(function (t) { return t.cairo_month === monthKey; });
+    var year = list.filter(function (t) { return String(t.cairo_month || '').slice(0, 4) === yearKey; });
     return openNowCard(list) +
-      countsCard('This month · ' + dayName(new Date(y, m, 1)).replace(/^\w+, /, '') + ' (raised in this month)', month) +
+      countsCard('This month · ' + label + ' (raised in this month, by the database clock)', month) +
       outsideLine(list, month) +
-      countsCard('This year · ' + y + ' (raised in this year)', year) +
+      countsCard('This year · ' + yearKey + ' (raised in this year, by the database clock)', year) +
       outsideLine(list, year);
   }
 
