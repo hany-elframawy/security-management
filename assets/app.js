@@ -998,6 +998,20 @@
         return r.json();
       });
     },
+    updateIncident: function (dbId, payload) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change this report.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('incidents?id=eq.' + encodeURIComponent(dbId)), {
+          method: 'PATCH',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(payload)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      });
+    },
     createIncident: function (payload) {
       var sess = AUTH.session();
       if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to save.'));
@@ -1200,6 +1214,8 @@
       crumb: ['Home'] },
     { re: /^\/incidents$/,          view: viewIncidents,   nav: 'incidents',   title: 'Security incident report',
       crumb: ['Security incident report'] },
+    { re: /^\/incidents\/edit\/([^\/]+)$/, view: viewDraftEdit, nav: 'incidents', title: 'Edit draft',
+      crumb: ['Workspace', 'Security incident report', 'Edit draft'] },
     { re: /^\/incidents\/new\/([a-z]+)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
@@ -1453,6 +1469,7 @@
 
   function route() {
     var path = (location.hash || '#/').replace(/^#/, '') || '/';
+    if (!/^\/incidents\/edit\//.test(path)) editingDraft = null;
     var match = null, params = null;
     for (var i = 0; i < ROUTES.length; i++) {
       var m = path.match(ROUTES[i].re);
@@ -3423,6 +3440,58 @@
     };
   }
 
+  /* A saved draft opened for editing: the record being changed and the answers
+     it already carries. Null on a fresh form. */
+  var editingDraft = null;
+
+  function viewDraftEdit(params) {
+    var want = decodeURIComponent(params[1]);
+    var row = (DB.incidents || []).filter(function (r) { return String(r.dbId) === want || String(r.id) === want; })[0];
+    if (!row) {
+      return { title: 'Draft not found', html: '<div class="page-head"><div><p class="eyebrow">Security incident report</p>' +
+        '<h1>Draft not found</h1><p class="lede">That report is no longer on the register.</p></div>' +
+        '<div class="actions"><a class="btn" href="#/incidents/all">All incidents</a></div></div>' };
+    }
+    editingDraft = { dbId: row.dbId, type: row.type, data: row.data || {} };
+    var out = viewForm([params[0], row.type]);
+    out.title = 'Edit draft · ' + (row.title || row.id || '');
+    return out;
+  }
+
+  /* The saved answers are put back into the form, so a draft continues where it
+     stopped instead of being retyped. */
+  function prefillDraft() {
+    if (!editingDraft) return;
+    var data = editingDraft.data || {};
+    Object.keys(data).forEach(function (fid) {
+      var v = data[fid];
+      var els = fieldNodes(fid);
+      if (!els.length) return;
+      if (els.length === 2 && els[1].getAttribute('data-part') === 'time') {
+        var parts = String(v).split('T');
+        els[0].value = parts[0] || '';
+        els[1].value = parts[1] || '';
+        els[0].dispatchEvent(new Event('input', { bubbles: true }));
+        return;
+      }
+      var el = els[0];
+      if (el.type === 'checkbox') {
+        var want = Array.isArray(v) ? v : [v];
+        els.forEach(function (e) { e.checked = want.indexOf(e.value) >= 0; });
+        if (els[0]) els[0].dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+      if (el.type === 'radio') {
+        els.forEach(function (e) { e.checked = String(e.value) === String(v); });
+        if (els[0]) els[0].dispatchEvent(new Event('change', { bubbles: true }));
+        return;
+      }
+      el.value = v == null ? '' : v;
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+      el.dispatchEvent(new Event('change', { bubbles: true }));
+    });
+  }
+
   function viewForm(params) {
     var t = typeOf(params[1]);
     crumbsFor(['Security incident report', t.name]);
@@ -3484,7 +3553,16 @@
           '<span class="form-count" id="form-count"></span>' +
         '</div>',
       actions: '',
-      after: function () { syncConditions(); validateAll(false); updateCounters(); }
+      after: function () {
+        prefillDraft();
+        syncConditions(); validateAll(false); updateCounters();
+        var b = document.querySelector('[data-action="incident-save"]');
+        if (b && editingDraft) {
+          b.setAttribute('data-action', 'incident-update');
+          b.setAttribute('data-id', editingDraft.dbId);
+          b.innerHTML = 'Save the draft';
+        }
+      }
     };
   }
 
@@ -3791,7 +3869,8 @@
         drafts.map(function (r) {
           return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.title || 'Untitled incident') + '</td>' +
             '<td class="muted">' + esc(fmtDate(r.created_at)) + '</td>' +
-            '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(r.id) + '">Open it</a> ' +
+            '<td class="right"><a class="btn btn-sm btn-accent" href="#/incidents/edit/' + esc(r.dbId) + '">Continue editing</a> ' +
+            '<a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(r.id) + '">View</a> ' +
             (canSubmit ? '<button class="btn btn-sm btn-accent" data-action="incident-submit" data-id="' + esc(r.dbId) + '">Submit for review</button>' : '') +
             '</td></tr>';
         }).join('') + '</tbody></table></div>' +
@@ -4972,6 +5051,56 @@
       var cid = el.getAttribute('data-id');
       DB.setStatus(cid, 'closed').then(function () { return DB.load(); }).then(function () { route(); })
         .catch(function (err) { window.alert(err.message); });
+      return;
+    }
+    if (action === 'incident-update') {
+      var stU = editingDraft ? typeOf(editingDraft.type) : null;
+      if (!stU) { window.alert('That draft could not be opened again. Reload the page and try once more.'); return; }
+      var schemaU = FORM_SCHEMA[stU.id] || [];
+      var missingU = [];
+      schemaU.forEach(function (sec) {
+        sec.fields.forEach(function (f) {
+          if (!f.required || f.type === 'auto' || f.type === 'files') return;
+          if (!isVisible(f)) return;
+          var vU = fieldValue(f.id);
+          if (vU === '' || (Array.isArray(vU) && !vU.length)) missingU.push(f);
+        });
+      });
+      if (missingU.length) {
+        missingU.forEach(function (f) { setError(f.id, 'Needed before the report can be saved.'); });
+        var mbU = document.getElementById('save-msg');
+        var mU = 'Still needed: ' + missingU.map(function (f) { return f.label; }).slice(0, 8).join(', ') +
+          (missingU.length > 8 ? ', and ' + (missingU.length - 8) + ' more' : '') + '. Nothing was saved.';
+        if (mbU) { mbU.textContent = mU; mbU.hidden = false; } else { window.alert(mU); }
+        return;
+      }
+      var payloadU = { type: stU.id, data: {} };
+      schemaU.forEach(function (sec) {
+        sec.fields.forEach(function (f) {
+          if (f.type === 'auto' || f.type === 'files') return;
+          if (!isVisible(f)) return;
+          var v2 = fieldValue(f.id);
+          if (v2 === '' || (Array.isArray(v2) && !v2.length)) return;
+          payloadU.data[f.id] = v2;
+        });
+      });
+      var occU = payloadU.data.occurred_date || payloadU.data.date_of_incident || payloadU.data.date;
+      if (occU) payloadU.occurred_at = occU;
+      payloadU.site = payloadU.data.site || null;
+      payloadU.location = payloadU.data.location || payloadU.data.place || null;
+      payloadU.summary = payloadU.data.summary || payloadU.data.title || (stU.name + ' reported');
+      var msgU = document.getElementById('save-msg');
+      if (msgU) { msgU.textContent = 'Saving the draft…'; msgU.hidden = false; }
+      DB.updateIncident(editingDraft.dbId, payloadU).then(function () {
+        return DB.load();
+      }).then(function () {
+        editingDraft = null;
+        location.hash = '#/incidents/all';
+        route();
+      }).catch(function (err) {
+        var boxU = document.getElementById('save-msg');
+        if (boxU) { boxU.textContent = err.message; boxU.hidden = false; } else { window.alert(err.message); }
+      });
       return;
     }
     if (action === 'incident-save') {
