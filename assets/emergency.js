@@ -61,9 +61,14 @@
   }
 
   function load() {
+    /* The zones come from the same list the Zones screen shows, so a zone that
+       is on the register always has a place for its plan. */
+    var zones = (window.SMAO && typeof window.SMAO.zones === 'function')
+      ? Promise.resolve(window.SMAO.zones())
+      : req('locations?select=id,name&order=name.asc');
     return Promise.all([
       req('zone_emergency_plans?select=*&order=zone_name.asc'),
-      req('locations?select=id,name&order=name.asc')
+      zones
     ]).then(function (r) {
       state.plans = r[0] || []; state.zones = r[1] || []; state.loaded = true; return true;
     }).catch(function (e) { state.err = e.message; state.loaded = true; return false; });
