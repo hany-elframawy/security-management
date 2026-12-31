@@ -1208,6 +1208,10 @@
       crumb: ['Reports', 'General inventory report'] },
     { re: /^\/attendance(\/\d{4}(\/\d{1,2})?)?$/, view: viewHR, nav: 'attendance', title: 'Attendance',
       crumb: ['Workspace', 'Attendance'] },
+    { re: /^\/logbook(\/manage|\/all)?$/, view: viewLogbook, nav: 'logbook', title: 'Shift logbook',
+      crumb: ['Activities', 'Shift logbook'] },
+    { re: /^\/handover(\/report)?$/, view: viewHandover, nav: 'logbook', title: 'Shift handover record',
+      crumb: ['Activities', 'Shift handover'] },
     { re: /^\/manpower(\/.*)?$/,    view: viewHR, nav: 'manpower',   title: 'Manpower',
       crumb: ['Workspace', 'Manpower'] },
     { re: /^\/reports\/risk$/,      view: viewRiskReport,  nav: 'riskreport',  title: 'Risk report',
@@ -1533,11 +1537,11 @@
   var ROLE_SECTIONS = {
     security_manager: '*',
     deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
-      'roster', 'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports',
+      'roster', 'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
       'monthly', 'turnover'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster'],
-    supervisor: ['home', 'roster'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook'],
+    supervisor: ['home', 'roster', 'logbook'],
     security_officer: ['home']
   };
 
@@ -2753,6 +2757,16 @@
     if (window.SMAO_KEYS) return window.SMAO_KEYS.view();
     return { title: 'Keys Management', html: '<section class="card"><div class="card-body">'
       + '<p>The key register could not load.</p></div></section>' };
+  }
+
+  /* Logbook and handover live in assets/logbook.js. */
+  function viewLogbook() {
+    if (window.SMAO_LOGBOOK) return window.SMAO_LOGBOOK.view((location.hash || '').replace(/^#/, ''));
+    return { title: 'Shift logbook', html: '<section class="card"><div class="card-body"><p>The logbook could not load.</p></div></section>' };
+  }
+  function viewHandover() {
+    if (window.SMAO_LOGBOOK) return window.SMAO_LOGBOOK.view((location.hash || '').replace(/^#/, ''));
+    return { title: 'Shift handover record', html: '<section class="card"><div class="card-body"><p>The handover record could not load.</p></div></section>' };
   }
 
   function viewLocations() {
