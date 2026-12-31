@@ -221,13 +221,11 @@
 
   function submitShift() {
     var lb = state.logbook || {};
-    var q = 'handover_tasks_live?select=id,task,status,origin_day,origin_shift,responsible_day,responsible_shift' +
-      '&origin_day=eq.' + lb.day_date + '&origin_shift=eq.' + lb.shift_code + '&status=eq.pending';
+    var q = 'handover_tasks_live?select=id,task,status,responsible_day,responsible_shift' +
+      '&responsible_day=eq.' + lb.day_date + '&responsible_shift=eq.' + lb.shift_code + '&status=eq.pending';
     state.err = ''; state.msg = '';
     req(q).then(function (rows) {
-      var stuck = (rows || []).filter(function (t) {
-        return t.responsible_day === lb.day_date && t.responsible_shift === lb.shift_code;
-      });
+      var stuck = rows || [];
       if (stuck.length) {
         state.err = 'Nothing was sent. ' + stuck.length + ' task' + (stuck.length === 1 ? '' : 's') +
           ' on this shift ' + (stuck.length === 1 ? 'was' : 'were') + ' never handed over: ' +
