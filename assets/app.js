@@ -3452,7 +3452,7 @@
         '<h1>Draft not found</h1><p class="lede">That report is no longer on the register.</p></div>' +
         '<div class="actions"><a class="btn" href="#/incidents/all">All incidents</a></div></div>' };
     }
-    editingDraft = { dbId: row.dbId, type: row.type, data: row.data || {} };
+    editingDraft = { dbId: row.dbId, type: row.type, data: row.fields || row.data || {} };
     var out = viewForm([params[0], row.type]);
     out.title = 'Edit draft · ' + (row.title || row.id || '');
     return out;
