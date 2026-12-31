@@ -311,7 +311,7 @@
         sn: r.sn || (STAFF.length + 1),
         name: r.first_name || '', middle: r.middle_name || '', family: r.family_name || '',
         role: r.role || '', code: r.code, site: r.site || 'National Sky',
-        shift: r.shift_code || '', hire: r.hire_date || '', contact: r.contact || '',
+        shift: r.shift_code || '', hire: r.hire_date || '', contact: r.contact || '', original: r.original_code || '',
         resigned: r.resigned_on || null, sample: !!r.is_sample
       });
     });
@@ -404,7 +404,7 @@
       if (staffState.role && p.role !== staffState.role) return false;
       if (staffState.site && (p.site || 'National Sky') !== staffState.site) return false;
       if (!q) return true;
-      return [p.name, p.middle, p.family, fullName(p), p.code, p.role].join(' ').toLowerCase().indexOf(q) !== -1;
+      return [p.name, p.middle, p.family, fullName(p), p.code, p.original, p.role, p.shift].join(' ').toLowerCase().indexOf(q) !== -1;
     });
   }
 
@@ -414,11 +414,13 @@
         '<p class="small muted">Clear the search to see the whole register.</p></div>';
     }
     return '<div class="table-wrap"><table class="data"><thead><tr>' +
-      '<th class="num">SN</th><th>Name</th><th>Middle name</th><th>Family name</th><th>Title</th><th>Shift</th><th>Employee code</th><th></th>' +
+      '<th class="num">SN</th><th>Name</th><th>Middle name</th><th>Family name</th><th>Title</th><th>Shift</th><th>Hiring date</th><th>Original Co. Code</th><th>Employee code</th><th></th>' +
       '</tr></thead><tbody>' + list.map(function (p) {
         return '<tr><td class="num muted">' + p.sn + '</td><td><strong>' + esc(p.name) + '</strong></td>' +
           '<td>' + esc(p.middle || '—') + '</td><td>' + esc(p.family || '—') + '</td>' +
-          '<td class="muted">' + esc(p.role || '—') + '</td><td class="muted">' + esc(p.shift || '—') + '</td><td class="mono">' + esc(p.code) + '</td>' +
+          '<td class="muted">' + esc(p.role || '—') + '</td><td class="muted">' + esc(p.shift || '—') + '</td>' +
+          '<td class="muted">' + esc(p.hire || '—') + '</td><td class="mono">' + esc(p.original || '—') + '</td>' +
+          '<td class="mono">' + esc(p.code) + '</td>' +
           '<td class="right"><a class="btn btn-sm btn-ghost" href="#/manpower/' + encodeURIComponent(p.code) + '">Open</a></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
@@ -429,12 +431,14 @@
         '<p class="small muted">' + (archived ? 'A person moves here when they are marked resigned.' : 'Clear the search to see the whole register.') + '</p></div>';
     }
     return '<div class="table-wrap"><table class="data"><thead><tr>' +
-      '<th class="num">SN</th><th>Name</th><th>Middle name</th><th>Family name</th><th>Title</th><th>Shift</th><th>Employee code</th>' +
+      '<th class="num">SN</th><th>Name</th><th>Middle name</th><th>Family name</th><th>Title</th><th>Shift</th><th>Hiring date</th><th>Original Co. Code</th><th>Employee code</th>' +
       (archived ? '<th>Resigned</th>' : '') + '<th></th></tr></thead><tbody>' +
       list.map(function (p) {
         return '<tr><td class="num muted">' + p.sn + '</td><td><strong>' + esc(p.name) + '</strong></td>' +
           '<td>' + esc(p.middle || '—') + '</td><td>' + esc(p.family || '—') + '</td>' +
-          '<td class="muted">' + esc(p.role || '—') + '</td><td class="muted">' + esc(p.shift || '—') + '</td><td class="mono">' + esc(p.code) + '</td>' +
+          '<td class="muted">' + esc(p.role || '—') + '</td><td class="muted">' + esc(p.shift || '—') + '</td>' +
+          '<td class="muted">' + esc(p.hire || '—') + '</td><td class="mono">' + esc(p.original || '—') + '</td>' +
+          '<td class="mono">' + esc(p.code) + '</td>' +
           (archived ? '<td class="muted">' + esc(p.resigned) + '</td>' : '') +
           '<td class="right"><a class="btn btn-sm btn-ghost" href="#/manpower/' + encodeURIComponent(p.code) + '">Open</a>' +
           (archived ? ' <button class="btn btn-sm" data-kaction="staff-restore" data-code="' + esc(p.code) + '">Restore</button>' : '') +
@@ -552,7 +556,7 @@
           row('SN', p.sn) + row('Name', esc(p.name)) + row('Middle name', esc(p.middle || '—')) +
           row('Family name', esc(p.family || '—')) + row('Title', esc(p.role || '—')) +
           row('Shift', esc(p.shift ? p.shift : 'Not on a shift')) +
-          row('Hire date', esc(p.hire || '—')) + row('Contact', esc(p.contact || '—')) +
+          row('Hiring date', esc(p.hire || '—')) + row('Original Co. Code', esc(p.original || '—'), true) + row('Contact', esc(p.contact || '—')) +
           row('Employee code', esc(p.code), true) + row('Zone', esc(p.site)) +
           row('Status', p.resigned ? '<span class="chip">Resigned ' + esc(p.resigned) + '</span>' : '<span class="chip ok">Active</span>') +
         '</tbody></table></div>' +
@@ -609,7 +613,8 @@
               return '<option value="' + c + '"' + (p.shift === c ? ' selected' : '') + '>' + c + '</option>';
             }).join('') +
           '</select></div>' +
-        staffField('ms-hire', 'Hire date', p.hire || '') + staffField('ms-contact', 'Contact', p.contact) +
+        staffField('ms-hire', 'Hiring date', p.hire || '') + staffField('ms-contact', 'Contact', p.contact) +
+        staffField('ms-original', 'Original Co. Code', p.original || '') +
         staffField('ms-site', 'Zone', p.site) + staffField('ms-resigned', 'Resigned on (leave empty while active)', p.resigned || '') +
       '</div>' +
       '<div class="k-actions">' + (canEditManpower()
@@ -622,9 +627,10 @@
 
   function readStaff() {
     function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
-    return { sn: parseInt(v('ms-sn'), 10) || (STAFF.length + 1), name: v('ms-name'), middle: v('ms-middle'),
+    return { sn: parseInt(v('ms-sn'), 10) || ((window.SMAO && window.SMAO.db && window.SMAO.db.people ? window.SMAO.db.people.length : STAFF.length) + 1), name: v('ms-name'), middle: v('ms-middle'),
              family: v('ms-family'), role: v('ms-role'), code: v('ms-code'), site: v('ms-site') || 'National Sky',
              shift: v('ms-shift'), hire: v('ms-hire') || null, contact: v('ms-contact') || null,
+             original: v('ms-original') || null,
              resigned: v('ms-resigned') || null };
   }
 
@@ -672,6 +678,7 @@
         var row = { first_name: data.name, middle_name: data.middle || null, family_name: data.family || null,
                     role: data.role || null, site: data.site || 'National Sky', sn: data.sn,
                     shift_code: data.shift || null, hire_date: data.hire || null, contact: data.contact || null,
+                    original_code: data.original || null,
                     resigned_on: data.resigned || null };
         if (!canEditManpower()) { window.alert('Your role cannot change the manpower register.'); return; }
         var done = function (person) {
