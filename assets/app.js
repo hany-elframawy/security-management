@@ -1493,6 +1493,8 @@
     document.getElementById('crumbs').innerHTML = renderCrumbs(crumbs);
     var top = out.actions || '';
     if (session) {
+      top += '<button class="btn btn-sm no-print" data-action="print-page" title="Print this screen, or save it as a PDF">' +
+        icon('i-print') + 'Print or save as PDF</button>';
       top += '<span class="user-chip"><span class="uc-name">' + esc(session.name) + '</span>' +
         '<span class="uc-role">' + esc(ROLE_LABEL[session.role] || session.role) + '</span>' +
         '<button class="btn btn-sm btn-ghost" data-action="sign-out">Sign out</button></span>';
@@ -5165,6 +5167,7 @@
       route();
       return;
     }
+    if (action === 'print-page') { window.print(); return; }
     if (action === 'sign-out') {
       AUTH.signOut();
       location.replace('#/login');
