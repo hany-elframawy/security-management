@@ -49,9 +49,10 @@
     'Incident response', 'Radio check', 'Other'];
 
   var SHIFTS = [
-    { code: 'morning', name: 'Morning', start: '07:00', end: '15:00' },
-    { code: 'evening', name: 'Evening', start: '15:00', end: '23:00' },
-    { code: 'night', name: 'Night', start: '23:00', end: '07:00' }
+    /* one vocabulary with the shifts table and the roster: AM, PM, NIGHT */
+    { code: 'AM', name: 'Morning', start: '07:00', end: '15:00' },
+    { code: 'PM', name: 'Evening', start: '15:00', end: '23:00' },
+    { code: 'NIGHT', name: 'Night', start: '23:00', end: '07:00' }
   ];
 
   var state = { logbook: null, entries: [], manager: [], tasks: [], trail: [], msg: '', err: '', busy: false };
@@ -414,7 +415,7 @@
     var i = SHIFTS.map(function (s) { return s.code; }).indexOf(ns.shift.code);
     var next = SHIFTS[(i + 1) % 3];
     var nextDay = new Date(ns.day);
-    if (next.code === 'morning') nextDay.setDate(nextDay.getDate() + 1);
+    if (next.code === 'AM') nextDay.setDate(nextDay.getDate() + 1);
     var pend = state.tasks.filter(function (t) { return t.status === 'pending'; });
     if (!pend.length) { state.msg = 'Nothing pending to hand over.'; paint(renderHandover()); return; }
     Promise.all(pend.map(function (t) {
