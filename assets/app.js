@@ -614,6 +614,82 @@
         fields: d, total_value: r.total_value
       };
     },
+    locs: [],
+    loadLocations: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('locations?select=*&order=name.asc&limit=500'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        DB.locs = rows; return rows;
+      }).catch(function () { DB.locs = []; return []; });
+    },
+    createLocation: function (name) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to add a site.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('locations'), {
+          method: 'POST',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify({ id: 'loc-' + Date.now(), name: name, data: { active: true } })
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the save (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
+    updateLocation: function (id, changes) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change a site.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('locations?id=eq.' + encodeURIComponent(id)), {
+          method: 'PATCH',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(changes)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      });
+    },
+    keys: [],
+    loadKeys: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('keys_register?select=*&order=id.asc&limit=2000'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        DB.keys = rows; return rows;
+      }).catch(function () { DB.keys = []; return []; });
+    },
+    createKey: function (row) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to add a key record.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('keys_register'), {
+          method: 'POST',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(row)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the save (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
+    updateKey: function (id, changes) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change a key record.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('keys_register?id=eq.' + encodeURIComponent(id)), {
+          method: 'PATCH',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(changes)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
     att: {},
     loadAttendance: function (year) {
       var sess = AUTH.session();
@@ -1627,6 +1703,12 @@
   var locationsState = null;
 
   function locations() {
+    /* The list lives in the database once it has sites in it. */
+    if (DB.locs && DB.locs.length) {
+      return DB.locs.map(function (r) {
+        return { id: r.id, name: r.name, active: !(r.data && r.data.active === false) };
+      });
+    }
     if (!locationsState) {
       var real = Store.listLocations();
       locationsState = (real && real.length) ? real.slice() : LOCATIONS_EXAMPLE.slice();
@@ -3939,7 +4021,7 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance()]).then(function () { route(); });
+        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations()]).then(function () { route(); });
       });
       return;
     }
@@ -4067,22 +4149,41 @@
     if (action === 'loc-add') {
       var field = document.getElementById('loc-new');
       var name = field ? field.value.trim() : '';
-      if (name) {
-        locations().push({ id: 'loc-' + Date.now(), name: name, active: true });
-        route();
+      if (!name) return;
+      if (DB.locs && DB.locs.length && CONFIG.db.writesEnabled) {
+        DB.createLocation(name).then(function () { return DB.loadLocations(); }).then(function () { route(); })
+          .catch(function (err) { window.alert(err.message); });
+        return;
       }
+      locations().push({ id: 'loc-' + Date.now(), name: name, active: true });
+      route();
     }
     if (action === 'loc-rename') {
       var lid = el.getAttribute('data-loc');
       var input = document.getElementById('loc-' + lid);
       var newName = input ? input.value.trim() : '';
       var hit = locations().filter(function (l) { return l.id === lid; })[0];
-      if (hit && newName && newName !== hit.name) { hit.name = newName; route(); }
+      if (!(hit && newName && newName !== hit.name)) return;
+      if (DB.locs && DB.locs.length && CONFIG.db.writesEnabled) {
+        DB.updateLocation(lid, { name: newName }).then(function () { return DB.loadLocations(); }).then(function () { route(); })
+          .catch(function (err) { window.alert(err.message); });
+        return;
+      }
+      hit.name = newName; route();
     }
     if (action === 'loc-toggle') {
       var tid = el.getAttribute('data-loc');
       var target = locations().filter(function (l) { return l.id === tid; })[0];
-      if (target) { target.active = !target.active; route(); }
+      if (!target) return;
+      if (DB.locs && DB.locs.length && CONFIG.db.writesEnabled) {
+        var row = DB.locs.filter(function (r) { return r.id === tid; })[0] || {};
+        var data = row.data || {};
+        data.active = !target.active;
+        DB.updateLocation(tid, { data: data }).then(function () { return DB.loadLocations(); }).then(function () { route(); })
+          .catch(function (err) { window.alert(err.message); });
+        return;
+      }
+      target.active = !target.active; route();
     }
     if (action === 'print-heatmap') {
       document.body.classList.add('print-heatmap');
@@ -4130,6 +4231,6 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance()]).then(function () { route(); });
+    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations()]).then(function () { route(); });
   }
 })();
