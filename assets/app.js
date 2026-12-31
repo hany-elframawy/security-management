@@ -1716,12 +1716,15 @@
     return days.length ? days[days.length - 1] : localISO(new Date());
   }
   function localISO(d) {
+    var t = (d instanceof Date) ? d.getTime() : NaN;
+    if (isNaN(t)) d = new Date();
     var z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
     return z.toISOString().slice(0, 10);
   }
   function dayTitle(iso) {
     var p = String(iso).split('-');
     var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
   }
   function shiftTeamRow(code, role) {
@@ -1765,7 +1768,10 @@
   };
 
   function viewRoster(params) {
-    var iso = params[1] || localISO(new Date());
+    /* The route hands back the whole segment, slash and all: "/2027-01-01".
+       Left as it was, every dated roster address crashed the screen. */
+    var iso = String(params[1] || '').replace(/^\//, '') || localISO(new Date());
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) iso = localISO(new Date());
     var admin = canFillRoster();
     var shifts = shiftList();
     var day = new Date(iso + 'T00:00:00');
