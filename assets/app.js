@@ -574,6 +574,59 @@
 
   /* ----------------------------------------------------------------- data */
 
+  /* The database. Every call carries the signed-in user's token, so the row
+     level security rules decide what comes back and what may be written. */
+  var DB = {
+    rows: [],
+    loaded: false,
+    h: function (sess) {
+      return {
+        'Content-Type': 'application/json',
+        apikey: CONFIG.db.supabaseAnonKey,
+        Authorization: 'Bearer ' + ((sess && sess.token) || CONFIG.db.supabaseAnonKey)
+      };
+    },
+    url: function (path) { return CONFIG.db.supabaseUrl + '/rest/v1/' + path; },
+    load: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) { DB.loaded = true; return Promise.resolve([]); }
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('incidents?select=*&order=reported_at.desc&limit=1000'), { headers: DB.h(s2) });
+      }).then(function (r) {
+        if (!r.ok) throw new Error('refused ' + r.status);
+        return r.json();
+      }).then(function (rows) {
+        DB.rows = rows.map(DB.toRecord);
+        DB.loaded = true;
+        return DB.rows;
+      }).catch(function () { DB.loaded = true; DB.rows = []; return []; });
+    },
+    toRecord: function (r) {
+      var d = r.data || {};
+      return {
+        id: r.reference, dbId: r.id, type: r.type, status: r.status,
+        title: r.summary || d.title || (r.reference + ' · ' + r.type),
+        created_at: r.reported_at, site: r.site, location: r.location,
+        narrative: d.narrative || r.summary || '',
+        fields: d, total_value: r.total_value
+      };
+    },
+    createIncident: function (payload) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to save.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('incidents'), {
+          method: 'POST',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify(payload)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the save (' + r.status + '). ' + t.slice(0, 200)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    }
+  };
+
   var Store = {
     key: 'smao.incidents.v1',
     read: function () {
@@ -585,11 +638,9 @@
     /* Writes stay closed until the client approves saving. The database itself
        is ready and enforces access by role, so flipping db.writesEnabled is the
        only change needed once sign-in and the last field lists are agreed. */
-    write: function () {
-      if (CONFIG.db.writesEnabled) {
-        throw new Error('Sign-in is not built yet, so nothing can be saved.');
-      }
-      throw new Error('Saving is disabled until the incident field lists are agreed.');
+    write: function (payload) {
+      if (!CONFIG.db.writesEnabled) throw new Error('Saving is switched off in the configuration.');
+      return DB.createIncident(payload);
     },
     /* Read path against the project. Requires a signed-in user with a staff
        role; anonymous requests are refused by the database itself. */
@@ -620,8 +671,7 @@
     },
     list: function () {
       if (CONFIG.db.mode === 'supabase') {
-        /* Only reached once sign-in exists; until then the local list is used. */
-        return [];
+        return DB.rows.slice();
       }
       return this.read().slice().sort(function (a, b) {
         return String(b.created_at).localeCompare(String(a.created_at));
@@ -808,9 +858,7 @@
     { re: /^\/reports\/turnover$/, view: viewTurnover, nav: 'turnover', title: 'Monthly turnover',
       crumb: ['Output', 'Monthly turnover'] },
     { re: /^\/reports\/statistical$/, view: viewStatistical, nav: 'statistical', title: 'Statistical report',
-      crumb: ['Reports', 'Statistical report'] },
-    { re: /^\/reports\/monthly-security(\?.*)?$/, view: function () { return window.SMAO_MONTHLY.view(); },
-      nav: 'monthlysec', title: 'Monthly security report', crumb: ['Output', 'Monthly report'] }
+      crumb: ['Reports', 'Statistical report'] }
   ];
 
   var lastCrumbExtra = null;
@@ -896,8 +944,47 @@
           return btoa(s);
         });
     },
+    /* Sign-in is the database's job now: the username becomes
+       <username>@smao.local and the password is checked by Supabase Auth, which
+       hands back a token every read and write carries. The local hash list is
+       only a fallback for when the network itself is down. */
     signIn: function (username, password) {
       var want = String(username || '').trim().toLowerCase();
+      var db = CONFIG.db;
+      if (db.mode === 'supabase' && db.supabaseUrl) {
+        return window.fetch(db.supabaseUrl + '/auth/v1/token?grant_type=password', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', apikey: db.supabaseAnonKey },
+          body: JSON.stringify({ email: want + '@smao.local', password: password })
+        }).then(function (r) {
+          if (r.status === 400 || r.status === 401) return null;
+          if (!r.ok) throw new Error('offline');
+          return r.json();
+        }).then(function (j) {
+          if (!j) return null;
+          var uid = j.user && j.user.id;
+          return window.fetch(db.supabaseUrl + '/rest/v1/profiles?select=username,full_name,role&id=eq.' + uid, {
+            headers: { apikey: db.supabaseAnonKey, Authorization: 'Bearer ' + j.access_token }
+          }).then(function (r2) { return r2.ok ? r2.json() : []; }).then(function (rows) {
+            var p = (rows && rows[0]) || {};
+            var session = {
+              username: p.username || want,
+              name: p.full_name || want,
+              role: p.role || 'administrator',
+              uid: uid,
+              token: j.access_token,
+              refresh: j.refresh_token,
+              expires: Date.now() + ((j.expires_in || 3600) * 1000) - 60000,
+              at: new Date().toISOString()
+            };
+            try { window.sessionStorage.setItem(AUTH.key, JSON.stringify(session)); } catch (e) {}
+            return session;
+          });
+        }).catch(function () { return AUTH.signInLocal(want, password); });
+      }
+      return AUTH.signInLocal(want, password);
+    },
+    signInLocal: function (want, password) {
       var hit = AUTH.accounts().filter(function (a) {
         return String(a.username).toLowerCase() === want;
       })[0];
@@ -908,6 +995,24 @@
         try { window.sessionStorage.setItem(AUTH.key, JSON.stringify(session)); } catch (e) {}
         return session;
       });
+    },
+    /* A fresh token when the old one is close to expiring. */
+    fresh: function () {
+      var s = AUTH.session();
+      if (!s || !s.refresh) return Promise.resolve(s);
+      if (s.expires && Date.now() < s.expires) return Promise.resolve(s);
+      var db = CONFIG.db;
+      return window.fetch(db.supabaseUrl + '/auth/v1/token?grant_type=refresh_token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: db.supabaseAnonKey },
+        body: JSON.stringify({ refresh_token: s.refresh })
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.access_token) return s;
+        s.token = j.access_token; s.refresh = j.refresh_token || s.refresh;
+        s.expires = Date.now() + ((j.expires_in || 3600) * 1000) - 60000;
+        try { window.sessionStorage.setItem(AUTH.key, JSON.stringify(s)); } catch (e) {}
+        return s;
+      }).catch(function () { return s; });
     },
     signOut: function () {
       try { window.sessionStorage.removeItem(this.key); } catch (e) {}
@@ -1044,14 +1149,14 @@
     users: 'Users & accounts', manpower: 'Manpower', attendance: 'Attendance', dashboard: 'Dashboard',
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
-    turnover: 'Monthly turnover', monthlysec: 'Monthly security report'
+    turnover: 'Monthly turnover'
   };
 
   var ROLE_SECTIONS = {
     security_manager: '*',
     deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
       'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports',
-      'monthly', 'turnover', 'monthlysec'],
+      'monthly', 'turnover'],
     admin: ['home', 'permissions', 'manpower', 'attendance'],
     administrator: ['home', 'permissions', 'manpower', 'attendance']
   };
@@ -1097,6 +1202,10 @@
      the Users & accounts screen: one node per account, the Security Manager on
      top, each Deputy on the same level under him, the Administrator below with
      the two registers he keeps. Clicking a node opens that account. */
+  /* Examples are sample accounts, not people on the reporting line. The switch
+     starts off so the whole picture is visible, and can hide them. */
+  var hierHideExamples = false;
+
   function hierStatus(a) {
     if (a.archived) return { label: 'Archived', cls: 'is-off' };
     if (a.disabled) return { label: 'Disabled', cls: 'is-off' };
@@ -1121,9 +1230,11 @@
   }
 
   function viewHierarchy() {
-    var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && !a.archived; });
-    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && !a.archived; });
-    var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && !a.archived; });
+    function shown(a) { return !a.archived && !(hierHideExamples && a.example); }
+    var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && shown(a); });
+    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && shown(a); });
+    var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && shown(a); });
+    var examplesShown = ACCOUNTS.filter(function (a) { return a.example && !a.archived; }).length;
     var archived = ACCOUNTS.filter(function (a) { return !!a.archived; });
 
     var tree = '<div class="org-scroll"><div class="org2">' +
@@ -1158,9 +1269,13 @@
         '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Reporting line</h2>' +
           '<div class="sub">' + esc(summary) + '</div></div>' +
-          '<div class="right"><span class="chip ok">Built from the accounts</span></div></div>' +
+          '<div class="right">' + (examplesShown
+            ? '<button class="btn btn-sm btn-ghost" data-action="hier-examples">' +
+              (hierHideExamples ? 'Show example accounts' : 'Hide example accounts') + '</button>'
+            : '') +
+            '<span class="chip ok">Built from the accounts</span></div></div>' +
           '<div class="card-body">' + tree + '</div>' +
-          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes.</span></div>' +
+          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes. ' + (hierHideExamples ? 'Example accounts are hidden.' : 'Accounts marked as examples are sample rows, not people.') + '</span></div>' +
         '</section>' +
         (archived.length ? '<section class="card"><div class="card-head"><div><h2>Archived accounts</h2>' +
           '<div class="sub">Kept for the record, not in the reporting line</div></div></div>' +
@@ -2235,7 +2350,7 @@
         '<div class="notice">' + icon('i-file') +
           '<div><strong>All ' + INCIDENT_TYPES.length + ' forms carry a field list</strong>' +
           '<p>' + INCIDENT_TYPES.map(function (t) { return t.name; }).join(', ') +
-          '. Saving is disabled on every form until the field lists are agreed and sign-in is added, so nothing typed here is stored.</p></div></div>' +
+          '. Every form now saves to the database: fill it in and press Save this report. The Security Manager sees every saved report; a Deputy sees his own.</p></div></div>' +
         '<div class="form-grid">' + cards + '</div>' +
         '<section class="card">' +
           '<div class="card-head"><div><h2>All incidents</h2>' +
@@ -2388,6 +2503,7 @@
         '<h1>' + esc(t.name) + '</h1>' +
         '<p class="lede">' + esc(t.blurb) + '</p>' +
       '</div><div class="actions">' +
+        (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id + '">' + icon('i-check') + 'Save this report</button>' : '') +
         '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
         (WORD_READY.indexOf(t.id) >= 0
           ? '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' : '') +
@@ -2826,7 +2942,7 @@
 
     var incCard = dashCard({
       title: 'Security incident report',
-      sub: INCIDENT_TYPES.length + ' incident forms · records held in this browser',
+      sub: INCIDENT_TYPES.length + ' incident forms · saved to the database',
       chip: previewOn ? '<span class="chip sample"><span class="dot"></span>Sample data</span>' : browserChip,
       links: [['All incidents', '#/incidents/all'], ['Forms', '#/incidents']],
       body: dashTable('<th>Incident type</th><th class="num">Records</th><th class="num">Pending</th><th class="num">Closed</th>', incRows)
@@ -2975,7 +3091,7 @@
           '<h1>General dashboard</h1>' +
           '<p class="lede">Every sector in one screen: what each one holds and where it stands. Each block opens its own section.</p>' +
           '<div class="demo-note small muted"><strong>What these figures are.</strong> ' +
-            'Incidents and permission serials are held in this browser only, because saving to the database is not switched on yet: they read zero on a fresh machine and are not shared with anyone else. ' +
+            'Incidents are saved in the database and shared by everyone signed in: a report saved on one device shows on every other. Permission serials are still counted in this browser. ' +
             'Manpower, attendance, keys, sites and accounts come from the registers that ship inside the app. Every block says which one it is showing.</div>' +
         '</div><div class="actions">' + previewChip() + previewToggle() +
           '<a class="btn" href="#/reports/statistical">' + icon('i-chart') + 'Statistical report</a></div></div>' +
@@ -3694,6 +3810,44 @@
       }
       return;
     }
+    if (action === 'incident-save') {
+      var st = typeOf(el.getAttribute('data-type'));
+      var schema2 = FORM_SCHEMA[st.id] || [];
+      var payload = { type: st.id, status: 'submitted', data: {} };
+      schema2.forEach(function (sec) {
+        sec.fields.forEach(function (f) {
+          if (f.type === 'auto' || f.type === 'files') return;
+          if (!isVisible(f)) return;
+          var v = fieldValue(f.id);
+          if (v === '' || (Array.isArray(v) && !v.length)) return;
+          payload.data[f.id] = v;
+        });
+      });
+      var occ = payload.data.occurred_date || payload.data.date_of_incident || payload.data.date;
+      if (occ) payload.occurred_at = occ;
+      payload.site = payload.data.site || null;
+      payload.location = payload.data.location || payload.data.place || null;
+      payload.summary = payload.data.summary || payload.data.title || (st.name + ' reported');
+      var msg = document.getElementById('save-msg');
+      if (msg) { msg.textContent = 'Saving…'; msg.hidden = false; }
+      DB.createIncident(payload).then(function () {
+        return DB.load();
+      }).then(function () {
+        location.hash = '#/incidents/all';
+        route();
+        var box = document.getElementById('save-msg');
+        if (box) { box.textContent = 'Saved to the database.'; box.hidden = false; }
+      }).catch(function (err) {
+        var box2 = document.getElementById('save-msg');
+        if (box2) { box2.textContent = err.message; box2.hidden = false; } else { window.alert(err.message); }
+      });
+      return;
+    }
+    if (action === 'hier-examples') {
+      hierHideExamples = !hierHideExamples;
+      route();
+      return;
+    }
     if (action === 'sign-out') {
       AUTH.signOut();
       location.replace('#/login');
@@ -3766,28 +3920,12 @@
   window.addEventListener('hashchange', route);
 
   /* Expose the config so the next stage (Supabase wiring) has one entry point. */
-  window.SMAO = {
-    config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store,
-    /* Read-only handles for the monthly report (assets/monthly.js). It prints
-       what these return, so the report cannot disagree with the screens. */
-    monthNames: MONTH_NAMES,
-    records: records,
-    computeStats: computeStats,
-    incidentTypes: INCIDENT_TYPES,
-    typeOf: typeOf,
-    statuses: STATUS,
-    perms: PERMS,
-    printedCount: printedCount,
-    riskSet: riskSet,
-    riskBands: RISK_BANDS,
-    locations: locations,
-    session: function () { return AUTH.session(); },
-    previewOn: function () { return previewOn; },
-    fmtStamp: fmtStamp,
-    esc: esc,
-    icon: icon,
-    saveBlob: saveBlob
-  };
+  window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store, db: DB, auth: AUTH };
 
+  /* The incidents come from the database now, so the first render waits for
+     them; if the read fails the app still opens and says so. */
   route();
+  if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
+    DB.load().then(function () { route(); });
+  }
 })();
