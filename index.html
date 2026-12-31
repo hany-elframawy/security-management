@@ -118,6 +118,13 @@
 <script src="assets/logbook.js?v=11"></script>
 <script src="assets/emergency.js?v=3"></script>
 <script src="assets/policy.js?v=10"></script>
-<script src="assets/app.js?v=113"></script>
+<script src="assets/app.js?v=114"></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('sw.js').catch(function () { /* the app still works without it */ });
+  });
+}
+</script>
 </body>
 </html>
