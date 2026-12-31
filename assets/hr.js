@@ -223,7 +223,7 @@
         '<input class="inp" id="a-q" type="search" placeholder="Search name, code or role" aria-label="Search the sheet" value="' + esc(attState.q) + '">' +
         '<select class="inp" id="a-role" aria-label="Filter by role"><option value="">All roles</option>' +
           roles.map(function (r) { return '<option value="' + esc(r) + '"' + (attState.role === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
-        '<select class="inp" id="a-site" aria-label="Filter by site"><option value="">All sites</option>' +
+        '<select class="inp" id="a-site" aria-label="Filter by zone"><option value="">All zones</option>' +
           sites.map(function (r) { return '<option value="' + esc(r) + '"' + (attState.site === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') + '</select>' +
         '<span class="small muted">' + all.length + ' of ' + STAFF.length + ' people</span>' +
       '</div>' +
@@ -553,7 +553,7 @@
         '<div class="table-wrap"><table class="data k-fields"><tbody>' +
           row('SN', p.sn) + row('Name', esc(p.name)) + row('Middle name', esc(p.middle || '—')) +
           row('Family name', esc(p.family || '—')) + row('Role', esc(p.role)) +
-          row('Employee code', esc(p.code), true) + row('Site', esc(p.site)) +
+          row('Employee code', esc(p.code), true) + row('Zone', esc(p.site)) +
           row('Status', p.resigned ? '<span class="chip">Resigned ' + esc(p.resigned) + '</span>' : '<span class="chip ok">Active</span>') +
         '</tbody></table></div>' +
         '<div class="card-body">' + (p.resigned
@@ -586,7 +586,7 @@
           '<p class="f-hint">' + (editing ? 'The code never changes: the attendance sheet matches the person by it.' : 'Made by the register when you save, never typed: ' + esc(nextEmployeeCode()) + '.') + '</p></div>' +
         staffField('ms-name', 'Name', p.name) + staffField('ms-middle', 'Middle name', p.middle) +
         staffField('ms-family', 'Family name', p.family) + staffField('ms-role', 'Role', p.role) +
-        staffField('ms-site', 'Site', p.site) + staffField('ms-resigned', 'Resigned on (leave empty while active)', p.resigned || '') +
+        staffField('ms-site', 'Zone', p.site) + staffField('ms-resigned', 'Resigned on (leave empty while active)', p.resigned || '') +
       '</div>' +
       '<div class="k-actions">' + (canEditManpower()
         ? '<button class="btn btn-accent" data-kaction="staff-save" data-code="' + esc(p.code) + '">' +
