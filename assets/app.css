@@ -831,3 +831,19 @@ body.signed-out #view{max-width:none}
   .card-head .right{margin-left:0;flex:1 1 100%;justify-content:flex-start;flex-wrap:wrap;row-gap:8px}
   .card-head .right .btn{flex:0 0 auto}
 }
+
+/* Hierarchy drawn from the accounts. The chart scrolls inside its own box on a
+   phone, so the page itself never scrolls sideways. */
+.org-scroll{overflow-x:auto;overflow-y:visible;-webkit-overflow-scrolling:touch;padding:4px 0 8px}
+.org2{display:flex;flex-direction:column;align-items:center;min-width:100%;width:max-content}
+.org2-level{display:flex;gap:14px;justify-content:center;flex-wrap:nowrap;width:100%}
+.org2-stem{width:2px;height:20px;background:var(--line,#e3e9f1)}
+.org2-label{font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;color:var(--faint,#8b99ab);margin:2px 0 8px;white-space:nowrap;font-weight:600}
+a.org-card{text-decoration:none;color:inherit}
+a.org-card:hover{border-color:#94a3b8;box-shadow:0 1px 4px rgba(15,26,43,.12)}
+a.org-card:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
+.org-card .org-st{margin-left:auto;font-size:10.5px;font-weight:600;border-radius:99px;padding:2px 8px;white-space:nowrap}
+.org-st.is-on{background:#ecfdf5;color:#047857;border:1px solid #a7f3d0}
+.org-st.is-off{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.org-st.is-ex{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
+.org-card.is-admin{border-color:#c7d2fe;background:#f8faff}
