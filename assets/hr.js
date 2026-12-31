@@ -267,10 +267,11 @@
       '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/attendance/' + YEAR + '/1">Open January</a>' +
         '<button class="btn btn-accent" data-action="print">Print the year</button>' +
         '<button class="btn" data-kaction="att-year-word">Download the year as a document</button>' +
-        '<span class="chip pending">Proposal · sample rows</span></div>' +
-      monthTabs(-1) +
+        (sampleCount() ? '<span class="chip pending">Sample team · ' + sampleCount() + ' people</span>'
+                       : (liveRegister() ? '<span class="chip ok">Live register</span>' : '<span class="chip pending">Sample rows</span>')) + '</div>' +
+      monthTabs(-1) + sampleNote('register') +
       '<section class="card"><div class="card-head"><div><h2>' + YEAR + '</h2>' +
-        '<div class="sub">' + PEOPLE.length + ' people · 12 months</div></div></div>' +
+        '<div class="sub">' + STAFF.length + ' people · 12 months</div></div></div>' +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Month</th><th class="num">Days</th>' +
         '<th class="num">Duty</th><th class="num">Off</th><th class="num">Leave</th><th class="num">Sick</th>' +
         '<th class="num">Public holiday</th><th class="num">COD</th><th class="num">Absent</th><th class="num">Hours</th></tr></thead><tbody>' + rows +
