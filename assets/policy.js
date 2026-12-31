@@ -502,12 +502,17 @@
 
     document.addEventListener('change', function (e) {
       var id = e.target && e.target.id;
-      if (id === 'po-kind' || id === 'pof-status' || id === 'pof-owner') {
-        state[id === 'po-kind' ? 'kind' : id === 'pof-status' ? 'status' : 'owner'] = e.target.value;
+      /* Only the list's own filter redraws the list. The form's status and
+         owner boxes used to redraw it too, which threw away a half-filled
+         document and looked like a save that did nothing. */
+      if (id === 'po-kind') {
+        state.kind = e.target.value;
         var host = document.getElementById('view');
         if (host) host.innerHTML = P.listView();
         return;
       }
+      if (id === 'pof-status') { state.status = e.target.value; return; }
+      if (id === 'pof-owner') { state.owner = e.target.value; return; }
       if ((id === 'po-docx' || id === 'pof-docx') && e.target.files && e.target.files[0]) {
         var file = e.target.files[0];
         msg('Reading ' + file.name + '…');
