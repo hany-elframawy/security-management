@@ -1132,6 +1132,10 @@
     });
   }
 
+  /* The address an account signs in with. A username is still what the person
+     types; this is only what the identity provider stores. */
+  var ACCOUNT_DOMAIN = 'smao-app.com';
+
   function typeOf(id) {
     return INCIDENT_TYPES.filter(function (t) { return t.id === id; })[0] || null;
   }
@@ -1366,16 +1370,22 @@
     signIn: function (username, password) {
       var want = String(username || '').trim().toLowerCase();
       var db = CONFIG.db;
+      var domains = [ACCOUNT_DOMAIN, 'smao.local'];
       if (db.mode === 'supabase' && db.supabaseUrl) {
-        return window.fetch(db.supabaseUrl + '/auth/v1/token?grant_type=password', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', apikey: db.supabaseAnonKey },
-          body: JSON.stringify({ email: want + '@smao.local', password: password })
-        }).then(function (r) {
-          if (r.status === 400 || r.status === 401) return null;
-          if (!r.ok) throw new Error('offline');
-          return r.json();
-        }).then(function (j) {
+        var attempt = function (i) {
+          return window.fetch(db.supabaseUrl + '/auth/v1/token?grant_type=password', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', apikey: db.supabaseAnonKey },
+            body: JSON.stringify({ email: want + '@' + domains[i], password: password })
+          }).then(function (r) {
+            if (r.status === 400 || r.status === 401) {
+              return (i + 1 < domains.length) ? attempt(i + 1) : null;
+            }
+            if (!r.ok) throw new Error('offline');
+            return r.json();
+          });
+        };
+        return attempt(0).then(function (j) {
           if (!j) return null;
           var uid = j.user && j.user.id;
           return window.fetch(db.supabaseUrl + '/rest/v1/profiles?select=username,full_name,role&id=eq.' + uid, {
@@ -4904,7 +4914,7 @@
       /* A real account: Supabase makes the sign-in, the profile row carries the
          name, the username and the role. The sign-up call does not touch this
          session, so the Security Manager stays signed in while he adds people. */
-      var newEmail = login.toLowerCase() + '@smao.local';
+      var newEmail = login.toLowerCase() + '@' + ACCOUNT_DOMAIN;
       if (errEl) errEl.textContent = 'Creating the account…';
       window.fetch(CONFIG.db.supabaseUrl + '/auth/v1/signup', {
         method: 'POST',
