@@ -127,7 +127,11 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow)}
 .card-head{display:flex;align-items:center;gap:12px;padding:15px 18px;border-bottom:1px solid var(--line-2)}
 .card-head h2,.card-head h3{font-size:14px;font-weight:650;letter-spacing:-.01em}
-.card-head .sub{font-size:12px;color:var(--muted);margin-top:2px}
+/* A card head carries its title and nothing else: a summary line under it read
+   as a strip on every screen and took the height of a row. The same words now
+   sit inside the card, as a plain line. */
+.card-head .sub{display:none}
+.page-head .page-sub{margin-top:4px;font-size:12px;color:var(--muted)}
 .card-head .right{margin-left:auto;display:flex;gap:8px;align-items:center}
 .card-body{padding:18px}
 .card-foot{padding:12px 18px;border-top:1px solid var(--line-2);display:flex;gap:8px;align-items:center;background:#fcfdfe;border-radius:0 0 var(--radius) var(--radius)}
