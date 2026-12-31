@@ -245,6 +245,12 @@
     return { sn: p.sn, name: p.name, middle: p.middle, family: p.family, role: p.role, code: p.code,
              site: 'National Sky', resigned: null };
   });
+  /* Two of the eighty sample people carry a leaving date, so the turnover block
+     has something to show before real records exist. Replace them with real
+     resignations; the arithmetic is the same either way. */
+  STAFF[13].resigned = '2026-09-15';
+  STAFF[41].resigned = '2026-11-20';
+
   function activeStaff() { return STAFF.filter(function (p) { return !p.resigned; }); }
   function archivedStaff() { return STAFF.filter(function (p) { return !!p.resigned; }); }
   function dayKey(month, day) {
@@ -302,6 +308,60 @@
       }).join('') + '</tbody></table></div>';
   }
 
+  /* ------------------------------------------------------------- turnover
+     Turnover for a month = people whose leaving date falls in that month,
+     divided by the average headcount for the month: the headcount on the first
+     day plus the headcount on the last day, over two. Nothing typed. */
+  function monthKey(y, m) { return y + '-' + String(m + 1).padStart(2, '0'); }
+  function resignedIn(y, m) {
+    var k = monthKey(y, m);
+    return STAFF.filter(function (p) { return p.resigned && String(p.resigned).slice(0, 7) === k; }).length;
+  }
+  function headcountOn(y, m, day) {
+    var k = y + '-' + String(m + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    return STAFF.filter(function (p) { return !p.resigned || String(p.resigned) > k; }).length;
+  }
+  function monthTurnover(y, m) {
+    var days = new Date(y, m + 1, 0).getDate();
+    var start = headcountOn(y, m, 1);
+    var end = headcountOn(y, m, days);
+    var avg = (start + end) / 2;
+    var left = resignedIn(y, m);
+    var rate = avg > 0 ? (left / avg) * 100 : 0;
+    return { year: y, month: m, label: MONTHS[m] + ' ' + y, left: left, start: start, end: end,
+             avg: Math.round(avg * 10) / 10, rate: Math.round(rate * 10) / 10 };
+  }
+  function turnoverSeries(n) {
+    var now = new Date();
+    var out = [];
+    for (var i = n - 1; i >= 0; i--) {
+      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+      out.push(monthTurnover(d.getFullYear(), d.getMonth()));
+    }
+    return out;
+  }
+  function turnoverNow() {
+    var now = new Date();
+    return monthTurnover(now.getFullYear(), now.getMonth());
+  }
+  function pct(n) { return (Math.round(n * 10) / 10).toFixed(1) + '%'; }
+
+  function turnoverBox() {
+    var t = turnoverNow();
+    var line = 'Resigned in the month ÷ average headcount × 100';
+    return '<section class="card"><div class="card-head"><div><h2>Turnover, ' + esc(t.label) + '</h2>' +
+        '<div class="sub">' + line + ' · average headcount ' + t.avg.toFixed(1) +
+        ' (first day ' + t.start + ', last day ' + t.end + ')</div></div>' +
+        '<div class="right"><span class="chip ' + (t.left ? 'info' : 'ok') + '">' + pct(t.rate) + '</span></div></div>' +
+      '<div class="card-body"><p class="lede" style="margin:0">' +
+        (t.left
+          ? t.left + (t.left === 1 ? ' person resigned' : ' people resigned') + ' in ' + esc(t.label) +
+            ', against an average headcount of ' + t.avg.toFixed(1) + '.'
+          : 'Nobody resigned in ' + esc(t.label) + ', so the rate is 0.0%.') +
+      '</p><p class="small muted">Counted from the manpower register: only a person marked resigned, with a leaving date in the month, counts. ' +
+        'Archived for any other reason is not turnover.</p></div></section>';
+  }
+
   function viewManpower() {
     var list = staffFiltered();
     var active = list.filter(function (p) { return !p.resigned; });
@@ -310,6 +370,7 @@
     return head('Workspace', 'Manpower',
         'The people on site, held by the administrator. This is the register the attendance sheets read from. ' +
         'It is separate from Users and accounts, which holds the sign-ins.') +
+      turnoverBox() +
       '<div class="actions k-topact"><a class="btn btn-accent" href="#/manpower/new">New person</a>' +
         '<a class="btn btn-ghost" href="#/attendance">Attendance</a>' +
         '<button class="btn" data-action="blank-pdf" data-type="manpower">Blank form (PDF)</button>' +
@@ -604,5 +665,6 @@
   }
 
   window.SMAO_HR = { view: view, people: PEOPLE, staff: STAFF, codes: CODES, dayCode: dayCode,
-                     onRoll: onRoll, year: YEAR, months: MONTHS };
+                     onRoll: onRoll, year: YEAR, months: MONTHS,
+                     turnover: turnoverNow, turnoverSeries: turnoverSeries, monthTurnover: monthTurnover };
 })();

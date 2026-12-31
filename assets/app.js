@@ -805,6 +805,8 @@
       crumb: ['Output', 'All incident reports'] },
     { re: /^\/reports\/monthly$/, view: viewMonthlyIncidents, nav: 'monthly', title: 'Monthly incidents',
       crumb: ['Output', 'Monthly incidents'] },
+    { re: /^\/reports\/turnover$/, view: viewTurnover, nav: 'turnover', title: 'Monthly turnover',
+      crumb: ['Output', 'Monthly turnover'] },
     { re: /^\/reports\/statistical$/, view: viewStatistical, nav: 'statistical', title: 'Statistical report',
       crumb: ['Reports', 'Statistical report'] }
   ];
@@ -977,8 +979,11 @@
     Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
       var sec = a.getAttribute('data-nav');
       a.hidden = !!(session && sec && !canSee(sec));
-      if (a.getAttribute('data-nav') === match.nav && !a.hidden) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
+      if (a.getAttribute('data-nav') === match.nav && !a.hidden) {
+        a.setAttribute('aria-current', 'page');
+        /* Keep the section you are in visible in a list longer than the screen. */
+        if (a.scrollIntoView) { try { a.scrollIntoView({ block: 'nearest' }); } catch (e) {} }
+      } else a.removeAttribute('aria-current');
     });
     if (navEl) {
       var label = null, shown = 0;
@@ -1036,13 +1041,15 @@
     permissions: 'Security permissions', risk: 'Risk Assessment', hierarchy: 'Hierarchy',
     users: 'Users & accounts', manpower: 'Manpower', attendance: 'Attendance', dashboard: 'Dashboard',
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
-    statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents'
+    statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
+    turnover: 'Monthly turnover'
   };
 
   var ROLE_SECTIONS = {
     security_manager: '*',
     deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
-      'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'monthly'],
+      'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports',
+      'monthly', 'turnover'],
     admin: ['home', 'permissions', 'manpower', 'attendance'],
     administrator: ['home', 'permissions', 'manpower', 'attendance']
   };
@@ -2070,6 +2077,9 @@
       { href: '#/reports/all-incidents', nav: 'allreports', icon: 'i-report', title: 'All incident reports',
         desc: 'Every incident in one table: reference, type, title, date and time, site, status, who reported it and the officer, with the totals underneath.',
         chip: '<span class="chip">' + INCIDENT_TYPES.length + ' types</span>' },
+      { href: '#/reports/turnover', nav: 'turnover', icon: 'i-chart', title: 'Monthly turnover',
+        desc: 'Month by month from the manpower register: who resigned, the average headcount, and the rate between them.',
+        chip: '<span class="chip ok">' + ((window.SMAO_HR && window.SMAO_HR.turnover) ? (window.SMAO_HR.turnover().rate).toFixed(1) + '%' : '—') + '</span>' },
       { href: '#/reports/monthly', nav: 'monthly', icon: 'i-chart', title: 'Monthly incidents',
         desc: 'Pick a year and a month in a dialog box, then the report for that month only, with its own totals.',
         chip: '<span class="chip">Month by month</span>' }
@@ -2807,6 +2817,31 @@
         '<p class="small muted" style="margin:10px 0 0">A person who resigns leaves the active list and stays on the archived one.</p>'
     });
 
+    /* Turnover: the same figures the manpower box and the report use. */
+    var tSeries = (hr.turnoverSeries ? hr.turnoverSeries(12) : []);
+    var tNow = hr.turnover ? hr.turnover() : { label: '', left: 0, avg: 0, rate: 0 };
+    var tOne = function (n) { return (Math.round(n * 10) / 10).toFixed(1); };
+    var tMax = Math.max.apply(null, tSeries.map(function (r) { return r.rate; }).concat([1]));
+    var tBars = tSeries.map(function (r) {
+      var h = Math.max(2, Math.round((r.rate / tMax) * 46));
+      return '<div class="tv-col" title="' + esc(r.label) + ': ' + tOne(r.rate) + '%">' +
+        '<div class="tv-bar' + (r.left ? '' : ' is-zero') + '" style="height:' + h + 'px"></div>' +
+        '<div class="tv-m">' + esc(r.label.slice(0, 3)) + '</div></div>';
+    }).join('');
+    var turnoverCard = dashCard({
+      title: 'Monthly turnover',
+      sub: tNow.left
+        ? tNow.label + ' · ' + tNow.left + (tNow.left === 1 ? ' resignation' : ' resignations') +
+          ' against an average headcount of ' + tNow.avg.toFixed(1)
+        : tNow.label + ' · nobody resigned, so the rate is 0.0%',
+      chip: builtChip,
+      links: [['Report', '#/reports/turnover'], ['Manpower', '#/manpower']],
+      body: dashStrip([['This month', tOne(tNow.rate) + '%'], ['Resigned', tNow.left], ['Average headcount', tNow.avg.toFixed(1)]]) +
+        '<div class="tv-chart">' + tBars + '</div>' +
+        '<p class="small muted" style="margin:8px 0 0">Resigned in the month ÷ average headcount × 100. ' +
+        'Counted from the manpower register, month by month for the last twelve.</p>'
+    });
+
     var attCard = dashCard({
       title: 'Attendance',
       sub: att ? 'Counted for ' + esc(att.label) : 'The sheet did not load',
@@ -2917,7 +2952,7 @@
           kpi('Keys in stock', kStock, kTotal + ' keys in the register', kTotal ? Math.round(kStock / kTotal * 100) : 0) +
         '</div>' +
 
-        '<div class="tiles">' + incCard + permCard + manCard + attCard + keyCard + siteCard + riskCard + accCard + '</div>' +
+        '<div class="tiles">' + incCard + permCard + manCard + turnoverCard + attCard + keyCard + siteCard + riskCard + accCard + '</div>' +
 
         '<div class="charts">' +
           '<section class="chart-card"><h3>Incidents by type</h3><div class="hint">All records</div>' +
@@ -3262,6 +3297,53 @@
       '</div></div>';
   }
 
+  /* Monthly turnover: one row per month, counted from the manpower register. */
+  function turnoverRows() {
+    return (window.SMAO_HR && window.SMAO_HR.turnoverSeries) ? window.SMAO_HR.turnoverSeries(12) : [];
+  }
+
+  function viewTurnover() {
+    var rows = turnoverRows();
+    var totalLeft = rows.reduce(function (n, r) { return n + r.left; }, 0);
+    var avgAll = rows.length ? rows.reduce(function (n, r) { return n + r.avg; }, 0) / rows.length : 0;
+    var rateAll = avgAll > 0 ? (totalLeft / avgAll) * 100 : 0;
+    var fmt = function (n) { return (Math.round(n * 10) / 10).toFixed(1); };
+
+    var table = '<table class="report-table"><thead><tr>' +
+      '<th>Month</th><th class="num">Resigned</th><th class="num">Average headcount</th><th class="num">Turnover</th>' +
+      '</tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr><td><strong>' + esc(r.label) + '</strong></td>' +
+          '<td class="num">' + r.left + '</td>' +
+          '<td class="num">' + r.avg.toFixed(1) + '</td>' +
+          '<td class="num">' + fmt(r.rate) + '%</td></tr>';
+      }).join('') +
+      '</tbody><tfoot><tr><td><strong>All twelve months</strong></td><td class="num"><strong>' + totalLeft + '</strong></td>' +
+        '<td class="num"><strong>' + avgAll.toFixed(1) + '</strong></td><td class="num"><strong>' + fmt(rateAll) + '%</strong></td></tr></tfoot></table>';
+
+    var note = totalLeft === 0
+      ? '<p class="small muted">No resignations were recorded in these twelve months, so every rate reads 0.0%.</p>'
+      : '<p class="small muted">Resigned ÷ average headcount × 100, month by month. A person counts only when they are marked resigned with a leaving date in that month.</p>';
+
+    return {
+      title: 'Monthly turnover',
+      html: '<div class="page-head"><div><p class="eyebrow">Output</p><h1>Monthly turnover</h1>' +
+          '<p class="lede">The manpower register month by month: who resigned, the average headcount, and the rate that comes from the two.</p>' +
+        '</div><div class="actions">' +
+          '<button class="btn" data-action="print">' + icon('i-print') + 'Print / Save as PDF</button>' +
+          '<button class="btn btn-ghost" data-action="turnover-word">Word</button></div></div>' +
+        '<article class="report-sheet wide">' +
+          reportSheetHead('Monthly turnover', rows.length + ' months') +
+          '<div class="sheet-body">' +
+            '<div class="sheet-sample">Sample data — not saved</div>' +
+            '<h2 class="sheet-h">TURNOVER, MONTH BY MONTH</h2>' + table + note +
+          '</div>' +
+          reportSheetFoot('Manpower register') +
+        '</article>',
+      actions: ''
+    };
+  }
+
   function viewMonthlyIncidents() {
     var all = records();
     var chosen = monthPick.year && monthPick.month;
@@ -3459,6 +3541,24 @@
           wordBody('All incident reports', all.length + (all.length === 1 ? ' record' : ' records'), all, true),
           'all-incident-reports.doc');
       }
+    }
+    if (action === 'turnover-word') {
+      var trows = turnoverRows();
+      var tLeft = trows.reduce(function (n, r) { return n + r.left; }, 0);
+      var tAvg = trows.length ? trows.reduce(function (n, r) { return n + r.avg; }, 0) / trows.length : 0;
+      var tRate = tAvg > 0 ? (tLeft / tAvg) * 100 : 0;
+      var one = function (n) { return (Math.round(n * 10) / 10).toFixed(1); };
+      saveWordReport('Monthly turnover',
+        '<h1>Monthly turnover</h1><div class="sub">Manpower register · ' + trows.length + ' months</div>' +
+        '<table><thead><tr><th>Month</th><th class="num">Resigned</th><th class="num">Average headcount</th><th class="num">Turnover</th></tr></thead><tbody>' +
+        trows.map(function (r) {
+          return '<tr><td>' + esc(r.label) + '</td><td class="num">' + r.left + '</td><td class="num">' +
+            r.avg.toFixed(1) + '</td><td class="num">' + one(r.rate) + '%</td></tr>';
+        }).join('') +
+        '<tr><td><strong>All twelve months</strong></td><td class="num"><strong>' + tLeft + '</strong></td><td class="num"><strong>' +
+          tAvg.toFixed(1) + '</strong></td><td class="num"><strong>' + one(tRate) + '%</strong></td></tr></tbody></table>' +
+        '<div class="foot">Resigned ÷ average headcount × 100. Only a person marked resigned, with a leaving date in the month, counts.</div>',
+        'monthly-turnover.doc');
     }
     if (action === 'month-open') { monthPick.open = true; route(); }
     if (action === 'month-cancel') { monthPick.open = false; route(); }
