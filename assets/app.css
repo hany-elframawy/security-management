@@ -99,7 +99,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 /* The screen is its title and then its content: the explanatory paragraph under
    a section title is gone. Anything a person needs while using a screen sits in
    the form itself, as a hint or a tooltip. */
-.page-head .lede{display:none}
+/* Nothing explains a section under its title: the screen is the title and then
+   the content. Anything a person needs sits in the form or in a tooltip. */
+.page-head .lede,.page-head .demo-note,.page-head .note,.page-head .sub{display:none}
 .page-head .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
 .eyebrow{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:650;margin-bottom:8px}
 .section-title{font-size:13px;font-weight:650;letter-spacing:-.005em}
