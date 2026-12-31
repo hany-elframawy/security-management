@@ -1998,7 +1998,7 @@
 
     return {
       title: 'Hierarchy',
-      html: css2 + '<div class="page-head"><div>' +
+      html: '<div class="page-head"><div>' +
           '<p class="eyebrow">Team</p><h1>Hierarchy</h1>' +
           '<p class="lede">The chain of command as it stands: the Executive Director, the General Manager – Operations, the Operations Manager, then the Security Manager, then one branch for each shift. ' +
           'Inside a branch the deputy comes first, the shift supervisor under him, and only the security officers rostered on that shift. ' +
