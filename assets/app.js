@@ -1352,6 +1352,41 @@
 
   /* Nothing in this app renders before a session exists. The check is here,
      in one place, so every route is behind it. */
+  /* ------------------------------------------------------- the honest fetch
+     Two shapes this app must never get wrong: a save attempted with no
+     connection, and a write the database accepted but changed nothing because
+     the row was not ours to change. Both are refusals and both say so. */
+  (function () {
+    var native = window.fetch.bind(window);
+    window.SMAO_OFFLINE = false;
+    window.fetch = function (url, opts) {
+      var u = String(url || ''), o = opts || {};
+      var isDb = u.indexOf('/rest/v1/') >= 0;
+      var write = (o.method || 'GET').toUpperCase() !== 'GET';
+      if (isDb && !navigator.onLine) {
+        return Promise.reject(new Error('There is no connection. Nothing was saved.'));
+      }
+      if (isDb && write) {
+        o = Object.assign({}, o, { headers: Object.assign({}, o.headers || {}) });
+        /* ask the database to hand the rows back, so zero rows can be seen */
+        o.headers.Prefer = String(o.headers.Prefer || 'return=minimal')
+          .replace('return=minimal', 'return=representation');
+        if (!o.headers.Prefer) o.headers.Prefer = 'return=representation';
+      }
+      return native(u, o).then(function (r) {
+        if (!isDb || !write || !r.ok) return r;
+        return r.clone().text().then(function (t) {
+          var rows = null;
+          try { rows = t ? JSON.parse(t) : []; } catch (e) { rows = null; }
+          if (Array.isArray(rows) && rows.length === 0) {
+            throw new Error('Nothing was changed. You may not have permission to change that record.');
+          }
+          return r;
+        });
+      });
+    };
+  })();
+
   var AUTH = {
     key: 'smao.session.v1',
     session: function () {
@@ -5622,6 +5657,25 @@
   window.addEventListener('hashchange', route);
 
   /* Expose the config so the next stage (Supabase wiring) has one entry point. */
+  (function () {
+    var strip = null;
+    function paint() {
+      if (!strip) {
+        strip = document.createElement('div');
+        strip.id = 'smao-offline';
+        strip.setAttribute('role', 'status');
+        strip.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#7f1d1d;color:#fff;' +
+          'font:600 13px/1.4 system-ui,sans-serif;padding:8px 14px;text-align:center';
+        document.body.appendChild(strip);
+      }
+      strip.textContent = 'There is no connection. The app is showing the saved pages only, and nothing you save will be stored.';
+      strip.style.display = navigator.onLine ? 'none' : 'block';
+    }
+    window.addEventListener('online', paint);
+    window.addEventListener('offline', paint);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint); else paint();
+  })();
+
   window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store, db: DB, auth: AUTH,
                   route: route,
                   /* the accounts, so a person's page can say whether they have a login */
