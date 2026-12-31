@@ -1200,6 +1200,8 @@
       crumb: ['Permissions', 'Form'] },
     { re: /^\/roster(\/\d{4}-\d{2}-\d{2})?$/, view: viewRoster, nav: 'roster', title: 'Daily roster',
       crumb: ['Workspace', 'Daily roster'] },
+    { re: /^\/password$/,          view: viewPassword,     nav: 'password',    title: 'My password',
+      crumb: ['Account', 'My password'] },
     { re: /^\/policy(\/.*)?$/,      view: viewPolicy,      nav: 'policy',      title: 'Policies and procedures',
       crumb: ['Workspace', 'Policies and procedures'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Zones',
@@ -1536,22 +1538,23 @@
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
     turnover: 'Monthly turnover',
-    policy: 'Policies and procedures'
+    policy: 'Policies and procedures',
+    password: 'My password'
   };
 
   var ROLE_SECTIONS = {
     security_manager: '*',
     deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
       'roster', 'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy'],
-    supervisor: ['home', 'roster', 'logbook', 'policy'],
+      'monthly', 'turnover', 'policy', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
-    operation_manager: ['home', 'policy'],
-    ceo: ['home', 'policy']
+    operation_manager: ['home', 'policy', 'password'],
+    ceo: ['home', 'policy', 'password']
   };
 
   function canSee(sec) {
@@ -2788,6 +2791,25 @@
   function viewHR() {
     if (window.SMAO_HR) return window.SMAO_HR.view();
     return { title: 'Attendance', html: '<section class="card"><div class="card-body"><p>The attendance sheet could not load.</p></div></section>' };
+  }
+
+  /* A person changes his own password here. The database does the change; the
+     screen only carries it, so a new password never has to be sent anywhere. */
+  function viewPassword() {
+    var s = AUTH.session() || {};
+    return {
+      title: 'My password',
+      html: '<div class="page-head"><div><p class="eyebrow">Account</p><h1>My password</h1>' +
+          '<p class="lede">Change the password you sign in with. Eight characters or more, letters and digits, ' +
+          'and never the same as the one you were given.</p></div></div>' +
+        '<section class="card"><div class="card-head"><div><h2>' + esc(s.name || 'Signed-in account') + '</h2>' +
+          '<div class="sub">' + esc(s.username || '') + (s.role ? ' · ' + esc(ROLE_LABEL[s.role] || s.role) : '') + '</div></div></div>' +
+        '<div class="card-body"><div class="fld"><label class="f-lbl" for="pw-new">New password</label>' +
+          '<input class="inp" id="pw-new" type="password" autocomplete="new-password" spellcheck="false">' +
+          '<p class="f-hint">It is saved to your account, not to this page. Nobody can read it back.</p></div>' +
+        '<div class="k-actions" style="margin-top:10px"><button class="btn btn-accent" data-action="password-save">Save the new password</button>' +
+        '<span class="small muted" id="pw-msg"></span></div></div></section>'
+    };
   }
 
   /* Policies and procedures live in assets/policy.js: a form the client fills
@@ -4737,6 +4759,26 @@
       }).then(function () { return Promise.all([DB.loadPermissions(), DB.loadSerials()]); })
         .then(function () { permAlloc = null; route(); })
         .catch(function (err) { window.alert(err.message); });
+      return;
+    }
+    if (action === 'password-save') {
+      var pwEl = document.getElementById('pw-new');
+      var pwNew = pwEl ? pwEl.value : '';
+      var pwMsg = document.getElementById('pw-msg');
+      var pwBad = passwordRule(pwNew);
+      if (pwBad) { if (pwMsg) pwMsg.textContent = pwBad; return; }
+      if (pwMsg) pwMsg.textContent = 'Saving…';
+      AUTH.fresh().then(function (s2) {
+        return window.fetch(CONFIG.db.supabaseUrl + '/auth/v1/user', {
+          method: 'PUT',
+          headers: { apikey: CONFIG.db.supabaseAnonKey, Authorization: 'Bearer ' + s2.token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ password: pwNew })
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The change was refused (' + r.status + '). ' + t.slice(0, 140)); });
+        if (pwMsg) pwMsg.textContent = 'Saved. Use the new password the next time you sign in.';
+        if (pwEl) pwEl.value = '';
+      }).catch(function (err) { if (pwMsg) pwMsg.textContent = err.message; });
       return;
     }
     if (action === 'incident-submit') {
