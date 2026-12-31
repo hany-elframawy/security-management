@@ -4150,7 +4150,7 @@
       var field = document.getElementById('loc-new');
       var name = field ? field.value.trim() : '';
       if (!name) return;
-      if (DB.locs && DB.locs.length && CONFIG.db.writesEnabled) {
+      if (CONFIG.db.mode === 'supabase' && CONFIG.db.writesEnabled && !!(AUTH.session() && AUTH.session().token)) {
         DB.createLocation(name).then(function () { return DB.loadLocations(); }).then(function () { route(); })
           .catch(function (err) { window.alert(err.message); });
         return;
@@ -4164,7 +4164,7 @@
       var newName = input ? input.value.trim() : '';
       var hit = locations().filter(function (l) { return l.id === lid; })[0];
       if (!(hit && newName && newName !== hit.name)) return;
-      if (DB.locs && DB.locs.length && CONFIG.db.writesEnabled) {
+      if (CONFIG.db.mode === 'supabase' && CONFIG.db.writesEnabled && !!(AUTH.session() && AUTH.session().token)) {
         DB.updateLocation(lid, { name: newName }).then(function () { return DB.loadLocations(); }).then(function () { route(); })
           .catch(function (err) { window.alert(err.message); });
         return;
@@ -4175,7 +4175,7 @@
       var tid = el.getAttribute('data-loc');
       var target = locations().filter(function (l) { return l.id === tid; })[0];
       if (!target) return;
-      if (DB.locs && DB.locs.length && CONFIG.db.writesEnabled) {
+      if (CONFIG.db.mode === 'supabase' && CONFIG.db.writesEnabled && !!(AUTH.session() && AUTH.session().token)) {
         var row = DB.locs.filter(function (r) { return r.id === tid; })[0] || {};
         var data = row.data || {};
         data.active = !target.active;
