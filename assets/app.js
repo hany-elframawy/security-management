@@ -1518,7 +1518,9 @@
     administrator: 'Administrator',
     admin: 'Administrator',
     supervisor: 'Shift supervisor',
-    security_officer: 'Security officer'
+    security_officer: 'Security officer',
+    operation_manager: 'Operation Manager',
+    ceo: 'CEO'
   };
 
   /* ------------------------------------------------------- what a role opens
@@ -1542,7 +1544,11 @@
     admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook'],
     administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook'],
     supervisor: ['home', 'roster', 'logbook'],
-    security_officer: ['home']
+    security_officer: ['home'],
+    /* The two approval levels. They sign documents and hold no operational
+       screen: the Operation Manager signs first, the CEO signs after him. */
+    operation_manager: ['home', 'policy'],
+    ceo: ['home', 'policy']
   };
 
   function canSee(sec) {
@@ -1999,7 +2005,10 @@
         '<div class="fld"><label class="f-lbl" for="u-role">Role</label><select class="inp" id="u-role"' + (canManage ? '' : ' disabled') + '>' +
           '<option value="deputy_security_manager">Deputy Security Manager</option>' +
           '<option value="security_manager">Security Manager</option>' +
-          '<option value="administrator">Administrator</option></select></div>' +
+          '<option value="administrator">Administrator</option>' +
+          '<option value="supervisor">Shift supervisor</option>' +
+          '<option value="operation_manager">Operation Manager</option>' +
+          '<option value="ceo">CEO</option></select></div>' +
       '</div>' +
       '<div class="priv-wrap"><div class="priv-title">Privileges for this account</div>' + privilegeList([], !canManage) + '</div>' +
       '<div class="u-err" id="u-err" role="alert"></div></div>' +
@@ -4547,9 +4556,46 @@
       }
       var ticks = [];
       Array.prototype.forEach.call(document.querySelectorAll('[data-priv]'), function (c) { if (c.checked) ticks.push(c.getAttribute('data-priv')); });
-      ACCOUNTS.push({ id: 'acc-' + Date.now(), name: nm, username: login.toLowerCase(),
-        role: roleEl ? roleEl.value : 'deputy_security_manager', privileges: ticks });
-      route();
+      var newRole = roleEl ? roleEl.value : 'deputy_security_manager';
+      if (CONFIG.db.mode !== 'supabase' || !CONFIG.db.writesEnabled) {
+        ACCOUNTS.push({ id: 'acc-' + Date.now(), name: nm, username: login.toLowerCase(),
+          role: newRole, privileges: ticks });
+        route();
+        return;
+      }
+      /* A real account: Supabase makes the sign-in, the profile row carries the
+         name, the username and the role. The sign-up call does not touch this
+         session, so the Security Manager stays signed in while he adds people. */
+      var newEmail = login.toLowerCase() + '@smao.local';
+      if (errEl) errEl.textContent = 'Creating the account…';
+      window.fetch(CONFIG.db.supabaseUrl + '/auth/v1/signup', {
+        method: 'POST',
+        headers: { apikey: CONFIG.db.supabaseAnonKey, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: newEmail, password: pw, data: { full_name: nm } })
+      }).then(function (r) {
+        return r.json().then(function (j) {
+          if (!r.ok) throw new Error(j.msg || j.error_description || j.message || ('The sign-in was refused (' + r.status + ')'));
+          var uid = (j.user && j.user.id) || j.id;
+          if (!uid) throw new Error('The sign-in was not created: ' + (j.msg || 'no user came back'));
+          return AUTH.fresh().then(function (s2) {
+            var h = DB.h(s2); h['Content-Type'] = 'application/json'; h.Prefer = 'return=representation';
+            return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles', {
+              method: 'POST', headers: h,
+              body: JSON.stringify([{ id: uid, email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole }])
+            }).then(function (r2) {
+              if (!r2.ok) return r2.text().then(function (t) {
+                throw new Error('The sign-in was made but its profile was refused (' + r2.status + '). ' + t.slice(0, 160));
+              });
+              return r2.json();
+            });
+          });
+        });
+      }).then(function () {
+        window.alert(nm + ' can sign in now as ' + login.toLowerCase() + '.');
+        route();
+      }).catch(function (err) {
+        if (errEl) errEl.textContent = err.message;
+      });
       return;
     }
     if (action === 'account-save') {
