@@ -1674,6 +1674,12 @@
     });
   }
   function shiftHours(s) { return s.starts + '–' + s.ends; }
+  /* The day the hierarchy reads: the newest roster day on the register, so the
+     chart shows a real shift rather than an empty today. */
+  function latestRosterDay() {
+    var days = (DB.roster || []).map(function (r) { return r.roster_date; }).filter(Boolean).sort();
+    return days.length ? days[days.length - 1] : localISO(new Date());
+  }
   function localISO(d) {
     var z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
     return z.toISOString().slice(0, 10);
@@ -1827,74 +1833,115 @@
 
   function viewHierarchy() {
     function shown(a) { return !a.archived && !(hierHideExamples && a.example); }
+    var ceos = ACCOUNTS.filter(function (a) { return a.role === 'ceo' && shown(a); });
     var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && shown(a); });
-    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && shown(a); });
     var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && shown(a); });
     var examplesShown = ACCOUNTS.filter(function (a) { return a.example && !a.archived; }).length;
-
-    /* Shift supervisors come from the roster setup; the officers come from the
-       manpower register, because every other person is a security officer. */
-    var shiftRows = shiftList();
-    var supervisors = shiftRows.map(function (sh) {
-      var row = shiftTeamRow(sh.code, 'supervisor');
-      if (!row) return null;
-      return { person_name: row.person_name, placeholder: row.placeholder,
-               shift_name: sh.name, hours: shiftHours(sh) };
-    }).filter(Boolean);
-    var officers = (DB.people || []).filter(function (p) {
-      return !p.archived && /officer/i.test(String(p.role || ''));
-    }).map(function (p) {
-      return { name: [p.name, p.middle, p.family].filter(Boolean).join(' ') || p.name, code: p.code };
-    });
     var archived = ACCOUNTS.filter(function (a) { return !!a.archived; });
 
-    var tree = '<div class="org-scroll"><div class="org2">' +
-      '<div class="org2-label">Security Manager</div>' +
-      '<div class="org2-level">' + (managers.length
-        ? managers.map(function (a) { return hierNode(a, 'is-manager'); }).join('')
-        : hierEmpty('No Security Manager yet', 'Add one on the Users & accounts screen')) + '</div>' +
-      '<div class="org2-stem"></div>' +
-      '<div class="org2-label">Deputy Security Managers · same level</div>' +
-      '<div class="org2-level">' + (deputies.length
-        ? deputies.map(function (a) { return hierNode(a, 'is-deputy'); }).join('')
-        : hierEmpty('No Deputy Security Manager yet', 'Add one on the Users & accounts screen')) + '</div>' +
-      '<div class="org2-stem"></div>' +
-      '<div class="org2-label">Shift supervisors · one for each shift</div>' +
-      '<div class="org2-level">' + (supervisors.length
-        ? supervisors.map(function (x) {
-            return hierPerson(x.person_name, x.shift_name + ' shift · ' + x.hours, 'is-supervisor', x.placeholder);
-          }).join('')
-        : hierEmpty('No shift supervisors yet', 'Set them on the Daily roster screen')) + '</div>' +
-      '<div class="org2-stem"></div>' +
-      '<div class="org2-label">Security officers · every other person on the register</div>' +
-      '<div class="org2-level">' + (officers.length
-        ? officers.slice(0, 12).map(function (o) {
-            return hierPerson(o.name, 'Security officer' + (o.code ? ' · ' + o.code : ''), 'is-officer', false);
-          }).join('') +
-          (officers.length > 12 ? '<div class="org2-more">+ ' + (officers.length - 12) + ' more on the Manpower register</div>' : '')
-        : hierEmpty('No security officers yet', 'Add them on the Manpower screen')) + '</div>' +
-      '<div class="org2-stem"></div>' +
-      '<div class="org2-label">Administrator · manpower and attendance</div>' +
-      '<div class="org2-level">' + (admins.length
-        ? admins.map(function (a) { return hierNode(a, 'is-admin'); }).join('')
-        : hierEmpty('No Administrator yet', 'Add one on the Users & accounts screen')) + '</div>' +
-    '</div></div>';
+    /* The chain runs down the roster, not across the roles: every shift has its
+       own deputy and its own supervisor, and the officers of that shift hang
+       under that supervisor and nobody else's. */
+    var day = latestRosterDay();
+    var shifts = shiftList();
+    var branches = shifts.map(function (sh) {
+      var dep = shiftTeamRow(sh.code, 'deputy') || {};
+      var sup = shiftTeamRow(sh.code, 'supervisor') || {};
+      var officers = day ? dayOfficers(day, sh.code) : [];
+      return { shift: sh, dep: dep, sup: sup, officers: officers };
+    });
+    var assigned = {};
+    branches.forEach(function (b) {
+      b.officers.forEach(function (o) { assigned[String(o.person_name || '').trim().toLowerCase()] = true; });
+    });
+    var everyone = (DB.people || []).filter(function (p) { return !p.archived; }).map(function (p) {
+      return { name: rosterFullName(p), code: p.code };
+    });
+    var loose = everyone.filter(function (p) { return !assigned[String(p.name).trim().toLowerCase()]; });
+    var officerTotal = branches.reduce(function (n, b) { return n + b.officers.length; }, 0);
 
-    var summary = managers.length + ' ' + (managers.length === 1 ? 'manager' : 'managers') + ' · ' +
-      deputies.length + ' ' + (deputies.length === 1 ? 'deputy' : 'deputies') + ' · ' +
-      supervisors.length + ' shift supervisor' + (supervisors.length === 1 ? '' : 's') + ' · ' +
-      officers.length + ' security officer' + (officers.length === 1 ? '' : 's') + ' · ' +
+    var css2 = '<style id="hier2-style">' +
+      '.hier2{display:flex;flex-direction:column;align-items:center;gap:0}' +
+      '.hier2 .h2-label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint,#8b99ab);font-weight:700;margin-bottom:8px;text-align:center}' +
+      '.hier2 .h2-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}' +
+      '.hier2 .h2-stem{width:2px;height:22px;background:var(--line,#e3e9f1)}' +
+      '.hier2 .h2-branches{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:14px;width:100%;margin-top:6px}' +
+      '.hier2 .h2-col{border:1px solid var(--line,#e3e9f1);border-radius:12px;padding:12px;background:#fbfcfe;display:flex;flex-direction:column;align-items:stretch;gap:8px}' +
+      '.hier2 .h2-shift{font-weight:700;font-size:13px;color:#0f1a2b;display:flex;justify-content:space-between;gap:8px;align-items:baseline}' +
+      '.hier2 .h2-shift .h2-count{font-weight:500;font-size:11px;color:#64748b;text-align:right}' +
+      '.hier2 .h2-sub{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8b99ab;font-weight:700;margin-top:2px}' +
+      '.hier2 .h2-officers{display:flex;flex-direction:column;gap:6px;margin-top:2px}' +
+      '.hier2 .h2-more{font-size:11.5px;color:#64748b;padding-left:2px}' +
+      '.hier2 .h2-side{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin-top:18px}' +
+      '@media (max-width:900px){.hier2 .h2-branches{grid-template-columns:1fr}.hier2 .h2-side{grid-template-columns:1fr}}' +
+      '</style>';
+
+    var cols = branches.map(function (b) {
+      var offs = b.officers.map(function (o) {
+        return hierPerson(o.person_name || 'Officer (no name)', 'Security officer' + (o.person_code ? ' · ' + o.person_code : ''), 'is-officer', false);
+      }).join('');
+      var shownOffs = b.officers.slice(0, 10).map(function (o) {
+        return hierPerson(o.person_name || 'Officer (no name)', 'Security officer' + (o.person_code ? ' · ' + o.person_code : ''), 'is-officer', false);
+      }).join('');
+      return '<div class="h2-col">' +
+        '<div class="h2-shift"><span>' + esc(b.shift.name) + ' shift</span>' +
+          '<span class="h2-count">' + esc(shiftHours(b.shift)) + ' · ' + b.officers.length +
+          ' officer' + (b.officers.length === 1 ? '' : 's') + '</span></div>' +
+        '<div class="h2-sub">Deputy</div>' +
+        (b.dep.person_name
+          ? hierPerson(b.dep.person_name, 'Deputy Security Manager', 'is-deputy', !!b.dep.placeholder)
+          : hierEmpty('No deputy for this shift', 'Set one on the Daily roster screen')) +
+        '<div class="h2-sub">Shift supervisor</div>' +
+        (b.sup.person_name
+          ? hierPerson(b.sup.person_name, 'Shift supervisor', 'is-supervisor', !!b.sup.placeholder)
+          : hierEmpty('No supervisor for this shift', 'Set one on the Daily roster screen')) +
+        '<div class="h2-sub">Security officers on this shift' + (day ? ' · ' + esc(dayTitle(day)) : '') + '</div>' +
+        '<div class="h2-officers">' + (b.officers.length
+          ? shownOffs + (b.officers.length > 10 ? '<div class="h2-more">+ ' + (b.officers.length - 10) + ' more on the Daily roster</div>' : '')
+          : '<div class="h2-more">Nobody rostered on this shift yet.</div>') + '</div>' +
+      '</div>';
+    }).join('');
+
+    var tree = '<div class="hier2">' +
+      '<div class="h2-label">Chief Executive</div>' +
+      '<div class="h2-row">' + (ceos.length ? ceos.map(function (a) { return hierNode(a, 'is-ceo'); }).join('')
+        : hierEmpty('No CEO account yet', 'Add one on the Users & accounts screen')) + '</div>' +
+      '<div class="h2-stem"></div>' +
+      '<div class="h2-label">Security Manager</div>' +
+      '<div class="h2-row">' + (managers.length ? managers.map(function (a) { return hierNode(a, 'is-manager'); }).join('')
+        : hierEmpty('No Security Manager yet', 'Add one on the Users & accounts screen')) + '</div>' +
+      '<div class="h2-stem"></div>' +
+      '<div class="h2-label">Deputy, shift supervisor and officers · one branch for each shift</div>' +
+      '<div class="h2-branches">' + cols + '</div>' +
+      '<div class="h2-side">' +
+        '<div class="h2-col"><div class="h2-shift"><span>Not assigned to a shift</span>' +
+          '<span class="h2-count">' + loose.length + '</span></div>' +
+          '<div class="h2-officers">' + (loose.length
+            ? loose.slice(0, 20).map(function (p) { return hierPerson(p.name, 'Security officer' + (p.code ? ' · ' + p.code : ''), 'is-officer', false); }).join('') +
+              (loose.length > 20 ? '<div class="h2-more">+ ' + (loose.length - 20) + ' more on the Manpower register</div>' : '')
+            : '<div class="h2-more">Everyone on the register is on a shift.</div>') + '</div></div>' +
+        '<div class="h2-col"><div class="h2-shift"><span>Administrator</span>' +
+          '<span class="h2-count">manpower and attendance</span></div>' +
+          '<div class="h2-officers">' + (admins.length ? admins.map(function (a) { return hierNode(a, 'is-admin'); }).join('')
+            : hierEmpty('No Administrator yet', 'Add one on the Users & accounts screen')) + '</div></div>' +
+      '</div>' +
+    '</div>';
+
+    var summary = (ceos.length ? ceos.length + ' chief executive · ' : '') +
+      managers.length + ' ' + (managers.length === 1 ? 'manager' : 'managers') + ' · ' +
+      branches.length + ' shift branches · ' +
+      officerTotal + ' security officer' + (officerTotal === 1 ? '' : 's') + ' on shift · ' +
+      loose.length + ' not assigned · ' +
       admins.length + ' ' + (admins.length === 1 ? 'administrator' : 'administrators') +
       (archived.length ? ' · ' + archived.length + ' archived' : '');
 
     return {
       title: 'Hierarchy',
-      html: '<div class="page-head"><div>' +
+      html: css2 + '<div class="page-head"><div>' +
           '<p class="eyebrow">Team</p><h1>Hierarchy</h1>' +
-          '<p class="lede">The reporting line as it stands today: the Security Manager at the top, every Deputy Security Manager on the same level under him, ' +
-          'a shift supervisor for each of the three shifts, and every other person on the register as a security officer. ' +
-          'Supervisors and deputies are set on the Daily roster; the officers come from the Manpower register. ' +
-          'Tap any box to open that account.</p>' +
+          '<p class="lede">The chain of command as it stands: the Chief Executive, then the Security Manager, then one branch for each shift. ' +
+          'Inside a branch the deputy comes first, the shift supervisor under him, and only the security officers rostered on that shift. ' +
+          'Anyone on the Manpower register who is not on a shift is listed apart.</p>' +
         '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Reporting line</h2>' +
           '<div class="sub">' + esc(summary) + '</div></div>' +
@@ -1902,9 +1949,11 @@
             ? '<button class="btn btn-sm btn-ghost" data-action="hier-examples">' +
               (hierHideExamples ? 'Show example accounts' : 'Hide example accounts') + '</button>'
             : '') +
-            '<span class="chip ok">Built from the accounts</span></div></div>' +
+            '<span class="chip ok">Built from the roster</span></div></div>' +
           '<div class="card-body">' + tree + '</div>' +
-          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes. ' + (hierHideExamples ? 'Example accounts are hidden.' : 'Accounts marked as examples are sample rows, not people.') + '</span></div>' +
+          '<div class="card-foot"><span class="small muted">Deputies and supervisors come from the Daily roster; the officers of each shift come from that day’s roster entries' +
+            (day ? ' (' + esc(dayTitle(day)) + ')' : '') + '. The chart redraws as soon as the roster or an account changes. ' +
+            (hierHideExamples ? 'Example accounts are hidden.' : 'Accounts marked as examples are sample rows, not people.') + '</span></div>' +
         '</section>' +
         (archived.length ? '<section class="card"><div class="card-head"><div><h2>Archived accounts</h2>' +
           '<div class="sub">Kept for the record, not in the reporting line</div></div></div>' +
