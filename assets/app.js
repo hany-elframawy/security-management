@@ -4932,15 +4932,26 @@
                made, so this is an upsert: it fills in the name and the role on
                that row instead of trying to add a second one. */
             h.Prefer = 'return=representation';
-            return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid), {
-              method: 'PATCH', headers: h,
-              body: JSON.stringify({ email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole })
-            }).then(function (r2) {
-              if (!r2.ok) return r2.text().then(function (t) {
-                throw new Error('The sign-in was made but its profile was refused (' + r2.status + '). ' + t.slice(0, 160));
+            /* The profile row is written by a database trigger just after the
+               sign-in is made, so the first attempt can land before the row
+               exists. It is retried until the row is there and carries the name
+               and the role that were asked for. */
+            var patchProfile = function (tries) {
+              return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid), {
+                method: 'PATCH', headers: h,
+                body: JSON.stringify({ email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole })
+              }).then(function (r0) {
+                if (!r0.ok) return r0.text().then(function (t) {
+                  throw new Error('The sign-in was made but its profile was refused (' + r0.status + '). ' + t.slice(0, 160));
+                });
+                return r0.json().then(function (rows0) {
+                  if (rows0 && rows0.length) return rows0;
+                  if (tries <= 1) throw new Error('The account was made but its profile did not appear. Open Users again and set the role.');
+                  return new Promise(function (res) { setTimeout(res, 1200); }).then(function () { return patchProfile(tries - 1); });
+                });
               });
-              return r2.json();
-            });
+            };
+            return patchProfile(5);
           });
         });
       }).then(function () {
