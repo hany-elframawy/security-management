@@ -220,10 +220,26 @@
   }
 
   function submitShift() {
-    req('logbooks?id=eq.' + state.logbook.id, { method: 'PATCH', prefer: 'return=minimal', body: {
-      status: 'submitted', submitted_at: new Date().toISOString()
-    } }).then(function () { state.msg = 'Sent to the Security Manager.'; loadShift(); })
-      .catch(function (e) { state.err = e.message; paint(renderShift()); });
+    var lb = state.logbook || {};
+    var q = 'handover_tasks?select=id,task,status,origin_day,origin_shift,responsible_day,responsible_shift' +
+      '&origin_day=eq.' + lb.day_date + '&origin_shift=eq.' + lb.shift_code + '&status=eq.pending';
+    state.err = ''; state.msg = '';
+    req(q).then(function (rows) {
+      var stuck = (rows || []).filter(function (t) {
+        return t.responsible_day === lb.day_date && t.responsible_shift === lb.shift_code;
+      });
+      if (stuck.length) {
+        state.err = 'Nothing was sent. ' + stuck.length + ' task' + (stuck.length === 1 ? '' : 's') +
+          ' on this shift ' + (stuck.length === 1 ? 'was' : 'were') + ' never handed over: ' +
+          stuck.map(function (t) { return t.task; }).join('; ') +
+          '. Open Shift handover, press "Hand this list to the next shift", then submit this shift.';
+        paint(renderShift()); return;
+      }
+      req('logbooks?id=eq.' + state.logbook.id, { method: 'PATCH', prefer: 'return=minimal', body: {
+        status: 'submitted', submitted_at: new Date().toISOString()
+      } }).then(function () { state.msg = 'Sent to the Security Manager.'; loadShift(); })
+        .catch(function (e) { state.err = e.message; paint(renderShift()); });
+    }).catch(function (e) { state.err = e.message; paint(renderShift()); });
   }
 
   /* ------------------------------------------- the manager and the whole day */
