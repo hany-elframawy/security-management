@@ -1426,7 +1426,7 @@
             '<span class="login-slogan">' + esc(CONFIG.slogan || '') + '</span>' +
             '<em>' + esc(CONFIG.subName || '') + '</em></div>' +
           '<span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="#1d4ed8"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span></div>' +
-          '<div class="who who-login"><span><b>Client</b> National Sky</span>'
+          '<div class="who who-login"><span><b>Project</b> National Sky</span>'
             + '<span><b>Service provider</b> Musanda Security Services</span></div>' +
           '<h1>Sign in</h1>' +
           '<p class="lede">This application holds incident and risk records. Nothing opens until you sign in.</p>' +
