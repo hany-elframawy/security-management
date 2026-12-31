@@ -1750,7 +1750,8 @@
   }
   function canFillRoster() {
     var s = AUTH.session();
-    return !!s && (s.role === 'administrator' || s.role === 'admin' || s.role === 'supervisor');
+    return !!s && (s.role === 'security_manager' || s.role === 'administrator' ||
+                   s.role === 'admin' || s.role === 'supervisor');
   }
   function canApproveRoster() {
     var s = AUTH.session();
