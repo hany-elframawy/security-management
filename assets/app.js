@@ -1412,7 +1412,9 @@
             /* read through a definer function: the person's own status row is
                hidden from them by the same rule that blocks them */
             return window.fetch(db.supabaseUrl + '/rest/v1/rpc/smao_my_person_status', {
-              method: 'POST', headers: auth, body: '{}'
+              method: 'POST',
+              headers: { apikey: db.supabaseAnonKey, Authorization: 'Bearer ' + j.access_token, 'Content-Type': 'application/json' },
+              body: '{}'
             }).then(function (r3) { return r3.ok ? r3.text() : '"active"'; }).then(function (t3) {
               var st = 'active';
               try { st = JSON.parse(t3); } catch (e) { st = String(t3).replace(/"/g, '') || 'active'; }
