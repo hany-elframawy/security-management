@@ -44,7 +44,9 @@
     { code: 'A', label: 'Absent', cls: 'a' }
   ];
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
-  var YEAR = 2026;
+  /* The year the attendance sheet is showing. It follows the calendar unless
+     the route names another year, so the sheet does not stop at 2026. */
+  var YEAR = new Date().getFullYear();
   var attState = { q: '', role: '', site: '', page: 0, size: 25 };
   var HOURS_PER_DAY = 8;
 
@@ -1170,6 +1172,10 @@
     bind();
     var path = (location.hash || '').replace(/^#/, '');
     var m = path.match(/^\/attendance\/(\d{4})(?:\/(\d{1,2}))?$/);
+    if (m) {
+      YEAR = Number(m[1]);
+      if (window.SMAO_HR) window.SMAO_HR.year = YEAR;
+    }
     if (m && m[2]) return { title: 'Attendance · ' + MONTHS[Number(m[2]) - 1], html: viewMonth(Number(m[2])) };
     if (m) return { title: 'Attendance · ' + YEAR, html: viewYear() };
     if (/^\/manpower$/.test(path)) return { title: 'Project staff management', html: viewManpower() };
