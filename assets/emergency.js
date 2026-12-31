@@ -177,6 +177,9 @@
     }).then(function () {
       return load();
     }).then(function () {
+      /* Saving or approving closes the form: the plan comes back as the read
+         view, so the new status is what the person sees. */
+      location.hash = '#/emergency/' + encodeURIComponent(zoneId);
       if (window.SMAO && window.SMAO.route) window.SMAO.route();
     }).catch(function (e) { msg(e.message); });
   }
