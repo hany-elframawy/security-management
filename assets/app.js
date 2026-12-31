@@ -1252,15 +1252,15 @@
       crumb: ['Activities', 'Shift logbook'] },
     { re: /^\/handover(\/report)?$/, view: viewHandover, nav: 'logbook', title: 'Shift handover record',
       crumb: ['Activities', 'Shift handover'] },
-    { re: /^\/manpower(\/.*)?$/,    view: viewHR, nav: 'manpower',   title: 'Manpower',
-      crumb: ['Workspace', 'Manpower'] },
+    { re: /^\/manpower(\/.*)?$/,    view: viewHR, nav: 'manpower',   title: 'Project staff management',
+      crumb: ['Workspace', 'Project staff management'] },
     { re: /^\/reports\/risk$/,      view: viewRiskReport,  nav: 'riskreport',  title: 'Risk report',
       crumb: ['Reports', 'Risk report'] },
     { re: /^\/risk\/new$/,          view: viewRiskForm,    nav: 'risk',        title: 'New risk',
       crumb: ['Risk', 'New risk'] },
     { re: /^\/risk$/,               view: viewRisks,       nav: 'risk',        title: 'Risk Assessment',
       crumb: ['Risk', 'Risk Assessment'] },
-    { re: /^\/hierarchy$/,          view: viewHierarchy,   nav: 'hierarchy',   title: 'Hierarchy',
+    { re: /^\/hierarchy$/,          view: viewHierarchyByTitle,   nav: 'hierarchy',   title: 'Hierarchy',
       crumb: ['Team', 'Hierarchy'] },
     { re: /^\/users\/([^/]+)$/,      view: viewAccount,     nav: 'users',       title: 'Account',
       crumb: ['Team', 'Users & accounts', 'Account'] },
@@ -1581,7 +1581,7 @@
     home: 'Home', incidents: 'Security incident report', locations: 'Zones', keys: 'Keys Management',
     roster: 'Daily roster',
     permissions: 'Security permissions', risk: 'Risk Assessment', hierarchy: 'Hierarchy',
-    users: 'Users & accounts', manpower: 'Manpower', attendance: 'Attendance', dashboard: 'Dashboard',
+    users: 'Users & accounts', manpower: 'Project staff management', attendance: 'Attendance', dashboard: 'Dashboard',
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
     turnover: 'Monthly turnover',
@@ -1780,7 +1780,7 @@
       var nm = [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ') || p.name || p.code;
       return { name: nm, code: p.code };
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-    if (!people.length) return '<p class="small muted" style="margin:4px 0">Nobody on the Manpower register yet.</p>';
+    if (!people.length) return '<p class="small muted" style="margin:4px 0">Nobody on the staff register yet.</p>';
     return people.map(function (p) {
       var on = !!already[p.name.toLowerCase()];
       return '<label class="ros-pick-row"><input type="checkbox" data-ros-pick="' + shiftCode + '" value="' + esc(p.name) +
@@ -1853,7 +1853,7 @@
           esc((shiftTeamRow(sh.code, 'supervisor') || {}).person_name || '') + '">' +
           '<div class="f-lbl">Officers on this shift</div>' +
           '<div class="ros-pick" data-shift-pick="' + sh.code + '">' + officerPicker(sh.code, officers) + '</div>' +
-          '<label class="f-lbl" for="ros-' + sh.code + '-placeholder">Or a placeholder, not on the Manpower register</label>' +
+          '<label class="f-lbl" for="ros-' + sh.code + '-placeholder">Or a placeholder, not on the staff register</label>' +
           '<input class="inp" id="ros-' + sh.code + '-placeholder" type="text" autocomplete="off" placeholder="e.g. Officer C (placeholder)" value="' +
           esc(officers.filter(function (o) { return !o.person_code; }).map(function (o) { return o.person_name; }).join(', ')) + '">' +
           '<div class="ros-actions">' +
@@ -1926,6 +1926,162 @@
       if (el.parentNode) el.parentNode.removeChild(el);
     });
   }
+  /* ------------------------------------------------- hierarchy by title
+     The chart is drawn from the staff register, not from the sign-ins, in the
+     order he set: Executive Director, GM Operations, Operations Manager,
+     Security Manager, Deputy Security Manager, Shift Supervisor, then that
+     shift's officers. Add a person with a title and a shift and they appear
+     here at once, under their title and inside their shift. */
+  var TITLE_LEVELS = [
+    { key: 'ed',  label: 'Executive Director',      re: /executive director|chief executive|^ceo$/i },
+    { key: 'gm',  label: 'GM Operations',           re: /gm operations|general manager/i },
+    { key: 'om',  label: 'Operations Manager',      re: /operations? manager/i },
+    { key: 'sm',  label: 'Security Manager',        re: /security manager/i },
+    { key: 'dep', label: 'Deputy Security Manager', re: /deputy/i },
+    { key: 'sup', label: 'Shift Supervisor',        re: /supervisor/i },
+    { key: 'off', label: 'Security Officer',        re: /officer/i }
+  ];
+  function titleLevel(role) {
+    var r = String(role || '');
+    for (var i = 0; i < TITLE_LEVELS.length; i++) if (TITLE_LEVELS[i].re.test(r)) return TITLE_LEVELS[i];
+    return null;
+  }
+  function staffNameOf(p) {
+    return [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ') || p.name || p.code || '';
+  }
+  function shiftLabelOf(code) {
+    if (!code) return '';
+    var hit = shiftList().filter(function (s) { return s.code === code; })[0];
+    return hit ? hit.name : code;
+  }
+
+  function viewHierarchyByTitle() {
+    var H_CSS = '<style id="ht-style">' +
+      '.oc-tools{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:10px}' +
+      '.oc-scroll{overflow:auto;padding:10px 6px 20px;border:1px solid var(--line);border-radius:12px;background:#fff}' +
+      '.oc-zoom{transform-origin:top left;display:inline-block;min-width:100%}' +
+      '.oc-tree{display:flex;flex-direction:column;align-items:center;padding:4px 14px 0}' +
+      '.oc-node{background:#fff;border:1px solid #cfd8e3;border-radius:10px;padding:8px 12px;min-width:170px;max-width:220px;text-align:center;box-shadow:0 1px 2px rgba(15,26,43,.06)}' +
+      '.oc-node .n{font-size:12.5px;font-weight:700;color:#0f1a2b;line-height:1.25}' +
+      '.oc-node .p{font-size:10px;color:#64748b;margin-top:2px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}' +
+      '.oc-node .c{display:inline-block;margin-top:4px;font-size:9.5px;padding:1px 6px;border-radius:999px;background:#eef6ee;color:#2f6b3a;font-weight:700}' +
+      '.oc-node .k{display:block;margin-top:3px;font-size:9.5px;color:#94a3b8;font-family:ui-monospace,monospace}' +
+      '.oc-node.is-empty{border-style:dashed;background:#fbfcfe}.oc-node.is-empty .n{color:#8b99ab}' +
+      '.oc-node.is-top{background:#0f1a2b;border-color:#0f1a2b}.oc-node.is-top .n{color:#fff}.oc-node.is-top .p{color:#b9c6d6}.oc-node.is-top .k{color:#94a3b8}' +
+      '.oc-children{display:flex;justify-content:center;align-items:flex-start;gap:16px;position:relative;padding-top:26px}' +
+      '.oc-children:before{content:"";position:absolute;top:0;left:50%;width:1px;height:26px;background:#cfd8e3}' +
+      '.oc-children>.oc-child{position:relative;padding-top:22px;display:flex;flex-direction:column;align-items:center}' +
+      '.oc-children>.oc-child::before{content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid #cfd8e3}' +
+      '.oc-children>.oc-child:first-child::before{left:50%}' +
+      '.oc-children>.oc-child:last-child::before{right:50%}' +
+      '.oc-children>.oc-child::after{content:"";position:absolute;top:0;left:50%;width:1px;height:22px;background:#cfd8e3}' +
+      '.oc-children>.oc-child.only::before{border-top:none}' +
+      '.oc-branch{border:1px solid #cfd8e3;border-radius:12px;padding:10px 12px 12px;background:#fbfcfe;display:flex;flex-direction:column;align-items:center}' +
+      '.oc-branch-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:999px;color:#fff;white-space:nowrap}' +
+      '.oc-branch-s{font-size:10.5px;color:#64748b;margin:6px 0 10px;text-align:center}' +
+      '.oc-branch.is-am{border-color:#c7d2fe}.oc-branch.is-am .oc-branch-h{background:#1e3a8a}' +
+      '.oc-branch.is-pm{border-color:#99f6e4}.oc-branch.is-pm .oc-branch-h{background:#0f766e}' +
+      '.oc-branch.is-night{border-color:#ddd6fe}.oc-branch.is-night .oc-branch-h{background:#5b21b6}' +
+      '.oc-officers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;padding-top:24px;position:relative}' +
+      '.oc-officers:before{content:"";position:absolute;top:0;left:50%;width:1px;height:24px;background:#cfd8e3}' +
+      '.oc-officers.no-stem:before{display:none}' +
+      '.oc-node.is-officer{min-width:142px;max-width:168px;padding:6px 9px}' +
+      '.oc-node.is-officer .n{font-size:11.5px}' +
+      '.oc-out{margin-top:18px}' +
+      '@media print{@page{size:A3 landscape;margin:10mm}.oc-tools{display:none}.oc-scroll{overflow:visible;border:none;padding:0}.oc-zoom{transform:none!important}}' +
+      '</style>';
+
+    function hNode(p, opts) {
+      opts = opts || {};
+      var cls = 'oc-node' + (opts.cls ? ' ' + opts.cls : '');
+      var shift = p.shift_code ? '<span class="c">' + esc(shiftLabelOf(p.shift_code)) + '</span>' : '';
+      return '<div class="' + cls + '">' +
+        '<div class="n">' + esc(staffNameOf(p)) + '</div>' +
+        '<div class="p">' + esc(opts.title || p.role || '') + '</div>' +
+        shift +
+        (p.code ? '<span class="k">' + esc(p.code) + '</span>' : '') +
+      '</div>';
+    }
+    function hOpen(label, cls) {
+      return '<div class="oc-node is-empty' + (cls ? ' ' + cls : '') + '"><div class="n">Position open</div>' +
+        '<div class="p">' + esc(label) + '</div></div>';
+    }
+
+    var people = (DB.people || []).filter(function (p) { return !p.resigned_on && !p.archived; });
+    var byLevel = {};
+    TITLE_LEVELS.forEach(function (l) { byLevel[l.key] = []; });
+    var loose = [];
+    people.forEach(function (p) {
+      var lv = titleLevel(p.role);
+      if (!lv) { loose.push(p); return; }
+      if ((lv.key === 'off' || lv.key === 'dep' || lv.key === 'sup') && !p.shift_code) { loose.push(p); return; }
+      byLevel[lv.key].push(p);
+    });
+
+    function levelNodes(key) {
+      var list = byLevel[key] || [];
+      if (!list.length) return hOpen((TITLE_LEVELS.filter(function (l) { return l.key === key; })[0] || {}).label || key);
+      return list.map(function (p) { return hNode(p); }).join('');
+    }
+
+    var branches = shiftList().map(function (sh) {
+      var key = /night|n$/i.test(sh.code) ? 'is-night' : (/pm|even|e$/i.test(sh.code) ? 'is-pm' : 'is-am');
+      var deps = byLevel.dep.filter(function (p) { return p.shift_code === sh.code; });
+      var sups = byLevel.sup.filter(function (p) { return p.shift_code === sh.code; });
+      var offs = byLevel.off.filter(function (p) { return p.shift_code === sh.code; });
+      return '<div class="oc-child"><div class="oc-branch ' + key + '">' +
+        '<div class="oc-branch-h">' + esc(sh.name) + '</div>' +
+        '<div class="oc-branch-s">' + esc(shiftHours(sh)) + ' · ' + offs.length + ' officer' + (offs.length === 1 ? '' : 's') + '</div>' +
+        (deps.length ? deps.map(function (p) { return hNode(p, { title: 'Deputy Security Manager' }); }).join('')
+                     : hOpen('Deputy Security Manager')) +
+        '<div class="oc-children"><div class="oc-child only">' +
+          (sups.length ? sups.map(function (p) { return hNode(p, { title: 'Shift Supervisor' }); }).join('')
+                       : hOpen('Shift Supervisor')) +
+          '<div class="oc-officers">' + (offs.length
+            ? offs.map(function (p) { return hNode(p, { cls: 'is-officer', title: 'Security Officer' }); }).join('')
+            : '<div class="oc-node is-officer is-empty"><div class="n">Nobody on this shift</div></div>') + '</div>' +
+        '</div></div>' +
+      '</div></div>';
+    }).join('');
+
+    var tree = H_CSS +
+      '<div class="oc-tools no-print">' +
+        '<button class="btn btn-sm" data-oc="out">−</button>' +
+        '<button class="btn btn-sm" data-oc="in">+</button>' +
+        '<button class="btn btn-sm btn-ghost" data-oc="fit">Fit</button>' +
+        '<button class="btn btn-sm btn-ghost" data-oc="print">Print A3</button>' +
+      '</div>' +
+      '<div class="oc-scroll"><div class="oc-zoom" id="oc-zoom" style="transform:scale(1)"><div class="oc-tree">' +
+        levelNodes('ed') +
+        '<div class="oc-children"><div class="oc-child only">' +
+          levelNodes('gm') +
+          '<div class="oc-children"><div class="oc-child only">' +
+            levelNodes('om') +
+            '<div class="oc-children"><div class="oc-child only">' +
+              levelNodes('sm') +
+              '<div class="oc-children">' + branches + '</div>' +
+            '</div></div>' +
+          '</div></div>' +
+        '</div></div>' +
+      '</div></div></div>';
+
+    var outBox = '<section class="card oc-out"><div class="card-head"><div><h2>Not on a shift</h2></div>' +
+        '<div class="right"><span class="chip">' + loose.length + '</span></div></div>' +
+        '<div class="card-body"><div class="oc-officers no-stem" style="max-width:none;padding-top:0">' +
+          (loose.length
+            ? loose.map(function (p) { return hNode(p, { cls: 'is-officer' }); }).join('')
+            : '<div class="oc-node is-officer is-empty"><div class="n">Everyone on the register is on the chart</div></div>') +
+        '</div></div></section>';
+
+    return {
+      title: 'Hierarchy',
+      html: '<div class="page-head"><div>' +
+          '<p class="eyebrow">Team</p><h1>Hierarchy</h1>' +
+        '</div><div class="actions"><a class="btn btn-ghost" href="#/manpower">' + icon('i-db') + 'Project staff management</a></div></div>' +
+        tree + outBox
+    };
+  }
+
   function viewHierarchy() {
     function shown(a) { return !a.archived && !(hierHideExamples && a.example); }
     var ceos = ACCOUNTS.filter(function (a) { return a.role === 'ceo' && shown(a); });
