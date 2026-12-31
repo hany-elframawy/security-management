@@ -168,10 +168,10 @@
         var tip = m
           ? (fromRoster ? 'Rostered on the ' + (m.shift || '') + ' shift, ' + (stale ? 'changed after approval, not reflected yet' : 'approved') : 'Entered by hand')
           : '';
-        if (canEdit && c) {
+        if (canEdit) {
           return '<td class="' + cls + ' editable" data-kaction="att-cell" data-person="' + esc(r.person.code) + '"' +
             ' data-day="' + esc(dayKey(idx, day)) + '" role="button" tabindex="0" title="' +
-            esc('Change ' + r.person.name + ' on ' + day + (tip ? ' · ' + tip : '')) + '">' + c + '</td>';
+            esc((c ? 'Change ' : 'Set ') + r.person.name + ' on ' + day + (tip ? ' · ' + tip : '')) + '">' + (c || '') + '</td>';
         }
         return '<td class="' + cls + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (c || '') + '</td>';
       }).join('');
