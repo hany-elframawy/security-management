@@ -750,6 +750,16 @@
       });
     },
     people: [],
+    titles: [],
+    loadTitles: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('staff_titles?select=*&order=sort_order.asc'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        DB.titles = rows; return rows;
+      }).catch(function () { DB.titles = []; return []; });
+    },
     loadPeople: function () {
       var sess = AUTH.session();
       if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
@@ -1990,15 +2000,15 @@
       '.oc-children>.oc-child:last-child::before{right:50%}' +
       '.oc-children>.oc-child::after{content:"";position:absolute;top:0;left:50%;width:1px;height:22px;background:#cfd8e3}' +
       '.oc-children>.oc-child.only::before{border-top:none}' +
-      '.oc-branch{border:1px solid #cfd8e3;border-radius:12px;padding:10px 12px 12px;background:#fbfcfe;display:flex;flex-direction:column;align-items:center}' +
+      '.oc-branch{border:1px solid #cfd8e3;border-radius:12px;padding:10px 12px 12px;background:#fbfcfe;display:flex;flex-direction:column;align-items:center;gap:8px}' +
       '.oc-branch-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:999px;color:#fff;white-space:nowrap}' +
-      '.oc-branch-s{font-size:10.5px;color:#64748b;margin:6px 0 10px;text-align:center}' +
+      '.oc-branch-s{font-size:10.5px;color:#64748b;text-align:center}' +
       '.oc-branch.is-am{border-color:#c7d2fe}.oc-branch.is-am .oc-branch-h{background:#1e3a8a}' +
       '.oc-branch.is-pm{border-color:#99f6e4}.oc-branch.is-pm .oc-branch-h{background:#0f766e}' +
       '.oc-branch.is-night{border-color:#ddd6fe}.oc-branch.is-night .oc-branch-h{background:#5b21b6}' +
-      '.oc-officers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;padding-top:24px;position:relative}' +
-      '.oc-officers:before{content:"";position:absolute;top:0;left:50%;width:1px;height:24px;background:#cfd8e3}' +
-      '.oc-officers.no-stem:before{display:none}' +
+      '.oc-tier{display:flex;flex-direction:column;align-items:center;gap:6px}' +
+      '.oc-tier-h{font-size:9px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#94a3b8}' +
+      '.oc-officers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px}' +
       '.oc-node.is-officer{min-width:142px;max-width:168px;padding:6px 9px}' +
       '.oc-node.is-officer .n{font-size:11.5px}' +
       '.oc-out{margin-top:18px}' +
@@ -2017,49 +2027,73 @@
         (p.code ? '<span class="k">' + esc(p.code) + '</span>' : '') +
       '</div>';
     }
-    function hOpen(label, cls) {
-      return '<div class="oc-node is-empty' + (cls ? ' ' + cls : '') + '"><div class="n">Position open</div>' +
+    function hOpen(label) {
+      return '<div class="oc-node is-empty"><div class="n">Position open</div>' +
         '<div class="p">' + esc(label) + '</div></div>';
     }
+
+    /* The titles, in his order, from the titles table. If that read has not
+       landed, the seven seeded titles stand in for it. */
+    var titles = (DB.titles && DB.titles.length) ? DB.titles : TITLE_LEVELS.map(function (l, i) {
+      return { name: l.label, sort_order: (i + 1) * 10,
+               scope: (l.key === 'ed' || l.key === 'gm' || l.key === 'om' || l.key === 'sm') ? 'chain' : 'shift' };
+    });
+    var chainTitles = titles.filter(function (t) { return t.scope === 'chain'; });
+    var shiftTitles = titles.filter(function (t) { return t.scope !== 'chain'; });
 
     var people = (DB.people || []).filter(function (p) {
       return !p.archived && !p.resigned_on && p.status !== 'resigned';
     });
-    var byLevel = {};
-    TITLE_LEVELS.forEach(function (l) { byLevel[l.key] = []; });
-    var loose = [];
-    people.forEach(function (p) {
-      var lv = titleLevel(p.role);
-      if (!lv) { loose.push(p); return; }
-      if ((lv.key === 'off' || lv.key === 'dep' || lv.key === 'sup') && !p.shift_code) { loose.push(p); return; }
-      byLevel[lv.key].push(p);
+    function sameTitle(p, name) {
+      return String(p.role || '').trim().toLowerCase() === String(name || '').trim().toLowerCase();
+    }
+    function ofTitle(name, shiftCode) {
+      return people.filter(function (p) {
+        if (!sameTitle(p, name)) return false;
+        if (shiftCode === null) return true;
+        return (p.shift_code || '') === shiftCode;
+      });
+    }
+    var known = {};
+    titles.forEach(function (t) { known[String(t.name).toLowerCase()] = true; });
+    var loose = people.filter(function (p) {
+      if (!known[String(p.role || '').toLowerCase()]) return true;
+      var t = titles.filter(function (x) { return sameTitle(p, x.name); })[0];
+      return t && t.scope !== 'chain' && !p.shift_code;
     });
 
-    function levelNodes(key) {
-      var list = byLevel[key] || [];
-      if (!list.length) return hOpen((TITLE_LEVELS.filter(function (l) { return l.key === key; })[0] || {}).label || key);
-      return list.map(function (p) { return hNode(p); }).join('');
+    function chainLevel(t) {
+      var list = ofTitle(t.name, null);
+      if (!list.length) return hOpen(t.name);
+      return list.map(function (p) { return hNode(p, { title: t.name }); }).join('');
     }
 
     var branches = shiftList().map(function (sh) {
       var key = /night|n$/i.test(sh.code) ? 'is-night' : (/pm|even|e$/i.test(sh.code) ? 'is-pm' : 'is-am');
-      var deps = byLevel.dep.filter(function (p) { return p.shift_code === sh.code; });
-      var sups = byLevel.sup.filter(function (p) { return p.shift_code === sh.code; });
-      var offs = byLevel.off.filter(function (p) { return p.shift_code === sh.code; });
+      var tiers = shiftTitles.map(function (t) {
+        var list = ofTitle(t.name, sh.code);
+        var body = list.length
+          ? '<div class="oc-officers">' + list.map(function (p) { return hNode(p, { cls: 'is-officer', title: t.name }); }).join('') + '</div>'
+          : hOpen(t.name);
+        return '<div class="oc-tier"><div class="oc-tier-h">' + esc(t.name) + '</div>' + body + '</div>';
+      }).join('');
+      var count = people.filter(function (p) { return (p.shift_code || '') === sh.code; }).length;
       return '<div class="oc-child"><div class="oc-branch ' + key + '">' +
         '<div class="oc-branch-h">' + esc(sh.name) + '</div>' +
-        '<div class="oc-branch-s">' + esc(shiftHours(sh)) + ' · ' + offs.length + ' officer' + (offs.length === 1 ? '' : 's') + '</div>' +
-        (deps.length ? deps.map(function (p) { return hNode(p, { title: 'Deputy Security Manager' }); }).join('')
-                     : hOpen('Deputy Security Manager')) +
-        '<div class="oc-children"><div class="oc-child only">' +
-          (sups.length ? sups.map(function (p) { return hNode(p, { title: 'Shift Supervisor' }); }).join('')
-                       : hOpen('Shift Supervisor')) +
-          '<div class="oc-officers">' + (offs.length
-            ? offs.map(function (p) { return hNode(p, { cls: 'is-officer', title: 'Security Officer' }); }).join('')
-            : '<div class="oc-node is-officer is-empty"><div class="n">Nobody on this shift</div></div>') + '</div>' +
-        '</div></div>' +
+        '<div class="oc-branch-s">' + esc(shiftHours(sh)) + ' · ' + count + ' on shift</div>' +
+        (count ? tiers : '<div class="oc-node is-officer is-empty"><div class="n">Nobody on this shift</div></div>') +
       '</div></div>';
     }).join('');
+
+    /* The chain: each chain title in his order, nested under the one above. */
+    var chainHtml = '';
+    var inner = '';
+    chainTitles.forEach(function (t, i) {
+      var node = chainLevel(t);
+      inner = '<div class="oc-children"><div class="oc-child only">' + node +
+        (i === chainTitles.length - 1 ? '<div class="oc-children">' + branches + '</div>' : '') +
+        inner + '</div></div>';
+    });
 
     var tree = H_CSS +
       '<div class="oc-tools no-print">' +
@@ -2069,17 +2103,7 @@
         '<button class="btn btn-sm btn-ghost" data-oc="print">Print A3</button>' +
       '</div>' +
       '<div class="oc-scroll"><div class="oc-zoom" id="oc-zoom" style="transform:scale(1)"><div class="oc-tree">' +
-        levelNodes('ed') +
-        '<div class="oc-children"><div class="oc-child only">' +
-          levelNodes('gm') +
-          '<div class="oc-children"><div class="oc-child only">' +
-            levelNodes('om') +
-            '<div class="oc-children"><div class="oc-child only">' +
-              levelNodes('sm') +
-              '<div class="oc-children">' + branches + '</div>' +
-            '</div></div>' +
-          '</div></div>' +
-        '</div></div>' +
+        chainHtml + inner +
       '</div></div></div>';
 
     var outBox = '<section class="card oc-out"><div class="card-head"><div><h2>Not on a shift</h2></div>' +
@@ -5090,7 +5114,7 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
+        Promise.all([DB.load(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
       .then(function () { return loadAccountsFromDb(); }).then(function () { route(); });
       });
       return;
@@ -5547,7 +5571,7 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
+    Promise.all([DB.load(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
       .then(function () { return loadAccountsFromDb(); })
     .then(function () { return window.SMAO_POLICY ? window.SMAO_POLICY.load() : null; })
     .then(function () { return window.SMAO_EMERGENCY ? window.SMAO_EMERGENCY.load() : null; })
