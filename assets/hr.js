@@ -568,7 +568,8 @@
         '<section class="card"><div class="card-head"><div><h2>Register</h2></div>' +
           '<div class="right"><span class="chip">0 people</span></div></div>' +
           '<div class="k-empty"><p><strong>The register is empty.</strong></p>' +
-          '<p><a class="btn btn-accent" href="#/manpower/new">New person</a></p></div></section>';
+          '<p><a class="btn btn-accent" href="#/manpower/new">New person</a></p></div></section>' +
+        titlesCard();
     }
     return head('Workspace', 'Project staff management', '') +
       (staffState.preview ? '<div class="notice info no-print"><div><strong>Sample data — not saved</strong>' +
@@ -846,7 +847,7 @@
                     shift_code: data.shift || null, hire_date: data.hire || null, contact: data.contact || null,
                     original_code: data.original || null, status: data.status || 'active',
                     resigned_on: leaving };
-        if (!canEditManpower()) { window.alert('Your role cannot change the manpower register.'); return; }
+        if (!canEditManpower()) { window.alert('Your role cannot change the staff register.'); return; }
         var done = function (person) {
           return (db ? db.loadPeople() : Promise.resolve()).then(function () {
             syncFromDb();
@@ -945,7 +946,7 @@
         var code2 = el.getAttribute('data-code');
         var when = (document.getElementById('m-resign') || {}).value || '';
         var db2 = window.SMAO && window.SMAO.db;
-        if (!canEditManpower()) { window.alert('Your role cannot change the manpower register.'); return; }
+        if (!canEditManpower()) { window.alert('Your role cannot change the staff register.'); return; }
         if (when && db2 && window.SMAO.config.db.writesEnabled) {
           db2.updatePerson(code2, { resigned_on: when, status: 'resigned' }).then(function () { return db2.loadPeople(); })
             .then(function () { syncFromDb(); location.hash = '#/manpower/' + code2; var h = document.getElementById('view'); if (h) h.innerHTML = view().html; })
@@ -962,7 +963,7 @@
       if (ka === 'staff-restore') {
         var code3 = el.getAttribute('data-code');
         var db3 = window.SMAO && window.SMAO.db;
-        if (!canEditManpower()) { window.alert('Your role cannot change the manpower register.'); return; }
+        if (!canEditManpower()) { window.alert('Your role cannot change the staff register.'); return; }
         if (db3 && window.SMAO.config.db.writesEnabled) {
           db3.updatePerson(code3, { resigned_on: null, status: 'active' }).then(function () { return db3.loadPeople(); })
             .then(function () { syncFromDb(); location.hash = '#/manpower/' + code3; var h3 = document.getElementById('view'); if (h3) h3.innerHTML = view().html; })
