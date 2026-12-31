@@ -568,8 +568,11 @@
   /* Two statuses only: Pending while the deputy's report waits for review,
      Closed once the Security Manager saves it. */
   var STATUS = {
-    pending: { label: 'Pending', cls: 'info' },
-    closed:  { label: 'Closed',  cls: 'ok' }
+    draft:     { label: 'Draft',     cls: '' },
+    submitted: { label: 'Submitted', cls: 'info' },
+    in_review: { label: 'In review', cls: 'info' },
+    pending:   { label: 'Submitted', cls: 'info' },
+    closed:    { label: 'Closed',    cls: 'ok' }
   };
 
   /* ----------------------------------------------------------------- data */
@@ -3765,6 +3768,8 @@
         }
         location.replace('#/');
         route();
+        /* The incidents live in the database, so fetch them for this session. */
+        DB.load().then(function () { route(); });
       });
       return;
     }
