@@ -171,6 +171,7 @@
         'This is a proposal, so tell us what to keep and what to change.') +
       '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/attendance/' + YEAR + '">Whole year</a>' +
         '<button class="btn btn-accent" data-action="print">Print this month</button>' +
+        '<button class="btn" data-kaction="att-word" data-month="' + idx + '">Download the month as a document</button>' +
         '<span class="chip pending">Proposal · sample rows</span></div>' +
       monthTabs(idx) + legend() +
       '<div class="k-tools no-print">' +
@@ -221,6 +222,7 @@
         'This is a proposal, so tell us what to keep and what to change.') +
       '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/attendance/' + YEAR + '/1">Open January</a>' +
         '<button class="btn btn-accent" data-action="print">Print the year</button>' +
+        '<button class="btn" data-kaction="att-year-word">Download the year as a document</button>' +
         '<span class="chip pending">Proposal · sample rows</span></div>' +
       monthTabs(-1) +
       '<section class="card"><div class="card-head"><div><h2>' + YEAR + '</h2>' +
@@ -517,6 +519,16 @@
       }
       if (el.getAttribute('data-kaction') === 'manpower-docx') { downloadManpowerDocx(); }
       var ka = el.getAttribute('data-kaction');
+      if (ka === 'att-word') {
+        var mi = Number(el.getAttribute('data-month'));
+        saveWordDoc('Attendance ' + MONTHS[mi] + ' ' + YEAR, attMonthDocHtml(mi),
+          'attendance-' + YEAR + '-' + String(mi + 1).padStart(2, '0') + '.doc');
+        return;
+      }
+      if (ka === 'att-year-word') {
+        saveWordDoc('Attendance ' + YEAR, attYearDocHtml(), 'attendance-' + YEAR + '.doc');
+        return;
+      }
       if (ka === 'att-page') {
         attState.page += Number(el.getAttribute('data-dir'));
         var path = (location.hash || '').replace(/^#/, '');
@@ -647,6 +659,89 @@
     sc.src = 'forms/docx-manpower-data.js';
     sc.onload = go;
     document.head.appendChild(sc);
+  }
+
+  /* ------------------------------------------------ the document export
+     The same sheet the screen shows, written as a Word file the office can
+     open: the month's day-by-day grid with every person, the totals, and the
+     count of each code for every day. */
+  function docCss() {
+    return '@page{size:A4 landscape;margin:10mm}' +
+      'body{font-family:Helvetica,Arial,sans-serif;font-size:9pt;color:#0f1a2b}' +
+      'h1{font-size:14pt;margin:0 0 2pt}.sub{font-size:8.5pt;color:#65758c;margin-bottom:8pt}' +
+      'table{border-collapse:collapse;width:100%}' +
+      'th,td{border:1px solid #94a3b8;padding:2pt 3pt;font-size:7pt;text-align:left}' +
+      'th{background:#eef2f7}.num{text-align:right}.foot{margin-top:10pt;border-top:1px solid #cbd5e1;padding-top:4pt;font-size:7pt;color:#8b99ab}';
+  }
+
+  function attMonthDocHtml(idx) {
+    var days = daysInMonth(idx), all = attFiltered(idx), tot = monthTotals(idx);
+    var head1 = '<tr><th>SN</th><th>Name</th><th>Role</th><th>Code</th>';
+    for (var d = 1; d <= days; d++) head1 += '<th>' + d + '</th>';
+    head1 += '<th>D</th><th>O</th><th>L</th><th>S</th><th>PH</th><th>COD</th><th>A</th><th>Hours</th></tr>';
+    var body = all.map(function (r) {
+      var cells = r.cells.map(function (c) { return '<td>' + (c || '') + '</td>'; }).join('');
+      return '<tr><td>' + r.person.sn + '</td><td>' + esc(r.person.name + ' ' + r.person.family) + '</td>' +
+        '<td>' + esc(r.person.role) + '</td><td>' + esc(r.person.code) + '</td>' + cells +
+        '<td class="num">' + r.totals.D + '</td><td class="num">' + r.totals.O + '</td><td class="num">' + r.totals.L + '</td>' +
+        '<td class="num">' + r.totals.S + '</td><td class="num">' + r.totals.PH + '</td><td class="num">' + r.totals.COD + '</td>' +
+        '<td class="num">' + r.totals.A + '</td><td class="num">' + r.hours + '</td></tr>';
+    }).join('');
+    var counts = CODES.map(function (c) {
+      var per = '';
+      for (var d = 0; d < days; d++) {
+        per += '<td class="num">' + all.reduce(function (n, r) { return n + (r.cells[d] === c.code ? 1 : 0); }, 0) + '</td>';
+      }
+      return '<tr><td colspan="4">' + esc(c.code + ' · ' + c.label) + '</td>' + per + '<td colspan="8"></td></tr>';
+    }).join('');
+    return '<h1>Attendance · ' + MONTHS[idx] + ' ' + YEAR + '</h1>' +
+      '<div class="sub">' + all.length + ' people on the sheet · ' + days + ' days · every figure added up from the month sheets, none typed</div>' +
+      '<table><thead>' + head1 + '</thead><tbody>' + body +
+      '<tr><td colspan="4"><strong>All staff</strong></td>' +
+      '<td colspan="' + days + '">' + days + ' days in ' + MONTHS[idx] + '</td>' +
+      '<td class="num">' + tot.D + '</td><td class="num">' + tot.O + '</td><td class="num">' + tot.L + '</td><td class="num">' + tot.S + '</td>' +
+      '<td class="num">' + tot.PH + '</td><td class="num">' + tot.COD + '</td><td class="num">' + tot.A + '</td>' +
+      '<td class="num"><strong>' + tot.hours + '</strong></td></tr>' +
+      '</tbody></table>' +
+      '<h2 style="font-size:10pt;margin:12pt 0 4pt">How many carry each code, day by day</h2>' +
+      '<table><thead><tr><th colspan="4">Code</th>' +
+      (function () { var h = ''; for (var d = 1; d <= days; d++) h += '<th>' + d + '</th>'; return h; })() +
+      '</tr></thead><tbody>' + counts + '</tbody></table>' +
+      '<div class="foot">HRE Solutions · Security and Risk Management System · Attendance for ' + MONTHS[idx] + ' ' + YEAR + '</div>';
+  }
+
+  function attYearDocHtml() {
+    var rows = MONTHS.map(function (name, i) {
+      var t = monthTotals(i);
+      return '<tr><td>' + name + '</td><td class="num">' + daysInMonth(i) + '</td>' +
+        '<td class="num">' + t.D + '</td><td class="num">' + t.O + '</td><td class="num">' + t.L + '</td>' +
+        '<td class="num">' + t.S + '</td><td class="num">' + t.PH + '</td><td class="num">' + t.COD + '</td>' +
+        '<td class="num">' + t.A + '</td><td class="num">' + t.hours + '</td></tr>';
+    }).join('');
+    var y = { D: 0, O: 0, L: 0, S: 0, PH: 0, COD: 0, A: 0, hours: 0 };
+    for (var i = 0; i < 12; i++) {
+      var t = monthTotals(i);
+      y.D += t.D; y.O += t.O; y.L += t.L; y.S += t.S; y.PH += t.PH; y.COD += t.COD; y.A += t.A; y.hours += t.hours;
+    }
+    return '<h1>Attendance · ' + YEAR + '</h1>' +
+      '<div class="sub">The year, month by month · ' + PEOPLE.length + ' people</div>' +
+      '<table><thead><tr><th>Month</th><th class="num">Days</th><th class="num">Duty</th><th class="num">Off</th>' +
+      '<th class="num">Leave</th><th class="num">Sick</th><th class="num">Public holiday</th><th class="num">COD</th>' +
+      '<th class="num">Absent</th><th class="num">Hours</th></tr></thead><tbody>' + rows +
+      '<tr><td><strong>Year</strong></td><td class="num">365</td><td class="num"><strong>' + y.D + '</strong></td>' +
+      '<td class="num"><strong>' + y.O + '</strong></td><td class="num"><strong>' + y.L + '</strong></td>' +
+      '<td class="num"><strong>' + y.S + '</strong></td><td class="num"><strong>' + y.PH + '</strong></td>' +
+      '<td class="num"><strong>' + y.COD + '</strong></td><td class="num"><strong>' + y.A + '</strong></td>' +
+      '<td class="num"><strong>' + y.hours + '</strong></td></tr></tbody></table>' +
+      '<div class="foot">HRE Solutions · Security and Risk Management System · Attendance for ' + YEAR + '</div>';
+  }
+
+  function saveWordDoc(title, bodyHtml, filename) {
+    var html = '<html xmlns:o="urn:schemas-microsoft-com:office:office" ' +
+      'xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">' +
+      '<head><meta charset="utf-8"><title>' + esc(title) + '</title><style>' + docCss() + '</style></head>' +
+      '<body>' + bodyHtml + '</body></html>';
+    saveBlob(new TextEncoder().encode(html), filename, 'application/msword');
   }
 
   function view() {
