@@ -34,5 +34,14 @@ window.SMAO_ACCOUNTS = [
     iterations: 210000,
     salt: 'KRPyaASPMBcGqwSvgmVFIw==',
     hash: 'Hk6ht9BIe03eqvgzWOcPPPtYU69AA8MAuAPKqTyIVr8='
+  },
+  {
+    username: 'admin',
+    name: 'Administrator (review)',
+    role: 'admin',
+    review: true,
+    iterations: 210000,
+    salt: 'KRPyaASPMBcGqwSvgmVFIw==',
+    hash: 'Hk6ht9BIe03eqvgzWOcPPPtYU69AA8MAuAPKqTyIVr8='
   }
 ];

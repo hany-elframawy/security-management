@@ -934,8 +934,8 @@
             '<p class="small muted">Accounts are created by the Security Manager inside the app. ' +
             'No account is created here, and nothing is sent by email.</p>' +
             (AUTH.accounts().some(function (a) { return a.review; })
-              ? '<p class="small demo-note">Review logins exist for the review only: <code>manager</code> and ' +
-                '<code>deputy</code>. They are removed once the review is finished.</p>'
+              ? '<p class="small demo-note">Review logins exist for the review only: <code>manager</code>, ' +
+                '<code>deputy</code> and <code>admin</code>. They are removed once the review is finished.</p>'
               : '') +
           '</div>' +
         '</div></div>',
@@ -958,7 +958,7 @@
 
     document.body.classList.toggle('signed-out', !session);
 
-    var out = match.view(params);
+    var out = (session && match.nav && !canSee(match.nav)) ? notAllowed(match.nav) : match.view(params);
     document.getElementById('view').innerHTML = out.html;
     document.getElementById('view').focus({ preventScroll: true });
 
@@ -973,10 +973,23 @@
     }
     document.getElementById('topbar-actions').innerHTML = top;
 
+    var navEl = document.querySelector('.nav');
     Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
-      if (a.getAttribute('data-nav') === match.nav) a.setAttribute('aria-current', 'page');
+      var sec = a.getAttribute('data-nav');
+      a.hidden = !!(session && sec && !canSee(sec));
+      if (a.getAttribute('data-nav') === match.nav && !a.hidden) a.setAttribute('aria-current', 'page');
       else a.removeAttribute('aria-current');
     });
+    if (navEl) {
+      var label = null, shown = 0;
+      Array.prototype.forEach.call(navEl.children, function (el) {
+        if (el.tagName === 'P') {
+          if (label) label.hidden = shown === 0;
+          label = el; shown = 0;
+        } else if (el.tagName === 'A' && !el.hidden) { shown += 1; }
+      });
+      if (label) label.hidden = shown === 0;
+    }
 
     var pageTitle = out.title || match.title;
     document.title = pageTitle + ' · ' + CONFIG.appName;
@@ -1014,6 +1027,49 @@
     administrator: 'Administrator',
     admin: 'Administrator'
   };
+
+  /* ------------------------------------------------------- what a role opens
+     The menu is built from this, and route() refuses a section the role does not
+     hold, so typing the URL does not get round it. */
+  var SECTION_LABEL = {
+    home: 'Home', incidents: 'Security incident report', locations: 'Sites', keys: 'Keys Management',
+    permissions: 'Security permissions', risk: 'Risk Assessment', hierarchy: 'Hierarchy',
+    users: 'Users & accounts', manpower: 'Manpower', attendance: 'Attendance', dashboard: 'Dashboard',
+    inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
+    statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents'
+  };
+
+  var ROLE_SECTIONS = {
+    security_manager: '*',
+    deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
+      'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'monthly'],
+    admin: ['home', 'permissions', 'manpower', 'attendance'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance']
+  };
+
+  function canSee(sec) {
+    var s = AUTH.session();
+    if (!s) return false;
+    var allow = ROLE_SECTIONS[s.role];
+    if (allow === '*') return true;
+    if (!allow) return false;
+    return allow.indexOf(sec) >= 0;
+  }
+  function roleLabel(role) { return ROLE_LABEL[role] || role; }
+
+  function notAllowed(sec) {
+    var s = AUTH.session() || { name: '', role: '' };
+    return {
+      title: 'Not allowed',
+      html: '<div class="page-head"><div><p class="eyebrow">Access</p><h1>Not allowed</h1>' +
+          '<p class="lede">' + esc(SECTION_LABEL[sec] || 'This section') + ' is not open to the ' +
+          esc(roleLabel(s.role)) + ' account. Ask the Security Manager if you need it.</p></div>' +
+          '<div class="actions"><a class="btn" href="#/">Back to Home</a></div></div>' +
+        '<section class="card"><div class="card-body"><p class="small muted">Signed in as ' + esc(s.name) +
+          ' · ' + esc(roleLabel(s.role)) + '. The page refuses this itself, not only the menu.</p></div></section>',
+      actions: ''
+    };
+  }
 
   function team() {
     var real = Store.listTeam();
@@ -1110,6 +1166,8 @@
       privileges: PRIVILEGES.map(function (p) { return p.id; }), reserved: true },
     { id: 'acc-1', name: 'Hassan Ragab', username: 'hragab', role: 'security_manager',
       privileges: PRIVILEGES.map(function (p) { return p.id; }), example: true },
+    { id: 'acc-3', name: 'Samir Adel', username: 'sadel', role: 'administrator',
+      privileges: ['attendance.view', 'attendance.edit', 'manpower.edit', 'permissions.sign'], example: true },
     { id: 'acc-2', name: 'Omar Fahmy', username: 'ofahmy', role: 'deputy_security_manager',
       privileges: ['incidents.view', 'incidents.create', 'risk.view', 'keys.view', 'manpower.view',
                    'attendance.view', 'reports.view'], example: true }
@@ -1189,6 +1247,25 @@
       '<div class="card-foot"><button class="btn btn-accent" data-action="account-create"' + (canManage ? '' : ' disabled') + '>Create the account</button>' +
       '<span class="small muted">Saved in this session only: accounts switch on with sign-in and the database.</span></div></section>';
 
+    var matrix = '<section class="card"><div class="card-head"><div><h2>What each role can do</h2>' +
+        '<div class="sub">Read from the same list the menu and the pages use, so it cannot drift</div></div>' +
+        '<div class="right"><span class="chip ok">Enforced on every page</span></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Section</th>' +
+        ['security_manager', 'deputy_security_manager', 'admin'].map(function (r) {
+          return '<th class="num">' + esc(ROLE_LABEL[r] || r) + '</th>';
+        }).join('') + '</tr></thead><tbody>' +
+      Object.keys(SECTION_LABEL).map(function (sec) {
+        return '<tr><td>' + esc(SECTION_LABEL[sec]) + '</td>' +
+          ['security_manager', 'deputy_security_manager', 'admin'].map(function (r) {
+            var allow = ROLE_SECTIONS[r];
+            var ok = allow === '*' || (allow && allow.indexOf(sec) >= 0);
+            return '<td class="num">' + (ok ? '<span class="chip ok">Yes</span>' : '<span class="chip">No</span>') + '</td>';
+          }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="card-foot"><span class="small muted">A deputy creates an incident and submits it to the Security Manager, ' +
+        'signs and prints permissions, and has no attendance. The Administrator keeps attendance, permissions and manpower, ' +
+        'and nothing else.</span></div></section>';
+
     return {
       title: 'Users & accounts',
       html: '<div class="page-head"><div><p class="eyebrow">Team</p><h1>Users &amp; accounts</h1>' +
@@ -1200,7 +1277,7 @@
           '<div class="sub">' + ACCOUNTS.length + (ACCOUNTS.length === 1 ? ' account' : ' accounts') + '</div></div>' +
           '<div class="right"><span class="chip pending">Session only until sign-in is on</span></div></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th class="num">Privileges</th><th></th></tr></thead><tbody>' +
-          rows + '</tbody></table></div></section>' + createForm,
+          rows + '</tbody></table></div></section>' + matrix + createForm,
       actions: ''
     };
   }
@@ -1956,47 +2033,48 @@
     var rows = records();
     var s = computeStats(rows);
     var tiles = [
-      { href: '#/incidents', icon: 'i-report', title: 'Security incident report',
+      { href: '#/incidents', nav: 'incidents', icon: 'i-report', title: 'Security incident report',
         desc: 'The incident forms: ' + listNames(INCIDENT_TYPES.map(function (t) {
           return t.name.replace(/\s+incident$/i, '');
         })) + ', each with its own field list.',
         chip: '<span class="chip ok">' + INCIDENT_TYPES.length + ' forms</span>' },
-      { href: '#/permissions', icon: 'i-file', title: 'Security permissions',
+      { href: '#/permissions', nav: 'permissions', icon: 'i-file', title: 'Security permissions',
         desc: 'The permission forms: ' + listNames(Object.keys(PERMS).map(function (k) {
           return PERMS[k].short.toLowerCase();
         })) + ', each with a serial the app generates, the three sign-offs and a blank PDF.',
         chip: '<span class="chip ok">' + Object.keys(PERMS).length + ' forms</span>' },
-      { href: '#/incidents/all', icon: 'i-file', title: 'All incidents',
+      { href: '#/incidents/all', nav: 'incidents', icon: 'i-file', title: 'All incidents',
         desc: 'Every incident with its status, its code and its title, newest first.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
-      { href: '#/risk', icon: 'i-alert', title: 'Risk Assessment',
+      { href: '#/risk', nav: 'risk', icon: 'i-alert', title: 'Risk Assessment',
         desc: 'The risk register, the 5 by 5 matrix and the priority each risk scores.',
         chip: '<span class="chip">' + riskSet().rows.length + ' risks</span>' },
-      { href: '#/hierarchy', icon: 'i-grid', title: 'Hierarchy',
+      { href: '#/hierarchy', nav: 'hierarchy', icon: 'i-grid', title: 'Hierarchy',
         desc: 'Who reports to whom: the deputies below, the Security Manager above.',
         chip: '<span class="chip">Reporting line</span>' },
-      { href: '#/locations', icon: 'i-home', title: 'Sites',
+      { href: '#/locations', nav: 'locations', icon: 'i-home', title: 'Sites',
         desc: 'The buildings and properties the workspace covers, shared by every form.',
         chip: '<span class="chip">' + activeLocations().length + ' active</span>' },
-      { href: '#/users', icon: 'i-db', title: 'Users & accounts',
+      { href: '#/users', nav: 'users', icon: 'i-db', title: 'Users & accounts',
         desc: 'The team list and the screen that creates an account and issues its sign-in.',
         chip: '<span class="chip">' + ACCOUNTS.length + ' accounts</span>' },
-      { href: '#/dashboard', icon: 'i-grid', title: 'Dashboard',
+      { href: '#/dashboard', nav: 'dashboard', icon: 'i-grid', title: 'Dashboard',
         desc: 'Live counts and breakdowns across every incident recorded in the workspace.',
         chip: '<span class="chip">' + s.total + ' records</span>' },
-      { href: '#/reports/individual', icon: 'i-file', title: 'Individual report',
+      { href: '#/reports/individual', nav: 'individual', icon: 'i-file', title: 'Individual report',
         desc: 'A single incident as a formal report, ready to print or save as PDF.',
         chip: '<span class="chip ok">Ready</span>' },
-      { href: '#/reports/statistical', icon: 'i-chart', title: 'Statistical report',
+      { href: '#/reports/statistical', nav: 'statistical', icon: 'i-chart', title: 'Statistical report',
         desc: 'Period statistics by type, status and month, ready to print or save as PDF.',
         chip: '<span class="chip ok">Ready</span>' },
-      { href: '#/reports/all-incidents', icon: 'i-report', title: 'All incident reports',
+      { href: '#/reports/all-incidents', nav: 'allreports', icon: 'i-report', title: 'All incident reports',
         desc: 'Every incident in one table: reference, type, title, date and time, site, status, who reported it and the officer, with the totals underneath.',
         chip: '<span class="chip">' + INCIDENT_TYPES.length + ' types</span>' },
-      { href: '#/reports/monthly', icon: 'i-chart', title: 'Monthly incidents',
+      { href: '#/reports/monthly', nav: 'monthly', icon: 'i-chart', title: 'Monthly incidents',
         desc: 'Pick a year and a month in a dialog box, then the report for that month only, with its own totals.',
         chip: '<span class="chip">Month by month</span>' }
     ];
+    tiles = tiles.filter(function (t) { return canSee(t.nav); });
     var tilesHtml = tiles.map(function (t) {
       return '<a class="tile" href="' + t.href + '">' +
         '<span class="tile-icon">' + icon(t.icon) + '</span>' +
