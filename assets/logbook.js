@@ -7,6 +7,44 @@
 (function () {
   'use strict';
 
+
+  var CSS = '.lb-tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}' +
+    '.lb-tabs a{font-size:12px;padding:6px 12px;border:1px solid #dbe3ec;border-radius:99px;color:#475569;background:#fff;text-decoration:none}' +
+    '.lb-tabs a.on{background:#0f172a;border-color:#0f172a;color:#fff}' +
+    '.lb-day{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:14px}' +
+    '.lb-day .cell{border:1px solid #e6ebf2;border-radius:10px;padding:10px 12px;background:#f8fafc}' +
+    '.lb-day .k{font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:#64748b;font-weight:600}' +
+    '.lb-day .v{font-size:13.5px;color:#0f172a;margin-top:2px}' +
+    '.lb-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px;align-items:center}' +
+    '.lb-submit{border:1px solid #dbe3ec;border-radius:10px;padding:12px;background:#f8fafc;margin-top:14px}' +
+    '.lb-submit h3{margin:0 0 4px;font-size:13px}' +
+    '.lb-submit p{margin:0 0 10px;font-size:12px;color:#475569}' +
+    '.lb-shiftblock{border:1px solid #e6ebf2;border-radius:10px;margin-bottom:14px;overflow:hidden;background:#fff}' +
+    '.lb-shiftblock .hd{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;padding:10px 12px;background:#f1f5f9;border-bottom:1px solid #e6ebf2}' +
+    '.lb-shiftblock .hd .nm{font-size:13px;font-weight:700;color:#0f172a}' +
+    '.lb-shiftblock .hd .dm{font-size:11.5px;color:#475569;margin-top:2px}' +
+    '.lb-shiftblock .bd{padding:10px 12px}' +
+    '.ho-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px}' +
+    '.ho-form .full{grid-column:1/-1}' +
+    '.ho-form label{display:block;font-size:11.5px;font-weight:600;color:#334155;margin-bottom:4px}' +
+    '.ho-form .inp{border:1px solid #cbd5e1;border-radius:8px;padding:7px 9px;font-size:13px;color:#0f172a;background:#fff;width:100%}' +
+    '.ho-chip{display:inline-block;font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 7px;border-radius:99px;border:1px solid transparent;white-space:nowrap}' +
+    '.ho-chip.pend{background:#fff7ed;color:#9a3412;border-color:#fed7aa}' +
+    '.ho-chip.closed{background:#ecfdf5;color:#166534;border-color:#bbf7d0}' +
+    '.ho-chip.late{background:#fef2f2;color:#991b1b;border-color:#fecaca}' +
+    '.ho-chip.zero{background:#f1f5f9;color:#475569;border-color:#e2e8f0}' +
+    '.ho-chip.resp{background:#f0f9ff;color:#075985;border-color:#bae6fd}' +
+    '.ho-sub{font-size:10.5px;color:#64748b}' +
+    '.ho-stamp{font-size:11px;color:#64748b;line-height:1.45}' +
+    '.ho-stamp b{color:#334155;font-weight:600}' +
+    '.ho-note{border:1px solid #dbe3ec;border-radius:10px;padding:10px 12px;background:#f8fafc;margin-top:12px;font-size:12px;color:#475569}';
+  function style() {
+    if (document.getElementById('lb-style')) return;
+    var st = document.createElement('style');
+    st.id = 'lb-style'; st.textContent = CSS;
+    document.head.appendChild(st);
+  }
+
   var ACTIONS = ['Patrol round', 'Gate check', 'Handover', 'Key handover', 'Visitor escort',
     'Incident response', 'Radio check', 'Other'];
 
@@ -454,6 +492,7 @@
   }
 
   function view(path) {
+    style();
     var active = 'logbook', title = 'Shift logbook', eyebrow = 'Activities', lede =
       'One logbook for each shift. The day runs 07:00 to 07:00 the next morning, and the logbook is stamped with the date it began and the name of that day.';
     if (path.indexOf('/logbook/manage') === 0) {
