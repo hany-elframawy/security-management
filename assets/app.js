@@ -3846,6 +3846,7 @@
           '<input class="inp dt-date" type="date"' + attrs + '>' +
           '<input class="inp dt-time" type="text" inputmode="numeric" maxlength="5" placeholder="HH:MM" ' +
             'data-field="' + f.id + '" data-part="time" aria-label="' + esc(f.label) + ', 24 hour time">' +
+          '<span class="dt-hint">time, 24h</span>' +
           '</div>';
         break;
       case 'number':
@@ -4212,8 +4213,13 @@
       : (hr.staff || []);
     var staffActive = staff.filter(function (p) { return !p.resigned; }).length;
 
-    /* Keys: every figure is summed from the register, none is typed. */
-    var keyReg = (window.SMAO_KEYS && window.SMAO_KEYS.records) ? window.SMAO_KEYS.records : [];
+    /* Keys: every figure is summed from the register, none is typed. The live
+       register wins; the built-in examples are only used while there is no
+       database behind the page at all. */
+    var dbKeys = (window.SMAO && window.SMAO.db && window.SMAO.db.keys) ? window.SMAO.db.keys : null;
+    var keyReg = dbKeys ? dbKeys.map(function (r) {
+      return { total: r.total || 0, delivered: r.delivered || 0, lost: r.lost || 0, broken: r.broken || 0 };
+    }) : ((window.SMAO_KEYS && window.SMAO_KEYS.records) ? window.SMAO_KEYS.records : []);
     var kTotal = 0, kDeliv = 0, kLost = 0, kBroken = 0, kStock = 0;
     keyReg.forEach(function (r) {
       kTotal += r.total || 0; kDeliv += r.delivered || 0; kLost += r.lost || 0; kBroken += r.broken || 0;
@@ -4416,7 +4422,7 @@
           kpi('Permissions issued', permIssued, permRows.length + ' types · counted from the database', 100) +
           kpi('People on site', staff.length, staffActive + ' active · ' + (staff.length - staffActive) + ' archived',
               staff.length ? Math.round(staffActive / staff.length * 100) : 0) +
-          kpi('Keys in stock', kStock, kTotal + ' keys in the register', kTotal ? Math.round(kStock / kTotal * 100) : 0) +
+          kpi('Keys in stock', kStock, kTotal ? kTotal + ' keys in the register' : 'No key records yet', kTotal ? Math.round(kStock / kTotal * 100) : 0) +
         '</div>' +
 
         '<div class="tiles">' + incCard + permCard + manCard + turnoverCard + attCard + keyCard + siteCard + riskCard + accCard + '</div>' +
@@ -5571,4 +5577,48 @@
     .then(function () { return window.SMAO_EMERGENCY ? window.SMAO_EMERGENCY.load() : null; })
     .then(function () { route(); });
   }
+})();
+
+/* ---------------------------------------------------------------------------
+   A save that fails must say so. Every module reports its own errors where it
+   can; this is the net under them, so a rejected save never disappears into a
+   closed form. Plain words, never a Postgres code. */
+(function () {
+  'use strict';
+
+  function plain(reason) {
+    var t = String((reason && (reason.message || reason)) || '').toLowerCase();
+    if (/jwt|token|401/.test(t)) return 'Your session has expired. Sign in again and the save will go through.';
+    if (/row-level security|permission denied|42501/.test(t)) return 'The database refused this save: this account is not allowed to change that record.';
+    if (/duplicate key|23505/.test(t)) return 'That record already exists. Change the number or the code and save again.';
+    if (/check constraint|23514/.test(t)) return 'One of the values is not allowed here. Check the shift, the status and the dates.';
+    if (/not-null|null value|23502/.test(t)) return 'A required value was empty, so nothing was saved.';
+    if (/foreign key|23503/.test(t)) return 'That record points at something that is no longer there, so nothing was saved.';
+    if (/failed to fetch|networkerror|load failed/.test(t)) return 'The connection dropped before the save finished. Check the connection and press Save again.';
+    var short = String((reason && reason.message) || '').replace(/\s+/g, ' ').slice(0, 140);
+    return short ? 'That did not save. ' + short : 'That did not save, and the app could not tell why.';
+  }
+
+  window.SMAO_FAIL = function (reason, where) {
+    try {
+      var host = document.getElementById('view') || document.body;
+      var old = document.getElementById('smao-fail');
+      if (old) old.remove();
+      var box = document.createElement('div');
+      box.id = 'smao-fail';
+      box.setAttribute('role', 'alert');
+      box.style.cssText = 'margin:0 0 14px;padding:12px 14px;border:1px solid #fecaca;background:#fef2f2;color:#991b1b;border-radius:10px;font:14px/1.45 system-ui,sans-serif';
+      box.innerHTML = '<strong>Nothing was saved.</strong> ' +
+        String(plain(reason)).replace(/[&<>]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]; }) +
+        (where ? ' <span style="opacity:.75">(' + String(where).replace(/[<>&]/g, '') + ')</span>' : '') +
+        ' <button type="button" style="margin-left:8px;border:0;background:none;color:#991b1b;text-decoration:underline;cursor:pointer">Close</button>';
+      box.querySelector('button').onclick = function () { box.remove(); };
+      host.insertBefore(box, host.firstChild);
+      if (host.scrollIntoView) host.scrollIntoView({ block: 'start' });
+    } catch (e) { /* the banner must never become the failure */ }
+  };
+
+  window.addEventListener('unhandledrejection', function (e) {
+    window.SMAO_FAIL(e.reason, 'uncaught save');
+  });
 })();
