@@ -1486,7 +1486,6 @@
           '<div class="who who-login"><span><b>Project</b> National Sky</span>'
             + '<span><b>Service provider</b> Musanda Security Services</span></div>' +
           '<h1>Sign in</h1>' +
-          '<p class="lede">This application holds incident and risk records. Nothing opens until you sign in.</p>' +
           '<div class="login-form">' +
             '<div class="login-err" id="li-err" role="alert"></div>' +
             '<div class="fld"><label class="f-lbl" for="li-user">Username</label>' +
@@ -1494,14 +1493,6 @@
             '<div class="fld"><label class="f-lbl" for="li-pass">Password</label>' +
               '<input class="inp" id="li-pass" type="password" autocomplete="current-password"></div>' +
             '<button class="btn btn-accent login-btn" data-action="sign-in">Sign in</button>' +
-          '</div>' +
-          '<div class="login-foot">' +
-            '<p class="small muted">Accounts are created by the Security Manager inside the app. ' +
-            'No account is created here, and nothing is sent by email.</p>' +
-            (AUTH.accounts().some(function (a) { return a.review; })
-              ? '<p class="small demo-note">Review logins exist for the review only: <code>manager</code>, ' +
-                '<code>deputy</code> and <code>admin</code>. They are removed once the review is finished.</p>'
-              : '') +
           '</div>' +
         '</div></div>',
       actions: ''
