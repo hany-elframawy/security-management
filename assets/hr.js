@@ -492,18 +492,68 @@
 
   function turnoverBox() {
     var t = turnoverNow();
-    var line = 'Resigned in the month ÷ average headcount × 100';
-    return '<section class="card"><div class="card-head"><div><h2>Turnover, ' + esc(t.label) + '</h2>' +
-        '<div class="sub">' + line + ' · average headcount ' + t.avg.toFixed(1) +
-        ' (first day ' + t.start + ', last day ' + t.end + ')</div></div>' +
+    return '<section class="card"><div class="card-head"><div><h2>Turnover, ' + esc(t.label) + '</h2></div>' +
         '<div class="right"><span class="chip ' + (t.left ? 'info' : 'ok') + '">' + pct(t.rate) + '</span></div></div>' +
       '<div class="card-body"><p class="lede" style="margin:0">' +
         (t.left
-          ? t.left + (t.left === 1 ? ' person resigned' : ' people resigned') + ' in ' + esc(t.label) +
-            ', against an average headcount of ' + t.avg.toFixed(1) + '.'
+          ? t.left + (t.left === 1 ? ' person resigned' : ' people resigned') + ' in ' + esc(t.label) + '.'
           : 'Nobody resigned in ' + esc(t.label) + ', so the rate is 0.0%.') +
-      '</p><p class="small muted">Counted from the manpower register: only a person marked resigned, with a leaving date in the month, counts. ' +
-        'Archived for any other reason is not turnover.</p></div></section>';
+      '</p></div></section>';
+  }
+
+  /* ------------------------------------------------------------- titles
+     The titles are his, not the code's: he adds, renames and reorders them,
+     and the hierarchy follows the order. A title that people are on cannot be
+     deleted from under them. */
+  function titlesList() {
+    var db = window.SMAO && window.SMAO.db;
+    return (db && db.titles) || [];
+  }
+  function titlesCard() {
+    var list = titlesList();
+    if (!list.length) return '';
+    var counts = {};
+    STAFF.forEach(function (p) { var k = String(p.role || '').toLowerCase(); counts[k] = (counts[k] || 0) + 1; });
+    return '<section class="card"><div class="card-head"><div><h2>Titles</h2></div>' +
+        '<div class="right"><span class="chip">' + list.length + '</span></div></div>' +
+      '<div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th class="num">Order</th><th>Title</th><th>On the chart</th><th class="num">People</th><th></th>' +
+      '</tr></thead><tbody>' + list.map(function (t, i) {
+        var n = counts[String(t.name).toLowerCase()] || 0;
+        return '<tr><td class="num muted">' + (i + 1) + '</td>' +
+          '<td><strong>' + esc(t.name) + '</strong></td>' +
+          '<td class="muted">' + (t.scope === 'chain' ? 'Chain' : 'Per shift') + '</td>' +
+          '<td class="num">' + n + '</td>' +
+          '<td class="right">' +
+            '<button class="btn btn-sm btn-ghost" data-kaction="title-up" data-id="' + esc(t.id) + '">Up</button> ' +
+            '<button class="btn btn-sm btn-ghost" data-kaction="title-down" data-id="' + esc(t.id) + '">Down</button> ' +
+            '<button class="btn btn-sm btn-ghost" data-kaction="title-rename" data-id="' + esc(t.id) + '" data-name="' + esc(t.name) + '">Rename</button> ' +
+            '<button class="btn btn-sm" data-kaction="title-del" data-id="' + esc(t.id) + '" data-name="' + esc(t.name) + '" data-count="' + n + '">Delete</button>' +
+          '</td></tr>';
+      }).join('') + '</tbody></table></div>' +
+      '<div class="card-body"><div class="k-actions">' +
+        '<input class="inp" id="title-new" placeholder="New title" style="max-width:260px">' +
+        '<button class="btn btn-accent" data-kaction="title-add">Add title</button>' +
+      '</div></div></section>';
+  }
+
+  function titlesReload() {
+    var db = window.SMAO && window.SMAO.db;
+    var done = function () { var h = document.getElementById('view'); if (h) { var o = view(); h.innerHTML = o.html; } };
+    if (db && db.loadTitles) return db.loadTitles().then(done);
+    done(); return Promise.resolve();
+  }
+  function titleWrite(method, path, body) {
+    var db = window.SMAO.db;
+    return window.SMAO.auth.fresh().then(function (s2) {
+      var h = db.h(s2);
+      h['Content-Type'] = 'application/json';
+      if (method !== 'DELETE') h.Prefer = 'return=representation';
+      return window.fetch(db.url(path), { method: method, headers: h, body: body ? JSON.stringify(body) : undefined });
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 140)); });
+      return method === 'DELETE' ? true : r.json();
+    });
   }
 
   function viewManpower() {
@@ -553,6 +603,7 @@
         (archived.length ? staffTable(archived, true)
           : '<div class="k-empty"><p><strong>Nobody is archived.</strong></p><p class="small muted">Marking a person resigned moves them here, with the date.</p></div>') +
         '</section>' +
+      titlesCard() +
       '<section class="card"><div class="card-head"><div><h2>Bulk import</h2>' +
         '<div class="sub">Paste rows from a spreadsheet, one person per line</div></div></div>' +
         '<div class="card-body"><p class="small muted">Columns in this order, separated by a tab or a comma: ' +
@@ -714,6 +765,60 @@
     document.addEventListener('click', function (e) {
       var el = e.target.closest('[data-kaction]');
       if (!el) return;
+      if (el.getAttribute('data-kaction') === 'title-add') {
+        var nm0 = ((document.getElementById('title-new') || {}).value || '').trim();
+        if (!nm0) { window.alert('Type the title first.'); return; }
+        var maxSort = 0;
+        titlesList().forEach(function (t) { if (Number(t.sort_order) > maxSort) maxSort = Number(t.sort_order); });
+        titleWrite('POST', 'staff_titles', { name: nm0, sort_order: maxSort + 10, scope: 'shift' })
+          .then(titlesReload).catch(function (e) { window.alert(e.message); });
+        return;
+      }
+      if (el.getAttribute('data-kaction') === 'title-rename') {
+        var id0 = el.getAttribute('data-id'), oldName = el.getAttribute('data-name');
+        var nn = window.prompt('Rename "' + oldName + '" to:', oldName);
+        if (!nn || !nn.trim() || nn.trim() === oldName) return;
+        var newName = nn.trim();
+        titleWrite('PATCH', 'staff_titles?id=eq.' + encodeURIComponent(id0), { name: newName })
+          .then(function () {
+            /* everyone on the old title moves with it, so nobody is orphaned */
+            var db = window.SMAO.db;
+            return window.fetch(db.url('manpower_people?role=eq.' + encodeURIComponent(oldName)), {
+              method: 'PATCH', headers: (function () { var h = db.h(window.SMAO.auth.session()); h['Content-Type'] = 'application/json'; return h; })(),
+              body: JSON.stringify({ role: newName })
+            });
+          })
+          .then(function () { return window.SMAO.db.loadPeople(); })
+          .then(titlesReload)
+          .catch(function (e) { window.alert(e.message); });
+        return;
+      }
+      if (el.getAttribute('data-kaction') === 'title-up' || el.getAttribute('data-kaction') === 'title-down') {
+        var dir = el.getAttribute('data-kaction') === 'title-up' ? -1 : 1;
+        var list0 = titlesList().slice();
+        var idx = -1;
+        for (var i0 = 0; i0 < list0.length; i0++) if (list0[i0].id === el.getAttribute('data-id')) idx = i0;
+        var jdx = idx + dir;
+        if (idx < 0 || jdx < 0 || jdx >= list0.length) return;
+        var a0 = list0[idx], b0 = list0[jdx];
+        titleWrite('PATCH', 'staff_titles?id=eq.' + encodeURIComponent(a0.id), { sort_order: Number(b0.sort_order) })
+          .then(function () { return titleWrite('PATCH', 'staff_titles?id=eq.' + encodeURIComponent(b0.id), { sort_order: Number(a0.sort_order) }); })
+          .then(titlesReload).catch(function (e) { window.alert(e.message); });
+        return;
+      }
+      if (el.getAttribute('data-kaction') === 'title-del') {
+        var used = Number(el.getAttribute('data-count') || 0);
+        var nmDel = el.getAttribute('data-name');
+        if (used > 0) {
+          window.alert('"' + nmDel + '" is used by ' + used + (used === 1 ? ' person' : ' people') +
+            ', so it cannot be deleted. Move them to another title first.');
+          return;
+        }
+        if (!window.confirm('Delete the title "' + nmDel + '"?')) return;
+        titleWrite('DELETE', 'staff_titles?id=eq.' + encodeURIComponent(el.getAttribute('data-id')))
+          .then(titlesReload).catch(function (e) { window.alert(e.message); });
+        return;
+      }
       if (el.getAttribute('data-kaction') === 'staff-preview') {
         staffState.preview = !staffState.preview;
         if (staffState.preview) {
