@@ -514,7 +514,6 @@
         '<section class="card"><div class="card-head"><div><h2>Register</h2></div>' +
           '<div class="right"><span class="chip">0 people</span></div></div>' +
           '<div class="k-empty"><p><strong>The register is empty.</strong></p>' +
-          '<p class="small muted">Add the first person, and Attendance and the Daily roster read from them.</p>' +
           '<p><a class="btn btn-accent" href="#/manpower/new">New person</a></p></div></section>';
     }
     return head('Workspace', 'Project staff management', '') +
