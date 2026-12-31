@@ -4936,22 +4936,32 @@
                sign-in is made, so the first attempt can land before the row
                exists. It is retried until the row is there and carries the name
                and the role that were asked for. */
-            var patchProfile = function (tries) {
+            var putProfile = function () {
               return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?id=eq.' + encodeURIComponent(uid), {
-                method: 'PATCH', headers: h,
+                method: 'PATCH',
+                headers: (function () { var hh = DB.h(s2); hh['Content-Type'] = 'application/json'; hh.Prefer = 'return=minimal'; return hh; })(),
                 body: JSON.stringify({ email: newEmail, full_name: nm, username: login.toLowerCase(), role: newRole })
-              }).then(function (r0) {
-                if (!r0.ok) return r0.text().then(function (t) {
+              });
+            };
+            var readProfile = function () {
+              return window.fetch(CONFIG.db.supabaseUrl + '/rest/v1/profiles?select=id,role,username,full_name&id=eq.' + encodeURIComponent(uid), {
+                headers: DB.h(s2)
+              }).then(function (r1) { return r1.ok ? r1.json() : []; });
+            };
+            var settleProfile = function (tries) {
+              return putProfile().then(function (r0) {
+                if (!r0.ok && r0.status !== 404) return r0.text().then(function (t) {
                   throw new Error('The sign-in was made but its profile was refused (' + r0.status + '). ' + t.slice(0, 160));
                 });
-                return r0.json().then(function (rows0) {
-                  if (rows0 && rows0.length) return rows0;
-                  if (tries <= 1) throw new Error('The account was made but its profile did not appear. Open Users again and set the role.');
-                  return new Promise(function (res) { setTimeout(res, 1200); }).then(function () { return patchProfile(tries - 1); });
+                return readProfile().then(function (rows0) {
+                  var row0 = (rows0 && rows0[0]) || null;
+                  if (row0 && row0.role === newRole && row0.username === login.toLowerCase()) return row0;
+                  if (tries <= 1) throw new Error('The account was made but its profile did not take the role. Open Users & accounts and set the role on that account.');
+                  return new Promise(function (res) { setTimeout(res, 1000); }).then(function () { return settleProfile(tries - 1); });
                 });
               });
             };
-            return patchProfile(5);
+            return settleProfile(8);
           });
         });
       }).then(function () {
