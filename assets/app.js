@@ -60,10 +60,10 @@
           hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done.' }
       ] },
       { id: 'location', title: 'Location', fields: [
-        { id: 'site', label: 'Site', type: 'location', required: true,
+        { id: 'site', label: 'Zone', type: 'location', required: true,
         hint: 'The building or property' },
         { id: 'area_type', label: 'Area type', type: 'select', required: true,
-          options: ['Office', 'Store', 'Car park', 'Site'] }
+          options: ['Office', 'Store', 'Car park', 'Zone'] }
       ] }
     ];
   }
@@ -155,7 +155,7 @@
         hint: 'One line naming the injury' },
       { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
       { id: 'incident_at', label: 'Date and time of the injury', type: 'datetime', required: true },
-      { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+      { id: 'site', label: 'Zone', type: 'location', required: true, hint: 'The building or property' },
       { id: 'exact_location', label: 'Exact location', type: 'text', required: true,
         hint: 'Where on the site, for example the loading bay or the third-floor corridor' }
     ] },
@@ -207,7 +207,7 @@
         hint: 'One line naming the theft' },
       { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
       { id: 'incident_at', label: 'Date and time of the theft', type: 'datetime', required: true },
-      { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+      { id: 'site', label: 'Zone', type: 'location', required: true, hint: 'The building or property' },
       { id: 'exact_location', label: 'Exact location', type: 'text', required: true,
         hint: 'Where on the site, for example the store room or the main gate' }
     ] },
@@ -270,7 +270,7 @@
         hint: 'One line naming the collision' },
       { id: 'reference', label: 'Reference', type: 'auto', hint: 'Generated when the incident is saved' },
       { id: 'incident_at', label: 'Date and time', type: 'datetime', required: true },
-      { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+      { id: 'site', label: 'Zone', type: 'location', required: true, hint: 'The building or property' },
       { id: 'exact_location', label: 'Exact location', type: 'text', required: true,
         hint: 'Where it happened, for example the north yard or the gate approach' },
       { id: 'conditions', label: 'Road or yard conditions', type: 'text', wide: true,
@@ -358,10 +358,10 @@
         hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done. Full sentences, not abbreviations.' }
     ] },
     { id: 'location', title: 'Location', fields: [
-      { id: 'site', label: 'Site', type: 'location', required: true,
+      { id: 'site', label: 'Zone', type: 'location', required: true,
         hint: 'The building or property' },
       { id: 'area_type', label: 'Area type', type: 'select', required: true,
-        options: ['Office', 'Store', 'Car park', 'Site'] }
+        options: ['Office', 'Store', 'Car park', 'Zone'] }
     ] },
     { id: 'property', title: 'Property', fields: [
       { id: 'property_description', label: 'Property description', type: 'text', required: true, wide: true },
@@ -431,9 +431,9 @@
           hint: 'Write what happened in the order it happened: what was seen, when, where, who was present and what was done.' }
       ] },
       { id: 'location', title: 'Location', fields: [
-        { id: 'site', label: 'Site', type: 'location', required: true, hint: 'The building or property' },
+        { id: 'site', label: 'Zone', type: 'location', required: true, hint: 'The building or property' },
         { id: 'area_type', label: 'Area type', type: 'select', required: true,
-          options: ['Office', 'Store', 'Car park', 'Site'] }
+          options: ['Office', 'Store', 'Car park', 'Zone'] }
       ] }
     ];
   }
@@ -650,7 +650,7 @@
     },
     createLocation: function (name) {
       var sess = AUTH.session();
-      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to add a site.'));
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to add a zone.'));
       return AUTH.fresh().then(function (s2) {
         return window.fetch(DB.url('locations'), {
           method: 'POST',
@@ -664,7 +664,7 @@
     },
     updateLocation: function (id, changes) {
       var sess = AUTH.session();
-      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change a site.'));
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change a zone.'));
       return AUTH.fresh().then(function (s2) {
         return window.fetch(DB.url('locations?id=eq.' + encodeURIComponent(id)), {
           method: 'PATCH',
@@ -1527,7 +1527,7 @@
      The menu is built from this, and route() refuses a section the role does not
      hold, so typing the URL does not get round it. */
   var SECTION_LABEL = {
-    home: 'Home', incidents: 'Security incident report', locations: 'Sites', keys: 'Keys Management',
+    home: 'Home', incidents: 'Security incident report', locations: 'Zones', keys: 'Keys Management',
     roster: 'Daily roster',
     permissions: 'Security permissions', risk: 'Risk Assessment', hierarchy: 'Hierarchy',
     users: 'Users & accounts', manpower: 'Manpower', attendance: 'Attendance', dashboard: 'Dashboard',
@@ -1918,7 +1918,7 @@
     { id: 'attendance.edit',  label: 'Enter and change attendance', group: 'Attendance' },
     { id: 'reports.view',     label: 'Open the reports',            group: 'Reports' },
     { id: 'reports.export',   label: 'Print and export documents',  group: 'Reports' },
-    { id: 'sites.manage',     label: 'Manage the sites list',       group: 'Settings' },
+    { id: 'sites.manage',     label: 'Manage the zones list',       group: 'Settings' },
     { id: 'users.manage',     label: 'Create accounts and set privileges', group: 'Settings' }
   ];
 
@@ -2182,7 +2182,7 @@
       action_owner: 'Deputy Security Manager 1', target: '2026-11-30', incident: 'THF-2026-0001', example: true },
     { ref: 'RSK-2026-0002', title: 'Perimeter fence cut at the north yard', category: 'Access',
       description: 'Two cuts in the north yard fence were found during a patrol; the yard holds fuel and plant.',
-      location: 'North yard', owner: 'Site manager',
+      location: 'North yard', owner: 'Zone manager',
       raised: '2026-03-02', review: '2026-11-02', status: 'Open',
       likelihood: 4, impact: 5, existing_controls: 'Hourly patrol along the fence line.',
       mitigations: 'Temporary weld repair; fence line added to the hourly patrol; quote requested for full replacement.',
@@ -2448,7 +2448,7 @@
       { id: 'risk_title', label: 'Risk title', type: 'text', required: true, wide: true,
         hint: 'One line naming the risk, for example “Store room left unlocked overnight”' },
       { id: 'category', label: 'Category', type: 'select', required: true, options: RISK_CATEGORIES },
-      { id: 'location', label: 'Site', type: 'location', required: true,
+      { id: 'location', label: 'Zone', type: 'location', required: true,
         hint: 'The building or property' },
       { id: 'owner', label: 'Risk owner', type: 'text', required: true,
         hint: 'The person accountable for the risk being managed' },
@@ -2617,7 +2617,7 @@
     heat += '</tbody></table>';
 
     var table = '<div class="table-wrap"><table class="data"><thead><tr>' +
-      '<th>Ref</th><th>Risk</th><th>Category</th><th>Site</th><th>Owner</th>' +
+      '<th>Ref</th><th>Risk</th><th>Category</th><th>Zone</th><th>Owner</th>' +
       '<th class="num">L</th><th class="num">I</th><th class="num">Score</th><th>Priority</th><th>Status</th><th>Review</th>' +
       '</tr></thead><tbody>' +
       rows.map(function (r) {
@@ -2826,17 +2826,17 @@
 
     return {
       title: 'Locations',
-      html: '<div class="page-head"><div><p class="eyebrow">Settings</p><h1>Sites</h1>' +
+      html: '<div class="page-head"><div><p class="eyebrow">Settings</p><h1>Zones</h1>' +
           '<p class="lede">These are the buildings and properties the workspace covers. Every form that records a place uses this one list, ' +
-          'so the same site is never spelled two ways. A retired site stays on old records but leaves the dropdowns.</p></div></div>' +
-        '<section class="card"><div class="card-head"><div><h2>Add a site</h2>' +
+          'so the same zone is never spelled two ways. A retired zone stays on old records but leaves the dropdowns.</p></div></div>' +
+        '<section class="card"><div class="card-head"><div><h2>Add a zone</h2>' +
           '<div class="sub">Only an admin can change this list</div></div>' +
           '<div class="right"><span class="chip">Not saved yet</span></div></div>' +
           '<div class="card-body"><div class="loc-add">' +
-            '<input class="inp" id="loc-new" placeholder="Building or property name, for example “National Sky”" aria-label="New site name">' +
-            '<button class="btn btn-accent" data-action="loc-add">Add site</button>' +
+            '<input class="inp" id="loc-new" placeholder="Building or property name, for example “National Sky”" aria-label="New zone name">' +
+            '<button class="btn btn-accent" data-action="loc-add">Add zone</button>' +
           '</div></div></section>' +
-        '<section class="card"><div class="card-head"><div><h2>Sites</h2>' +
+        '<section class="card"><div class="card-head"><div><h2>Zones</h2>' +
           '<div class="sub">' + list.filter(function (l) { return l.active; }).length + ' active · ' +
           list.filter(function (l) { return !l.active; }).length + ' retired</div></div></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Status</th>' +
@@ -2876,7 +2876,7 @@
       { href: '#/hierarchy', nav: 'hierarchy', icon: 'i-grid', title: 'Hierarchy',
         desc: 'Who reports to whom: the deputies below, the Security Manager above.',
         chip: '<span class="chip">Reporting line</span>' },
-      { href: '#/locations', nav: 'locations', icon: 'i-home', title: 'Sites',
+      { href: '#/locations', nav: 'locations', icon: 'i-home', title: 'Zones',
         desc: 'The buildings and properties the workspace covers, shared by every form.',
         chip: '<span class="chip">' + activeLocations().length + ' active</span>' },
       { href: '#/users', nav: 'users', icon: 'i-db', title: 'Users & accounts',
@@ -2892,7 +2892,7 @@
         desc: 'Period statistics by type, status and month, ready to print or save as PDF.',
         chip: '<span class="chip ok">Ready</span>' },
       { href: '#/reports/all-incidents', nav: 'allreports', icon: 'i-report', title: 'All incident reports',
-        desc: 'Every incident in one table: reference, type, title, date and time, site, status, who reported it and the officer, with the totals underneath.',
+        desc: 'Every incident in one table: reference, type, title, date and time, zone, status, who reported it and the officer, with the totals underneath.',
         chip: '<span class="chip">' + INCIDENT_TYPES.length + ' types</span>' },
       { href: '#/reports/turnover', nav: 'turnover', icon: 'i-chart', title: 'Monthly turnover',
         desc: 'Month by month from the manpower register: who resigned, the average headcount, and the rate between them.',
@@ -3690,7 +3690,7 @@
       kStock += (window.SMAO_KEYS && window.SMAO_KEYS.stockOf) ? window.SMAO_KEYS.stockOf(r) : 0;
     });
 
-    /* Sites, risk, accounts */
+    /* Zones, risk, accounts */
     var siteList = locations();
     var sitesActive = siteList.filter(function (l) { return l.active; }).length;
     var risk = riskSet();
@@ -3803,12 +3803,12 @@
     });
 
     var siteCard = dashCard({
-      title: 'Sites',
+      title: 'Zones',
       sub: 'The buildings and properties the workspace covers',
       chip: builtChip,
       links: [['Open', '#/locations']],
-      body: dashStrip([['Active sites', sitesActive], ['Retired', siteList.length - sitesActive]]) +
-        '<p class="small muted" style="margin:10px 0 0">A retired site stays on old records and leaves the dropdowns.</p>'
+      body: dashStrip([['Active zones', sitesActive], ['Retired', siteList.length - sitesActive]]) +
+        '<p class="small muted" style="margin:10px 0 0">A retired zone stays on old records and leaves the dropdowns.</p>'
     });
 
     var riskCard = dashCard({
@@ -4060,7 +4060,7 @@
 
   /* The columns the client asked for, in his order. A record that does not
      carry a value shows a dash rather than a guess. */
-  var REPORT_COLS = ['Reference', 'Type', 'Title', 'Date and time', 'Site', 'Status',
+  var REPORT_COLS = ['Reference', 'Type', 'Title', 'Date and time', 'Zone', 'Status',
     'Reported by', 'Investigating officer'];
 
   function reportHead() {
