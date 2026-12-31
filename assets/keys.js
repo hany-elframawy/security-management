@@ -187,7 +187,7 @@
         '<a class="btn" href="#/keys/' + encodeURIComponent(r.id) + '/delivery">Key delivery sheet</a>' +
         '<button class="btn" data-action="blank-pdf" data-type="keys">Blank delivery PDF</button>' +
         '<button class="btn btn-ghost" data-kaction="delivery-docx">Delivery form (Word)</button>' +
-        '<span class="chip pending">Saving off</span></div>' +
+        '<span class="chip ok">' + (liveKeyRegister() ? 'From the database' : 'Example rows') + '</span></div>' +
       '<div class="k-detail">' +
         '<section class="card"><div class="card-head"><div><h2>The key</h2>' +
           '<div class="sub">' + esc(r.site) + '</div></div>' + '<div class="right"><span class="chip' +
@@ -560,7 +560,7 @@
       '<div class="actions k-topact"><a class="btn btn-ghost" href="#/keys">Back to the register</a></div>' +
       '<section class="card"><div class="card-head"><div><h2>The key</h2>' +
         '<div class="sub">What it opens, and which layout it belongs to</div></div>' +
-        '<div class="right"><span class="chip pending">Not saved</span></div></div>' +
+        '<div class="right"><span class="chip ok">Saved to the database</span></div></div>' +
         '<div class="card-body"><div class="grid2">' +
           sel('kf-usage', 'Key usage', USAGES, 'What the key opens.') +
           sel('kf-site', 'Site', SITES, 'From the Sites list.') +
