@@ -188,7 +188,7 @@
       '.po-doc .po-num{font-family:ui-monospace,monospace;font-size:12px;color:#1d4ed8;letter-spacing:.04em}',
       '.po-body p{margin:0 0 10px;line-height:1.65;color:#1f2937}',
       '.po-body .po-h{font-size:13px;font-weight:700;color:#0f1a2b;margin:16px 0 6px;letter-spacing:-.01em}',
-      '@media print{.po-body p{margin:0 0 7px;line-height:1.5}.po-body .po-h{font-size:11.5pt;margin:12px 0 4px}}',
+      '@media print{.po-body p{margin:0 0 5px;line-height:1.45}.po-body .po-h{font-size:11pt;margin:9px 0 3px}.po-doc .card-body{padding:10px 0 0}.card{margin-bottom:8px}.sign-block .sg{padding:8px 10px}}',
       '.po-steps{margin:0;padding-left:22px}.po-steps li{margin:0 0 8px;line-height:1.55}',
       '.po-approve{margin-top:14px}',
       '.po-sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0}',
