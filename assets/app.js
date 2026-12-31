@@ -1892,8 +1892,11 @@
     branches.forEach(function (b) {
       b.officers.forEach(function (o) { assigned[String(o.person_name || '').trim().toLowerCase()] = true; });
     });
-    var everyone = (DB.people || []).filter(function (p) { return !p.archived; }).map(function (p) {
-      return { name: rosterFullName(p), code: p.code };
+    var everyone = (DB.people || []).filter(function (p) {
+      return !p.archived && /officer/i.test(String(p.role || ''));
+    }).map(function (p) {
+      var nm = [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ') || p.name || p.code;
+      return { name: nm, code: p.code };
     });
     var loose = everyone.filter(function (p) { return !assigned[String(p.name).trim().toLowerCase()]; });
     var officerTotal = branches.reduce(function (n, b) { return n + b.officers.length; }, 0);
