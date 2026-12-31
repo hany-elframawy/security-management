@@ -4149,24 +4149,30 @@
      draws, so the two can never disagree. */
   function attendanceToday() {
     var hr = window.SMAO_HR;
-    if (!hr || !hr.staff || !hr.dayCode || !hr.codes) return null;
+    var db = window.SMAO && window.SMAO.db;
+    if (!hr || !hr.codes) return null;
     var now = new Date();
     var year = hr.year || now.getFullYear();
     var sameYear = now.getFullYear() === year;
     var month = sameYear ? now.getMonth() : 11;
     var day = sameYear ? now.getDate() : new Date(year, 11, 31).getDate();
+    var stamp = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
     var counts = {};
     hr.codes.forEach(function (c) { counts[c.code] = 0; });
-    var onRoll = 0;
-    hr.staff.forEach(function (p, i) {
-      if (hr.onRoll && !hr.onRoll(p, month, day)) return;
-      onRoll += 1;
-      var c = hr.dayCode(i, month, day);
-      counts[c] = (counts[c] || 0) + 1;
+    /* Only what is written in the database for today counts. Nothing is
+       generated here: a day nobody has marked is a day of zeros. */
+    var att = (db && db.att) || {};
+    Object.keys(att).forEach(function (k) {
+      if (k.slice(-stamp.length) !== stamp) return;
+      var code = att[k];
+      if (code && counts[code] !== undefined) counts[code] += 1;
     });
+    var staff = (db && db.people) ? db.people : (hr.staff || []);
+    var onRoll = staff.filter(function (p) { return (p.status || 'active') !== 'resigned'; }).length;
     return {
       counts: counts,
       onRoll: onRoll,
+      marked: Object.keys(att).filter(function (k) { return k.slice(-stamp.length) === stamp; }).length,
       label: new Date(year, month, day).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
     };
   }
@@ -4208,7 +4214,10 @@
        here matches the Manpower screen instead of the sample list. */
     var hr = window.SMAO_HR || {};
     var livePeople = (window.SMAO && window.SMAO.db && window.SMAO.db.people) || [];
-    var staff = livePeople.length
+    /* The live register wins even when it is empty: a sample list of eighty
+       people on the dashboard of an empty register is a made-up figure. */
+    var staffLive = !!(window.SMAO && window.SMAO.db && window.SMAO.db.people);
+    var staff = staffLive
       ? livePeople.map(function (r) { return { resigned: r.resigned_on || null }; })
       : (hr.staff || []);
     var staffActive = staff.filter(function (p) { return !p.resigned; }).length;
@@ -4318,12 +4327,13 @@
     var attCard = dashCard({
       title: 'Attendance',
       sub: att ? 'Counted for ' + esc(att.label) : 'The sheet did not load',
-      chip: builtChip,
+      chip: browserChip,
       links: [['Open', '#/attendance']],
       body: att
         ? dashStrip(hr.codes.map(function (c) { return [c.code + ' ' + c.label, att.counts[c.code] || 0]; })) +
-          '<p class="small muted" style="margin:10px 0 0">' + att.onRoll +
-          ' people on roll. Counted from the same sheet the Attendance section draws, code by code.</p>'
+          '<p class="small muted" style="margin:10px 0 0">' + (att.marked
+            ? att.marked + ' of ' + att.onRoll + ' on roll marked so far today.'
+            : 'Nothing is marked for today yet.') + '</p>'
         : '<p class="small muted">The attendance sheet could not load.</p>'
     });
 
