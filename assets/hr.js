@@ -253,6 +253,44 @@
   STAFF[13].resigned = '2026-09-15';
   STAFF[41].resigned = '2026-11-20';
 
+  /* The register lives in the database. When it holds people they replace the
+     sample rows entirely; while it is empty the sample rows stay, still marked
+     as samples, so the sheets are not blank before the first person is added. */
+  function syncFromDb() {
+    var db = window.SMAO && window.SMAO.db;
+    if (!db || !db.people || !db.people.length) return false;
+    STAFF.length = 0;
+    db.people.forEach(function (r) {
+      STAFF.push({
+        sn: r.sn || (STAFF.length + 1),
+        name: r.first_name || '', middle: r.middle_name || '', family: r.family_name || '',
+        role: r.role || '', code: r.code, site: r.site || 'National Sky',
+        resigned: r.resigned_on || null
+      });
+    });
+    return true;
+  }
+  function liveRegister() {
+    var db = window.SMAO && window.SMAO.db;
+    return !!(db && db.people && db.people.length);
+  }
+  function nextEmployeeCode() {
+    var top = 1000;
+    STAFF.forEach(function (p) {
+      var m = String(p.code || '').match(/EMP-(\d+)/);
+      if (m && Number(m[1]) > top) top = Number(m[1]);
+    });
+    (window.SMAO && window.SMAO.db && window.SMAO.db.people ? window.SMAO.db.people : []).forEach(function (r) {
+      var m = String(r.code || '').match(/EMP-(\d+)/);
+      if (m && Number(m[1]) > top) top = Number(m[1]);
+    });
+    return 'EMP-' + (top + 1);
+  }
+  function canEditManpower() {
+    var s = window.SMAO && window.SMAO.auth ? window.SMAO.auth.session() : null;
+    return !!(s && (s.role === 'security_manager' || s.role === 'administrator'));
+  }
+
   function activeStaff() { return STAFF.filter(function (p) { return !p.resigned; }); }
   function archivedStaff() { return STAFF.filter(function (p) { return !!p.resigned; }); }
   function dayKey(month, day) {
@@ -447,16 +485,21 @@
     return head('Manpower', editing ? 'Update ' + fullName(p) : 'New person',
         'The fields are the ones he named, in his order. The employee code is what the attendance sheet uses to match the person.') +
       '<div class="actions k-topact"><a class="btn btn-ghost" href="' + (editing ? '#/manpower/' + encodeURIComponent(p.code) : '#/manpower') + '">Cancel</a>' +
-        '<span class="chip pending">Session only until saving is switched on</span></div>' +
+        (canEditManpower() ? '<span class="chip ok">Saved to the database</span>' : '<span class="chip">Read only for your role</span>') + '</div>' +
       '<section class="card"><div class="card-body"><div class="grid2">' +
-        staffField('ms-sn', 'SN', p.sn) + staffField('ms-code', 'Employee code', p.code) +
+        staffField('ms-sn', 'SN', p.sn) +
+        '<div class="fld"><label class="f-lbl" for="ms-code">Employee code</label>' +
+          '<input class="inp" id="ms-code" value="' + esc(p.code || '') + '" readonly>' +
+          '<p class="f-hint">' + (editing ? 'The code never changes: the attendance sheet matches the person by it.' : 'Made by the register when you save, never typed: ' + esc(nextEmployeeCode()) + '.') + '</p></div>' +
         staffField('ms-name', 'Name', p.name) + staffField('ms-middle', 'Middle name', p.middle) +
         staffField('ms-family', 'Family name', p.family) + staffField('ms-role', 'Role', p.role) +
         staffField('ms-site', 'Site', p.site) + staffField('ms-resigned', 'Resigned on (leave empty while active)', p.resigned || '') +
       '</div>' +
-      '<div class="k-actions"><button class="btn btn-accent" data-kaction="staff-save" data-code="' + esc(p.code) + '">' +
-        (editing ? 'Save changes' : 'Add to the register') + '</button>' +
-        '<span class="small muted">Saved to the register in this session. Nothing is written to the database yet.</span></div>' +
+      '<div class="k-actions">' + (canEditManpower()
+        ? '<button class="btn btn-accent" data-kaction="staff-save" data-code="' + esc(p.code) + '">' +
+          (editing ? 'Save changes' : 'Add to the register') + '</button>'
+        : '<button class="btn btn-accent" disabled aria-disabled="true">Your role cannot change the register</button>') +
+        '<span class="small muted">A person is written to the database, so the attendance sheet and the turnover figures read the same record.</span></div>' +
       '</div></section>';
   }
 
@@ -506,16 +549,35 @@
       if (el.getAttribute('data-kaction') === 'staff-save') {
         var data = readStaff();
         var code = el.getAttribute('data-code');
-        var hit = code ? STAFF.filter(function (x) { return x.code === code; })[0] : null;
-        if (hit) {
-          hit.sn = data.sn; hit.name = data.name; hit.middle = data.middle;
-          hit.family = data.family; hit.role = data.role; hit.code = data.code || hit.code; hit.site = data.site;
-          hit.resigned = data.resigned;
-          location.hash = '#/manpower/' + hit.code;
-        } else if (data.name) {
-          STAFF.push(data);
-          location.hash = '#/manpower/' + data.code;
+        var db = window.SMAO && window.SMAO.db;
+        if (!data.name) { window.alert('The first name is needed.'); return; }
+        var row = { first_name: data.name, middle_name: data.middle || null, family_name: data.family || null,
+                    role: data.role || null, site: data.site || 'National Sky', sn: data.sn,
+                    resigned_on: data.resigned || null };
+        if (!canEditManpower()) { window.alert('Your role cannot change the manpower register.'); return; }
+        var done = function (person) {
+          return (db ? db.loadPeople() : Promise.resolve()).then(function () {
+            syncFromDb();
+            location.hash = '#/manpower/' + ((person && person.code) || data.code);
+            var host = document.getElementById('view');
+            if (host) { var out = view(); host.innerHTML = out.html; }
+          });
+        };
+        if (!db || !window.SMAO.config.db.writesEnabled) {
+          /* No database in this build: keep the register in the page, as before. */
+          var hit0 = code ? STAFF.filter(function (x) { return x.code === code; })[0] : null;
+          if (hit0) { hit0.name = data.name; hit0.middle = data.middle; hit0.family = data.family; hit0.role = data.role; hit0.site = data.site; hit0.resigned = data.resigned; }
+          else { data.code = data.code || nextEmployeeCode(); STAFF.push(data); }
+          location.hash = '#/manpower/' + (code || data.code);
+          return;
         }
+        if (code) {
+          db.updatePerson(code, row).then(done).catch(function (err) { window.alert(err.message); });
+        } else {
+          row.code = nextEmployeeCode();
+          db.createPerson(row).then(done).catch(function (err) { window.alert(err.message); });
+        }
+        return;
       }
       if (el.getAttribute('data-kaction') === 'manpower-docx') { downloadManpowerDocx(); }
       var ka = el.getAttribute('data-kaction');
@@ -538,6 +600,14 @@
       if (ka === 'staff-resign') {
         var code2 = el.getAttribute('data-code');
         var when = (document.getElementById('m-resign') || {}).value || '';
+        var db2 = window.SMAO && window.SMAO.db;
+        if (!canEditManpower()) { window.alert('Your role cannot change the manpower register.'); return; }
+        if (when && db2 && window.SMAO.config.db.writesEnabled) {
+          db2.updatePerson(code2, { resigned_on: when }).then(function () { return db2.loadPeople(); })
+            .then(function () { syncFromDb(); location.hash = '#/manpower/' + code2; var h = document.getElementById('view'); if (h) h.innerHTML = view().html; })
+            .catch(function (err) { window.alert(err.message); });
+          return;
+        }
         var rec2 = STAFF.filter(function (x) { return x.code === code2; })[0];
         if (rec2 && when) {
           rec2.resigned = when;
@@ -547,6 +617,14 @@
       }
       if (ka === 'staff-restore') {
         var code3 = el.getAttribute('data-code');
+        var db3 = window.SMAO && window.SMAO.db;
+        if (!canEditManpower()) { window.alert('Your role cannot change the manpower register.'); return; }
+        if (db3 && window.SMAO.config.db.writesEnabled) {
+          db3.updatePerson(code3, { resigned_on: null }).then(function () { return db3.loadPeople(); })
+            .then(function () { syncFromDb(); location.hash = '#/manpower/' + code3; var h3 = document.getElementById('view'); if (h3) h3.innerHTML = view().html; })
+            .catch(function (err) { window.alert(err.message); });
+          return;
+        }
         var rec3 = STAFF.filter(function (x) { return x.code === code3; })[0];
         if (rec3) {
           rec3.resigned = null;
@@ -745,6 +823,7 @@
   }
 
   function view() {
+    syncFromDb();
     bind();
     var path = (location.hash || '').replace(/^#/, '');
     var m = path.match(/^\/attendance\/(\d{4})(?:\/(\d{1,2}))?$/);
