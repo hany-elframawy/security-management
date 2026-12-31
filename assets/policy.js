@@ -492,7 +492,7 @@
         if (host) host.innerHTML = P.listView();
         return;
       }
-      if (id === 'pof-docx' && e.target.files && e.target.files[0]) {
+      if ((id === 'po-docx' || id === 'pof-docx') && e.target.files && e.target.files[0]) {
         var file = e.target.files[0];
         msg('Reading ' + file.name + '…');
         P.docxText(file).then(function (text) {
