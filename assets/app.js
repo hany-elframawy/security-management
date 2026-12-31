@@ -4725,9 +4725,9 @@
             '<h2>Summary</h2>' +
             '<div class="sheet-meta">' +
               sm('Total incidents', String(s.total)) +
-              sm('Open', String(s.byStatus.open)) +
-              sm('Closed', String(s.byStatus.closed)) +
-              sm('In review', String(s.byStatus.in_review)) +
+              sm('Open', String(s.total - (s.byStatus.closed || 0))) +
+              sm('Closed', String(s.byStatus.closed || 0)) +
+              sm('In review', String(s.byStatus.pending || 0)) +
               sm('This month', String(s.thisMonth)) +
               sm('Generated', esc(fmtStamp(new Date().toISOString()))) +
             '</div>' +
