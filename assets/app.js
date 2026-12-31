@@ -1898,80 +1898,93 @@
     var loose = everyone.filter(function (p) { return !assigned[String(p.name).trim().toLowerCase()]; });
     var officerTotal = branches.reduce(function (n, b) { return n + b.officers.length; }, 0);
 
-    var css2 = '<style id="hier2-style">' +
-      '.hier2{display:flex;flex-direction:column;align-items:center;gap:0}' +
-      '.hier2 .h2-label{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--faint,#8b99ab);font-weight:700;margin-bottom:8px;text-align:center}' +
-      '.hier2 .h2-row{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}' +
-      '.hier2 .h2-stem{width:2px;height:22px;background:var(--line,#e3e9f1)}' +
-      '.hier2 .h2-branches{display:grid;grid-template-columns:repeat(3,minmax(230px,1fr));gap:14px;width:100%;margin-top:6px}' +
-      '.hier2 .h2-col{border:1px solid var(--line,#e3e9f1);border-radius:12px;padding:12px;background:#fbfcfe;display:flex;flex-direction:column;align-items:stretch;gap:8px}' +
-      '.hier2 .h2-shift{font-weight:700;font-size:13px;color:#0f1a2b;display:flex;justify-content:space-between;gap:8px;align-items:baseline}' +
-      '.hier2 .h2-shift .h2-count{font-weight:500;font-size:11px;color:#64748b;text-align:right}' +
-      '.hier2 .h2-sub{font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:#8b99ab;font-weight:700;margin-top:2px}' +
-      '.hier2 .h2-officers{display:flex;flex-direction:column;gap:6px;margin-top:2px}' +
-      '.hier2 .h2-more{font-size:11.5px;color:#64748b;padding-left:2px}' +
-      '.hier2 .h2-side{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%;margin-top:18px}' +
-      '@media (max-width:900px){.hier2 .h2-branches{grid-template-columns:1fr}.hier2 .h2-side{grid-template-columns:1fr}}' +
+    var OC_CSS = '<style id="oc-style">' +
+      '.oc-tools{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-bottom:10px}' +
+      '.oc-scroll{overflow:auto;padding:10px 6px 20px;border:1px solid var(--line);border-radius:12px;background:#fff}' +
+      '.oc-zoom{transform-origin:top left;display:inline-block;min-width:100%}' +
+      '.oc-tree{display:flex;flex-direction:column;align-items:center;padding:4px 14px 0}' +
+      '.oc-node{background:#fff;border:1px solid #cfd8e3;border-radius:10px;padding:8px 12px;min-width:168px;max-width:210px;text-align:center;box-shadow:0 1px 2px rgba(15,26,43,.06)}' +
+      '.oc-node .n{font-size:12.5px;font-weight:700;color:#0f1a2b;line-height:1.25}' +
+      '.oc-node .p{font-size:10px;color:#64748b;margin-top:2px;text-transform:uppercase;letter-spacing:.05em;font-weight:700}' +
+      '.oc-node .c{display:inline-block;margin-top:4px;font-size:9.5px;padding:1px 6px;border-radius:999px;background:#eef6ee;color:#2f6b3a;font-weight:700}' +
+      '.oc-node.is-empty{border-style:dashed;background:#fbfcfe}.oc-node.is-empty .n{color:#8b99ab}' +
+      '.oc-node.is-top{background:#0f1a2b;border-color:#0f1a2b}.oc-node.is-top .n{color:#fff}.oc-node.is-top .p{color:#b9c6d6}' +
+      '.oc-children{display:flex;justify-content:center;align-items:flex-start;gap:16px;position:relative;padding-top:26px}' +
+      '.oc-children:before{content:"";position:absolute;top:0;left:50%;width:1px;height:26px;background:#cfd8e3}' +
+      '.oc-children>.oc-child{position:relative;padding-top:22px;display:flex;flex-direction:column;align-items:center}' +
+      '.oc-children>.oc-child::before{content:"";position:absolute;top:0;left:0;right:0;border-top:1px solid #cfd8e3}' +
+      '.oc-children>.oc-child:first-child::before{left:50%}' +
+      '.oc-children>.oc-child:last-child::before{right:50%}' +
+      '.oc-children>.oc-child::after{content:"";position:absolute;top:0;left:50%;width:1px;height:22px;background:#cfd8e3}' +
+      '.oc-children>.oc-child.only::before{border-top:none}' +
+      '.oc-branch{border:1px solid #cfd8e3;border-radius:12px;padding:10px 12px 12px;background:#fbfcfe;display:flex;flex-direction:column;align-items:center}' +
+      '.oc-branch-h{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;padding:4px 12px;border-radius:999px;color:#fff;white-space:nowrap}' +
+      '.oc-branch-s{font-size:10.5px;color:#64748b;margin:6px 0 10px;text-align:center}' +
+      '.oc-branch.is-am{border-color:#c7d2fe}.oc-branch.is-am .oc-branch-h{background:#1e3a8a}' +
+      '.oc-branch.is-pm{border-color:#99f6e4}.oc-branch.is-pm .oc-branch-h{background:#0f766e}' +
+      '.oc-branch.is-night{border-color:#ddd6fe}.oc-branch.is-night .oc-branch-h{background:#5b21b6}' +
+      '.oc-officers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;padding-top:24px;position:relative}' +
+      '.oc-officers:before{content:"";position:absolute;top:0;left:50%;width:1px;height:24px;background:#cfd8e3}' +
+      '.oc-node.is-officer{min-width:142px;max-width:168px;padding:6px 9px}' +
+      '.oc-node.is-officer .n{font-size:11.5px}' +
+      '.oc-out{margin-top:18px}' +
+      '@media print{@page{size:A3 landscape;margin:10mm}.oc-tools{display:none}.oc-scroll{overflow:visible;border:none;padding:0}.oc-zoom{transform:none!important}}' +
       '</style>';
 
-    var cols = branches.map(function (b) {
-      var offs = b.officers.map(function (o) {
-        return hierPerson(o.person_name || 'Officer (no name)', 'Security officer' + (o.person_code ? ' · ' + o.person_code : ''), 'is-officer', false);
+    function ocNode(name, post, opts) {
+      opts = opts || {};
+      var cls = 'oc-node' + (opts.cls ? ' ' + opts.cls : '') + (name ? '' : ' is-empty');
+      return '<div class="' + cls + '"><div class="n">' + esc(name || opts.empty || 'Position open') + '</div>' +
+        (post ? '<div class="p">' + esc(post) + '</div>' : '') +
+        (opts.chip ? '<span class="c">' + esc(opts.chip) + '</span>' : '') + '</div>';
+    }
+    function ocAccount(a, post, cls) {
+      return ocNode(a.name || a.username, post || (ROLE_LABEL[a.role] || a.role), { cls: cls, chip: a.archived ? 'Archived' : '' });
+    }
+
+    var branchCols = branches.map(function (b) {
+      var key = /night|n$/i.test(b.shift.code) ? 'is-night' : (/pm|even|e$/i.test(b.shift.code) ? 'is-pm' : 'is-am');
+      var offs = b.officers.slice(0, 12).map(function (o) {
+        return ocNode(o.person_name || 'Officer', 'Security officer' + (o.person_code ? ' · ' + o.person_code : ''), { cls: 'is-officer' });
       }).join('');
-      var shownOffs = b.officers.slice(0, 10).map(function (o) {
-        return hierPerson(o.person_name || 'Officer (no name)', 'Security officer' + (o.person_code ? ' · ' + o.person_code : ''), 'is-officer', false);
-      }).join('');
-      return '<div class="h2-col">' +
-        '<div class="h2-shift"><span>' + esc(b.shift.name) + ' shift</span>' +
-          '<span class="h2-count">' + esc(shiftHours(b.shift)) + ' · ' + b.officers.length +
-          ' officer' + (b.officers.length === 1 ? '' : 's') + '</span></div>' +
-        '<div class="h2-sub">Deputy</div>' +
-        (b.dep.person_name
-          ? hierPerson(b.dep.person_name, 'Deputy Security Manager', 'is-deputy', !!b.dep.placeholder)
-          : hierEmpty('No deputy for this shift', 'Set one on the Daily roster screen')) +
-        '<div class="h2-sub">Shift supervisor</div>' +
-        (b.sup.person_name
-          ? hierPerson(b.sup.person_name, 'Shift supervisor', 'is-supervisor', !!b.sup.placeholder)
-          : hierEmpty('No supervisor for this shift', 'Set one on the Daily roster screen')) +
-        '<div class="h2-sub">Security officers on this shift' + (day ? ' · ' + esc(dayTitle(day)) : '') + '</div>' +
-        '<div class="h2-officers">' + (b.officers.length
-          ? shownOffs + (b.officers.length > 10 ? '<div class="h2-more">+ ' + (b.officers.length - 10) + ' more on the Daily roster</div>' : '')
-          : '<div class="h2-more">Nobody rostered on this shift yet.</div>') + '</div>' +
-      '</div>';
+      var more = b.officers.length > 12 ? '<div class="oc-node is-officer"><div class="n">+ ' + (b.officers.length - 12) + ' more</div><div class="p">Daily roster</div></div>' : '';
+      return '<div class="oc-child"><div class="oc-branch ' + key + '">' +
+        '<div class="oc-branch-h">' + esc(b.shift.name) + '</div>' +
+        '<div class="oc-branch-s">' + esc(shiftHours(b.shift)) + ' · ' + b.officers.length + ' officer' + (b.officers.length === 1 ? '' : 's') + '</div>' +
+        (b.dep.person_name ? ocNode(b.dep.person_name, 'Deputy Security Manager', { chip: b.dep.placeholder ? 'Placeholder' : '' })
+                           : ocNode('', 'Deputy Security Manager', { empty: 'Deputy not set' })) +
+        '<div class="oc-children"><div class="oc-child only">' +
+          (b.sup.person_name ? ocNode(b.sup.person_name, 'Shift supervisor', { chip: b.sup.placeholder ? 'Placeholder' : '' })
+                             : ocNode('', 'Shift supervisor', { empty: 'Supervisor not set' })) +
+          '<div class="oc-officers">' + (b.officers.length ? offs + more : '<div class="oc-node is-officer is-empty"><div class="n">Nobody rostered</div></div>') + '</div>' +
+        '</div></div>' +
+      '</div></div>';
     }).join('');
 
-    var tree = '<div class="hier2">' +
-      '<div class="h2-label">Executive Director</div>' +
-      '<div class="h2-row">' + (ceos.length ? ceos.map(function (a) { return hierNode(a, 'is-ceo'); }).join('')
-        : hierEmpty('Executive Director · position only', 'In the chain, no system access')) + '</div>' +
-      '<div class="h2-stem"></div>' +
-      '<div class="h2-label">General Manager – Operations</div>' +
-      '<div class="h2-row">' + (gms.length ? gms.map(function (a) { return hierNode(a, 'is-gm'); }).join('')
-        : hierEmpty('General Manager – Operations · position only', 'In the chain, no system access')) + '</div>' +
-      '<div class="h2-stem"></div>' +
-      '<div class="h2-label">Operations Manager</div>' +
-      '<div class="h2-row">' + (oms.length ? oms.map(function (a) { return hierNode(a, 'is-om'); }).join('')
-        : hierEmpty('Operations Manager · position only', 'In the chain, no system access')) + '</div>' +
-      '<div class="h2-stem"></div>' +
-      '<div class="h2-label">Security Manager</div>' +
-      '<div class="h2-row">' + (managers.length ? managers.map(function (a) { return hierNode(a, 'is-manager'); }).join('')
-        : hierEmpty('No Security Manager yet', 'Add one on the Users & accounts screen')) + '</div>' +
-      '<div class="h2-stem"></div>' +
-      '<div class="h2-label">Deputy, shift supervisor and officers · one branch for each shift</div>' +
-      '<div class="h2-branches">' + cols + '</div>' +
-      '<div class="h2-side">' +
-        '<div class="h2-col"><div class="h2-shift"><span>Not assigned to a shift</span>' +
-          '<span class="h2-count">' + loose.length + '</span></div>' +
-          '<div class="h2-officers">' + (loose.length
-            ? loose.slice(0, 20).map(function (p) { return hierPerson(p.name, 'Security officer' + (p.code ? ' · ' + p.code : ''), 'is-officer', false); }).join('') +
-              (loose.length > 20 ? '<div class="h2-more">+ ' + (loose.length - 20) + ' more on the Manpower register</div>' : '')
-            : '<div class="h2-more">Everyone on the register is on a shift.</div>') + '</div></div>' +
-        '<div class="h2-col"><div class="h2-shift"><span>Administrator</span>' +
-          '<span class="h2-count">manpower and attendance</span></div>' +
-          '<div class="h2-officers">' + (admins.length ? admins.map(function (a) { return hierNode(a, 'is-admin'); }).join('')
-            : hierEmpty('No Administrator yet', 'Add one on the Users & accounts screen')) + '</div></div>' +
+    var tree = OC_CSS +
+      '<div class="oc-tools no-print">' +
+        '<button class="btn btn-sm" data-oc="out">−</button>' +
+        '<button class="btn btn-sm" data-oc="in">+</button>' +
+        '<button class="btn btn-sm btn-ghost" data-oc="fit">Fit</button>' +
+        '<button class="btn btn-sm btn-ghost" data-oc="print">Print A3</button>' +
       '</div>' +
-    '</div>';
+      '<div class="oc-scroll"><div class="oc-zoom" id="oc-zoom" style="transform:scale(1)"><div class="oc-tree">' +
+        (ceos.length ? ceos.map(function (a) { return ocAccount(a, 'Executive Director', 'is-top'); }).join('')
+          : ocNode('', 'Executive Director', { empty: 'Executive Director · position only', cls: 'is-top' })) +
+        '<div class="oc-children"><div class="oc-child only">' +
+          (gms.length ? gms.map(function (a) { return ocAccount(a, 'General Manager – Operations'); }).join('')
+            : ocNode('', 'General Manager – Operations', { empty: 'General Manager – Operations' })) +
+          '<div class="oc-children"><div class="oc-child only">' +
+            (oms.length ? oms.map(function (a) { return ocAccount(a, 'Operations Manager'); }).join('')
+              : ocNode('', 'Operations Manager', { empty: 'Operations Manager' })) +
+            '<div class="oc-children"><div class="oc-child only">' +
+              (managers.length ? managers.map(function (a) { return ocAccount(a, 'Security Manager'); }).join('')
+                : ocNode('', 'Security Manager', { empty: 'Security Manager' })) +
+              '<div class="oc-children">' + branchCols + '</div>' +
+            '</div></div>' +
+          '</div></div>' +
+        '</div></div>' +
+      '</div></div></div>';
 
     var summary = (ceos.length ? ceos.length + ' executive director · ' : '') +
       (gms.length ? gms.length + ' general manager · ' : '') +
@@ -4615,6 +4628,29 @@
         }
       }
     }
+  });
+
+  /* Org chart controls: zoom the tree and print it on A3. */
+  document.addEventListener('click', function (e) {
+    var z = e.target.closest ? e.target.closest('[data-oc]') : null;
+    if (!z) return;
+    var what = z.getAttribute('data-oc');
+    var box = document.getElementById('oc-zoom');
+    if (!box) return;
+    if (what === 'print') { window.print(); return; }
+    var m = /scale\(([\d.]+)\)/.exec(box.style.transform || '');
+    var cur = m ? parseFloat(m[1]) : 1;
+    if (what === 'in') cur = Math.min(1.5, Math.round((cur + 0.1) * 100) / 100);
+    if (what === 'out') cur = Math.max(0.4, Math.round((cur - 0.1) * 100) / 100);
+    if (what === 'fit') {
+      var wrap = box.parentNode;
+      if (wrap) {
+        cur = Math.min(1, (wrap.clientWidth - 28) / Math.max(1, box.scrollWidth));
+        cur = Math.max(0.4, Math.round(cur * 100) / 100);
+      }
+    }
+    box.style.transformOrigin = 'top left';
+    box.style.transform = 'scale(' + cur + ')';
   });
 
   document.addEventListener('click', function (e) {
