@@ -1737,7 +1737,7 @@
       return r.roster_date === iso && r.shift_code === code && (r.role || 'officer') === 'officer';
     });
   }
-  function rosterFullName(p) { return [p.name, p.middle, p.family].filter(Boolean).join(' ') || p.name; }
+  function rosterFullName(p) { return [p.first_name || p.name, p.middle_name || p.middle, p.family_name || p.family].filter(Boolean).join(' ') || p.name || p.code; }
   function rosterMatchPerson(v) {
     var q = String(v || '').trim().toLowerCase();
     if (!q) return null;
@@ -1766,6 +1766,27 @@
     submitted: '<span class="chip warn">Waiting for the deputy</span>',
     approved: '<span class="chip ok">Approved</span>'
   };
+
+  /* Officers are picked from the Manpower register, so the roster, the
+     attendance and the logbook all point at the same person. A name that is not
+     on the register can still go on a shift as a placeholder. */
+  function officerPicker(shiftCode, rostered) {
+    var already = {};
+    rostered.forEach(function (o) { if (o.person_code) already[String(o.person_name).toLowerCase()] = true; });
+    var people = (DB.people || []).filter(function (p) {
+      return !p.archived && !p.resigned_on && /officer/i.test(String(p.role || ''));
+    }).map(function (p) {
+      var nm = [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ') || p.name || p.code;
+      return { name: nm, code: p.code };
+    }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+    if (!people.length) return '<p class="small muted" style="margin:4px 0">Nobody on the Manpower register yet.</p>';
+    return people.map(function (p) {
+      var on = !!already[p.name.toLowerCase()];
+      return '<label class="ros-pick-row"><input type="checkbox" data-ros-pick="' + shiftCode + '" value="' + esc(p.name) +
+        '" data-code="' + esc(p.code || '') + '"' + (on ? ' checked' : '') + '> <span>' + esc(p.name) +
+        (p.code ? ' <span class="mono small muted">' + esc(p.code) + '</span>' : '') + '</span></label>';
+    }).join('');
+  }
 
   function viewRoster(params) {
     /* The route hands back the whole segment, slash and all: "/2027-01-01".
@@ -1829,9 +1850,11 @@
           '<label class="f-lbl" for="ros-' + sh.code + '-supervisor">Shift supervisor</label>' +
           '<input class="inp" id="ros-' + sh.code + '-supervisor" type="text" autocomplete="off" value="' +
           esc((shiftTeamRow(sh.code, 'supervisor') || {}).person_name || '') + '">' +
-          '<label class="f-lbl" for="ros-' + sh.code + '-officers">Officers on this shift, one per line</label>' +
-          '<textarea class="inp" id="ros-' + sh.code + '-officers" rows="4">' +
-          esc(officers.map(function (o) { return o.person_name; }).join('\n')) + '</textarea>' +
+          '<div class="f-lbl">Officers on this shift</div>' +
+          '<div class="ros-pick" data-shift-pick="' + sh.code + '">' + officerPicker(sh.code, officers) + '</div>' +
+          '<label class="f-lbl" for="ros-' + sh.code + '-placeholder">Or a placeholder, not on the Manpower register</label>' +
+          '<input class="inp" id="ros-' + sh.code + '-placeholder" type="text" autocomplete="off" placeholder="e.g. Officer C (placeholder)" value="' +
+          esc(officers.filter(function (o) { return !o.person_code; }).map(function (o) { return o.person_name; }).join(', ')) + '">' +
           '<div class="ros-actions">' +
           '<button class="btn btn-sm btn-accent" data-action="roster-save" data-shift="' + sh.code + '" data-date="' + iso + '">' +
           icon('i-check') + 'Save this shift</button>' + submitBtn + approveBtn + '</div>' +
@@ -5022,8 +5045,10 @@
       var shCode = el.getAttribute('data-shift'), rDate = el.getAttribute('data-date');
       if (!canFillRoster()) { window.alert('Only a supervisor or the administrator can fill the roster.'); return; }
       var fld = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
-      var officers = fld('ros-' + shCode + '-officers').split('\n')
-        .map(function (v) { return v.trim(); }).filter(Boolean);
+      var officers = [].slice.call(document.querySelectorAll('[data-ros-pick="' + shCode + '"]:checked'))
+        .map(function (c) { return c.value.trim(); });
+      var placeholder = fld('ros-' + shCode + '-placeholder');
+      if (placeholder) officers.push(placeholder);
       var team = [['deputy', fld('ros-' + shCode + '-deputy')], ['supervisor', fld('ros-' + shCode + '-supervisor')]];
       if (shCode === 'AM') team.unshift(['manager', fld('ros-' + shCode + '-manager')]);
       el.disabled = true;
