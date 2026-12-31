@@ -4319,10 +4319,12 @@
             }).join('') +
           '</select>' +
           '<button class="btn btn-primary" data-action="print">' + icon('i-print') + 'Print / Save as PDF</button>' +
-          '<button class="btn" data-action="export-incident" data-kind="pdf">Download PDF</button>' +
-          '<button class="btn" data-action="export-incident" data-kind="docx">Download Word (.docx)</button>' +
         '</div>' +
-        '<p class="small muted no-print" style="margin:-6px 0 14px">The PDF and Word downloads carry the sample record THF-2026-0007 until saving is switched on; after that each incident exports its own file.</p>' +
+        /* The two download buttons used to hand out a fixed sample file
+           (THF-2026-0007) whatever record was selected. A file that carries
+           somebody else's record is worse than no file, so they are out until
+           a real export is built from the selected record. Print / Save as PDF
+           prints the record on screen, which is correct. */
         sheet,
       actions: ''
     };
