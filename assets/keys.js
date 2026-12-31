@@ -385,6 +385,18 @@
     };
   }
 
+  /* The new-record form uses its own field ids (kf-*). */
+  function readNew() {
+    function v(id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
+    function n(id) { var x = parseInt(v(id), 10); return isNaN(x) || x < 0 ? 0 : x; }
+    return {
+      usage: v('kf-usage'), site: v('kf-site'), serial: v('kf-serial'), layout: v('kf-layout'),
+      type: v('kf-type'), sub: v('kf-sub'),
+      users: [v('kf-u1'), v('kf-u2'), v('kf-u3')],
+      total: n('kf-total'), delivered: n('kf-delivered'), lost: n('kf-lost'), broken: n('kf-broken')
+    };
+  }
+
   function refreshEditMath() {
     var line = document.getElementById('ke-math-line');
     if (!line) return;
@@ -653,7 +665,7 @@
         var kdb2 = window.SMAO && window.SMAO.db;
         if (!canEditKeys()) { window.alert('Only the Security Manager changes the key register.'); return; }
         if (!kdb2 || !window.SMAO.config.db.writesEnabled) { window.alert('Saving is switched off in this build.'); return; }
-        var e3 = readEdit();
+        var e3 = readNew();
         var row = { id: nextKeyId(), site: e3.site, usage: e3.usage, serial: e3.serial, layout: e3.layout,
                     key_type: e3.type, key_sub: e3.sub, users: e3.users,
                     total: e3.total, delivered: e3.delivered, lost: e3.lost, broken: e3.broken };
