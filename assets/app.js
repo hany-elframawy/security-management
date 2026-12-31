@@ -1095,6 +1095,10 @@
      the Users & accounts screen: one node per account, the Security Manager on
      top, each Deputy on the same level under him, the Administrator below with
      the two registers he keeps. Clicking a node opens that account. */
+  /* Examples are sample accounts, not people on the reporting line. The switch
+     starts off so the whole picture is visible, and can hide them. */
+  var hierHideExamples = false;
+
   function hierStatus(a) {
     if (a.archived) return { label: 'Archived', cls: 'is-off' };
     if (a.disabled) return { label: 'Disabled', cls: 'is-off' };
@@ -1119,9 +1123,11 @@
   }
 
   function viewHierarchy() {
-    var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && !a.archived; });
-    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && !a.archived; });
-    var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && !a.archived; });
+    function shown(a) { return !a.archived && !(hierHideExamples && a.example); }
+    var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && shown(a); });
+    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && shown(a); });
+    var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && shown(a); });
+    var examplesShown = ACCOUNTS.filter(function (a) { return a.example && !a.archived; }).length;
     var archived = ACCOUNTS.filter(function (a) { return !!a.archived; });
 
     var tree = '<div class="org-scroll"><div class="org2">' +
@@ -1156,9 +1162,13 @@
         '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Reporting line</h2>' +
           '<div class="sub">' + esc(summary) + '</div></div>' +
-          '<div class="right"><span class="chip ok">Built from the accounts</span></div></div>' +
+          '<div class="right">' + (examplesShown
+            ? '<button class="btn btn-sm btn-ghost" data-action="hier-examples">' +
+              (hierHideExamples ? 'Show example accounts' : 'Hide example accounts') + '</button>'
+            : '') +
+            '<span class="chip ok">Built from the accounts</span></div></div>' +
           '<div class="card-body">' + tree + '</div>' +
-          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes.</span></div>' +
+          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes. ' + (hierHideExamples ? 'Example accounts are hidden.' : 'Accounts marked as examples are sample rows, not people.') + '</span></div>' +
         '</section>' +
         (archived.length ? '<section class="card"><div class="card-head"><div><h2>Archived accounts</h2>' +
           '<div class="sub">Kept for the record, not in the reporting line</div></div></div>' +
@@ -3690,6 +3700,11 @@
         });
         route();
       }
+      return;
+    }
+    if (action === 'hier-examples') {
+      hierHideExamples = !hierHideExamples;
+      route();
       return;
     }
     if (action === 'sign-out') {
