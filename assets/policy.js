@@ -47,8 +47,8 @@
   function statusInfo(st) {
     if (st === 'effective') return { label: 'Approved', cls: 'ok' };
     if (st === 'draft') return { label: 'Draft', cls: '' };
-    if (st === 'awaiting_om') return { label: 'Awaiting Operation Manager', cls: 'warn' };
-    if (st === 'awaiting_ceo') return { label: 'Awaiting CEO', cls: 'warn' };
+    if (st === 'awaiting_om') return { label: 'Awaiting Operations Manager', cls: 'warn' };
+    if (st === 'awaiting_ceo') return { label: 'Awaiting Executive Director', cls: 'warn' };
     if (st === 'superseded') return { label: 'Superseded', cls: '' };
     if (st === 'rejected') return { label: 'Rejected', cls: '' };
     return { label: st || 'Draft', cls: '' };
@@ -163,7 +163,7 @@
         '<div class="right">' + (canEdit() ? '<span class="chip ok">You can write here</span>' : '<span class="chip">Read only</span>') + '</div></div>' +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Number</th><th>Title</th><th>Owner</th>' +
         '<th>Last review</th><th>Revision</th><th>Status</th><th class="num">Have read</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="small muted">A draft is yours until it is approved. Approving needs the Operation Manager and then the CEO.</span></div></section>';
+        '<div class="card-foot"><span class="small muted">A draft is yours until it is approved. Approving needs the Operations Manager and then the Executive Director.</span></div></section>';
   }
 
   window.SMAO_POLICY = { state: state, load: load, listView: listView, esc: esc, chip: chip, day: day, stamp: stamp, req: req, canEdit: canEdit, sess: sess };
@@ -187,6 +187,8 @@
       '.po-tools .inp{flex:1 1 180px}',
       '.po-doc .po-num{font-family:ui-monospace,monospace;font-size:12px;color:#1d4ed8;letter-spacing:.04em}',
       '.po-body p{margin:0 0 10px;line-height:1.65;color:#1f2937}',
+      '.po-body .po-h{font-size:13px;font-weight:700;color:#0f1a2b;margin:16px 0 6px;letter-spacing:-.01em}',
+      '@media print{.po-body p{margin:0 0 7px;line-height:1.5}.po-body .po-h{font-size:11.5pt;margin:12px 0 4px}}',
       '.po-steps{margin:0;padding-left:22px}.po-steps li{margin:0 0 8px;line-height:1.55}',
       '.po-approve{margin-top:14px}',
       '.po-sigs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:8px 0}',
@@ -225,8 +227,8 @@
         '<div class="po-ti">' + (signed ? esc(t || '') + (at ? ' · ' + P.stamp(at) : '') : esc(level)) + '</div></div>';
     }
     var line = d.status === 'effective' ? 'In force since ' + P.stamp(d.ceo_at || d.om_at) + '.'
-      : d.status === 'awaiting_ceo' ? 'The Operation Manager signed on ' + P.stamp(d.om_at) + '. Not in force until the CEO signs.'
-      : d.status === 'awaiting_om' ? 'Waiting for the Operation Manager. The CEO signs after him.'
+      : d.status === 'awaiting_ceo' ? 'The Operations Manager signed on ' + P.stamp(d.om_at) + '. Not in force until the CEO signs.'
+      : d.status === 'awaiting_om' ? 'Waiting for the Operations Manager. The Executive Director signs after him.'
       : d.status === 'rejected' ? 'Rejected. It never took effect.'
       : d.status === 'superseded' ? 'Superseded by a later revision. Kept for the record.'
       : 'Draft. Nobody has signed.';
@@ -234,8 +236,8 @@
       '<div class="sub">Both signatures are needed before a document is in force</div></div></div>' +
       '<div class="card-body"><div class="po-sigs">' +
         sig('Prepared by', 'Name and title', d.prepared_name, d.prepared_title, d.prepared_at) +
-        sig('Approved by, level 1', 'Operation Manager', d.om_name, d.om_title, d.om_at) +
-        sig('Approved by, level 2', 'CEO', d.ceo_name, d.ceo_title, d.ceo_at) +
+        sig('Approved by, level 1', 'Operations Manager', d.om_name, d.om_title, d.om_at) +
+        sig('Approved by, level 2', 'Executive Director', d.ceo_name, d.ceo_title, d.ceo_at) +
       '</div><p class="po-state">' + esc(line) + '</p></div></section>';
   }
 
@@ -263,8 +265,15 @@
     var parent = d.parent_id ? docs.filter(function (x) { return x.id === d.parent_id; })[0] : null;
     var steps = d.steps || [];
     var bodyText = d.body || '';
-    var bodyHtml = bodyText
-      ? bodyText.split(/\n{2,}/).map(function (p) { return '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>'; }).join('')
+    /* One line is one block. A short line with no full stop is a heading, which
+       is how a Word file reads once its text lands here: headings stand out and
+       paragraphs are spaced, on the screen and on paper. */
+    var bodyLines = bodyText.split(/\n+/).map(function (l) { return l.trim(); }).filter(Boolean);
+    var bodyHtml = bodyLines.length
+      ? bodyLines.map(function (l) {
+          var isHead = l.split(/\s+/).length <= 8 && l.length <= 70 && !/[.,;:]$/.test(l) && /^[A-Z0-9]/.test(l);
+          return isHead ? '<h3 class="po-h">' + esc(l) + '</h3>' : '<p>' + esc(l) + '</p>';
+        }).join('')
       : '<p class="muted">No text yet. ' + (P.canEdit() ? 'Use Edit to write it or upload a Word file.' : '') + '</p>';
     return '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/policy">All documents</a>' +
         (P.canEdit() ? '<a class="btn" href="#/policy/' + esc(d.id) + '/edit">Edit</a>' : '') +
