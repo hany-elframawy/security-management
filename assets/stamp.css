@@ -1,0 +1,18 @@
+/* Client stamp: the client name as a quiet mark in the bottom-left corner.
+   A label only. It is not a site record and it never touches the database. */
+/* Client stamp: a quiet mark in the bottom-left corner. It is a label, not a
+   register entry, and it sits below the database chip so the two never fight. */
+.client-stamp{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:3px 8px;
+  border:1px solid rgba(255,255,255,.16);border-radius:4px;background:rgba(255,255,255,.03);
+  font-size:9.5px;line-height:1.25;letter-spacing:.1em;text-transform:uppercase;color:#93a4bb}
+.client-stamp .cs-lbl{font-size:8.5px;letter-spacing:.14em;color:#6f8099}
+.client-stamp .cs-name{font-weight:600;letter-spacing:.1em;color:#c2cfe0}
+
+.client-stamp-fixed{display:none}
+@media (max-width:900px){
+  .client-stamp-fixed{display:inline-flex;position:fixed;left:10px;bottom:calc(8px + env(safe-area-inset-bottom));
+    z-index:15;margin:0;padding:3px 7px;font-size:8.5px;background:rgba(11,20,34,.88);
+    backdrop-filter:blur(4px);box-shadow:0 1px 4px rgba(0,0,0,.25);pointer-events:none}
+  .client-stamp-fixed .cs-lbl{font-size:8px}
+}
+@media print{ .client-stamp,.client-stamp-fixed{display:none!important} }
