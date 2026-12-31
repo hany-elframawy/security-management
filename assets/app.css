@@ -847,3 +847,15 @@ a.org-card:focus-visible{outline:2px solid #1d4ed8;outline-offset:2px}
 .org-st.is-off{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
 .org-st.is-ex{background:#fffbeb;color:#b45309;border:1px solid #fde68a}
 .org-card.is-admin{border-color:#c7d2fe;background:#f8faff}
+
+/* Phone: the hierarchy stacks instead of scrolling sideways. Every node is
+   full width, the connector runs down the left edge, and no name is cut. */
+@media (max-width:640px){
+  .org-scroll{overflow-x:visible}
+  .org2{width:100%;min-width:0;align-items:stretch}
+  .org2-level{flex-direction:column;align-items:stretch;gap:10px;width:100%}
+  .org2-stem{height:14px;margin-left:21px;align-self:flex-start}
+  .org2-label{white-space:normal;text-align:left;margin:2px 0 8px;padding-left:0}
+  .org-card{width:100%;min-width:0;max-width:none}
+  .org-card .org-n{white-space:normal;overflow:visible;text-overflow:clip}
+}
