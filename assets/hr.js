@@ -67,17 +67,18 @@
 
   function monthRows(month) {
     return STAFF.map(function (p, i) {
-      var days = daysInMonth(month), cells = [], t = { D: 0, O: 0, L: 0, S: 0, PH: 0, COD: 0, A: 0 };
+      var days = daysInMonth(month), cells = [], meta = [], t = { D: 0, O: 0, L: 0, S: 0, PH: 0, COD: 0, A: 0 };
       for (var d = 1; d <= days; d++) {
-        if (!onRoll(p, month, d)) { cells.push(''); continue; }
+        if (!onRoll(p, month, d)) { cells.push(''); meta.push(null); continue; }
         /* A day saved in the database wins over the built-in sheet. */
         var key = p.code + '|' + dayKey(month, d);
         var saved = (window.SMAO && window.SMAO.db && window.SMAO.db.att) ? window.SMAO.db.att[key] : null;
+        var m = (window.SMAO && window.SMAO.db && window.SMAO.db.attMeta) ? window.SMAO.db.attMeta[key] : null;
         var c = saved || dayCode(i, month, d);
-        cells.push(c); t[c] += 1;
+        cells.push(c); meta.push(saved ? (m || { source: 'manual' }) : null); t[c] += 1;
       }
       var hours = t.D * HOURS_PER_DAY;
-      return { person: p, cells: cells, totals: t, hours: hours };
+      return { person: p, cells: cells, meta: meta, totals: t, hours: hours };
     });
   }
 
@@ -159,14 +160,24 @@
     var body = rows.map(function (r) {
       var cells = r.cells.map(function (c, di) {
         var day = di + 1;
+        var m = r.meta ? r.meta[di] : null;
+        var fromRoster = !!(m && m.source === 'roster');
+        var stale = !!(m && m.stale);
+        var cls = 'att-cell ' + (c ? c.toLowerCase() : 'gone') +
+          (fromRoster ? ' from-roster' : '') + (stale ? ' is-stale' : '');
+        var tip = m
+          ? (fromRoster ? 'Rostered on the ' + (m.shift || '') + ' shift, ' + (stale ? 'changed after approval, not reflected yet' : 'approved') : 'Entered by hand')
+          : '';
         if (canEdit && c) {
-          return '<td class="att-cell ' + c.toLowerCase() + ' editable" data-kaction="att-cell" data-person="' + esc(r.person.code) + '"' +
-            ' data-day="' + esc(dayKey(idx, day)) + '" role="button" tabindex="0" title="Change ' + esc(r.person.name) + ' on ' + day + '">' + c + '</td>';
+          return '<td class="' + cls + ' editable" data-kaction="att-cell" data-person="' + esc(r.person.code) + '"' +
+            ' data-day="' + esc(dayKey(idx, day)) + '" role="button" tabindex="0" title="' +
+            esc('Change ' + r.person.name + ' on ' + day + (tip ? ' · ' + tip : '')) + '">' + c + '</td>';
         }
-        return '<td class="att-cell ' + (c ? c.toLowerCase() : 'gone') + '">' + (c || '') + '</td>';
+        return '<td class="' + cls + '"' + (tip ? ' title="' + esc(tip) + '"' : '') + '>' + (c || '') + '</td>';
       }).join('');
       return '<tr><td class="att-sn">' + r.person.sn + '</td>' +
         '<td class="att-name"><strong>' + esc(r.person.name + ' ' + r.person.family) + '</strong>' +
+        (r.person.sample ? ' <span class="chip sample">sample</span>' : '') +
         '<div class="small muted">' + esc(r.person.role) + ' · ' + esc(r.person.code) + '</div></td>' +
         cells +
         '<td class="att-tot d">' + r.totals.D + '</td><td class="att-tot o">' + r.totals.O + '</td>' +
@@ -175,6 +186,27 @@
         '<td class="att-tot"><strong>' + r.hours + '</strong></td></tr>';
     }).join('');
 
+    var fromRoster = 0, staleDays = [];
+    rows.forEach(function (r) {
+      (r.meta || []).forEach(function (m, di) {
+        if (!m) return;
+        if (m.source === 'roster') fromRoster += 1;
+        if (m.stale) {
+          var d = String(di + 1);
+          if (staleDays.indexOf(d) < 0) staleDays.push(d);
+        }
+      });
+    });
+    var rosterNote = (fromRoster || staleDays.length)
+      ? '<div class="notice ' + (staleDays.length ? 'warn' : 'info') + ' no-print">' +
+          '<div><strong>' + fromRoster + (fromRoster === 1 ? ' day' : ' days') + ' written by an approved roster</strong>' +
+          '<p>' + (staleDays.length
+            ? 'The roster changed after approval on ' + staleDays.length + ' day' + (staleDays.length === 1 ? '' : 's') +
+              ' (' + staleDays.slice(0, 8).map(function (d) { return MONTHS[idx].slice(0, 3) + ' ' + d; }).join(', ') +
+              (staleDays.length > 8 ? '…' : '') + '). Those days are marked in the sheet and are not reflected until the shift is approved again.'
+            : 'A cell with a dot came from the approved roster; a cell without one was entered by hand.') +
+          '</p></div></div>'
+      : '';
     return head('Attendance · ' + YEAR, MONTHS[idx],
         'One sheet for the month, one row for each person on site: a code in every day, then the totals at the end of the month. ' +
         'This is a proposal, so tell us what to keep and what to change.') +
@@ -182,7 +214,7 @@
         '<button class="btn btn-accent" data-action="print">Print this month</button>' +
         '<button class="btn" data-kaction="att-word" data-month="' + idx + '">Download the month as a document</button>' +
         '<span class="chip pending">Proposal · sample rows</span></div>' +
-      monthTabs(idx) + legend() +
+      monthTabs(idx) + legend() + rosterNote + sampleNote('register') +
       (canEditAttendance()
         ? '<p class="small muted no-print" style="margin:-4px 0 10px">Click any day to change its code. Every change is saved to the database straight away.</p>'
         : (liveRegister() ? '' : '<p class="small muted no-print" style="margin:-4px 0 10px">This is the sample sheet, so the days cannot be changed. Add people to the manpower register and the sheet becomes editable.</p>')) +
@@ -277,7 +309,7 @@
         sn: r.sn || (STAFF.length + 1),
         name: r.first_name || '', middle: r.middle_name || '', family: r.family_name || '',
         role: r.role || '', code: r.code, site: r.site || 'National Sky',
-        resigned: r.resigned_on || null
+        resigned: r.resigned_on || null, sample: !!r.is_sample
       });
     });
     return true;
@@ -304,6 +336,29 @@
     /* Only a person on the register can carry attendance: the sample sheet is
        not in the database, so its cells stay read-only until real people exist. */
     return liveRegister();
+  }
+
+  /* Sample data: the client asked for the team and the attendance to be samples
+     until official operation begins, so every sample row says so and can be
+     removed in one step. The flag is on the row, so a real record is never
+     caught by the clear. */
+  function sampleCount() {
+    return STAFF.filter(function (p) { return p.sample; }).length;
+  }
+  function sampleNote(where) {
+    var n = sampleCount();
+    if (!n) return '';
+    var canClear = canEditAttendance() || (window.SMAO && window.SMAO.auth && window.SMAO.auth.session() &&
+      window.SMAO.auth.session().role === 'administrator');
+    return '<div class="notice info no-print" id="sample-note">' +
+      '<div><strong>Sample data · ' + n + ' sample ' + (n === 1 ? 'person' : 'people') + ' in the ' + where + '</strong>' +
+      '<p>Every one is marked (sample) in its name. They exist so the ' + where + ', the attendance and the roster can be ' +
+      'worked through before official operation. When the real team arrives, clear them in one step: the sample people, their ' +
+      'attendance days and their roster entries all go, and nothing real is touched.</p>' +
+      (canClear ? '<p><button class="btn btn-sm" data-kaction="clear-sample">Clear sample data</button>' +
+        ' <span class="small muted">Removes only rows flagged as sample.</span></p>'
+        : '<p class="small muted">Only the Security Manager or the Administrator can clear it.</p>') +
+      '</div></div>';
   }
 
   /* The little code picker that opens on a day cell. */
@@ -446,7 +501,7 @@
     return head('Workspace', 'Manpower',
         'The people on site, held by the administrator. This is the register the attendance sheets read from. ' +
         'It is separate from Users and accounts, which holds the sign-ins.') +
-      turnoverBox() +
+      turnoverBox() + sampleNote('register') +
       '<div class="actions k-topact"><a class="btn btn-accent" href="#/manpower/new">New person</a>' +
         '<a class="btn btn-ghost" href="#/attendance">Attendance</a>' +
         '<button class="btn" data-action="blank-pdf" data-type="manpower">Blank form (PDF)</button>' +
@@ -613,6 +668,33 @@
           row.code = nextEmployeeCode();
           db.createPerson(row).then(done).catch(function (err) { window.alert(err.message); });
         }
+        return;
+      }
+      if (el.getAttribute('data-kaction') === 'clear-sample') {
+        var dbx = window.SMAO && window.SMAO.db;
+        if (!dbx || !window.SMAO.config.db.writesEnabled) {
+          window.alert('The sample rows live in the database, so there is nothing to clear in this build.');
+          return;
+        }
+        if (!window.confirm('Remove every sample person, every sample attendance day and every sample roster entry? ' +
+            'Real records are not touched. This cannot be undone.')) return;
+        window.SMAO.auth.fresh().then(function (s2) {
+          return window.fetch(dbx.url('rpc/smao_clear_sample_data'), {
+            method: 'POST',
+            headers: (function () { var h = dbx.h(s2); h['Content-Type'] = 'application/json'; return h; })(),
+            body: '{}'
+          });
+        }).then(function (r) {
+          if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused (' + r.status + '). ' + t.slice(0, 160)); });
+          return r.json();
+        }).then(function (out) {
+          return Promise.all([dbx.loadPeople(), dbx.loadAttendance(), dbx.loadRoster ? dbx.loadRoster() : null]);
+        }).then(function () {
+          syncFromDb();
+          var host = document.getElementById('view');
+          if (host) { var o = view(); host.innerHTML = o.html; }
+          window.alert('Sample data cleared. The register, the attendance and the roster now hold only real records.');
+        }).catch(function (err) { window.alert(err.message); });
         return;
       }
       if (el.getAttribute('data-kaction') === 'manpower-docx') { downloadManpowerDocx(); }
