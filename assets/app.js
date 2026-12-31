@@ -1401,10 +1401,23 @@
         return attempt(0).then(function (j) {
           if (!j) return null;
           var uid = j.user && j.user.id;
-          return window.fetch(db.supabaseUrl + '/rest/v1/profiles?select=username,full_name,role&id=eq.' + uid, {
-            headers: { apikey: db.supabaseAnonKey, Authorization: 'Bearer ' + j.access_token }
+          var auth = { apikey: db.supabaseAnonKey, Authorization: 'Bearer ' + j.access_token };
+          return window.fetch(db.supabaseUrl + '/rest/v1/profiles?select=username,full_name,role,person_code&id=eq.' + uid, {
+            headers: auth
           }).then(function (r2) { return r2.ok ? r2.json() : []; }).then(function (rows) {
             var p = (rows && rows[0]) || {};
+            /* A person who is suspended or has left keeps no way in, even if the
+               login itself still exists. Profiles with no person are not touched. */
+            if (!p.person_code) return p;
+            return window.fetch(db.supabaseUrl + '/rest/v1/manpower_people?select=status&code=eq.' + encodeURIComponent(p.person_code), {
+              headers: auth
+            }).then(function (r3) { return r3.ok ? r3.json() : []; }).then(function (pr) {
+              var st = (pr && pr[0] && pr[0].status) || 'active';
+              if (st !== 'active') return { blocked: st };
+              return p;
+            });
+          }).then(function (p) {
+            if (p && p.blocked) return p;
             var session = {
               username: p.username || want,
               name: p.full_name || want,
@@ -5157,6 +5170,10 @@
       AUTH.signIn(u, pw).then(function (sess) {
         if (!sess) {
           if (err) err.textContent = 'Check your username and password';
+          return;
+        }
+        if (sess.blocked) {
+          if (err) err.textContent = 'This person is ' + sess.blocked + ' in the staff register, so their sign-in is closed. The Security Manager can restore it.';
           return;
         }
         location.replace('#/');
