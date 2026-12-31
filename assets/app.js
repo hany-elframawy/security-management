@@ -2420,7 +2420,7 @@
 
     var createForm = '<section class="card"><div class="card-head"><div><h2>Create an account</h2>' +
         '<div class="sub">Only the Security Manager creates accounts and sets what each one can reach. ' +
-          'The administrator keeps Manpower and Attendance and their reports, and reports to the Security Manager.</div></div>' +
+          'The administrator keeps Project staff management and Attendance and their reports, and reports to the Security Manager.</div></div>' +
         '<div class="right">' + (canManage ? '<span class="chip ok">Allowed</span>' : '<span class="chip">Security Manager only</span>') + '</div></div>' +
       '<div class="card-body"><div class="f-grid">' +
         '<div class="fld"><label class="f-lbl" for="u-name">Full name</label>' +
@@ -2463,7 +2463,7 @@
           }).join('') + '</tr>';
       }).join('') + '</tbody></table></div>' +
       '<div class="card-foot"><span class="small muted">A deputy creates an incident and submits it to the Security Manager, ' +
-        'signs and prints permissions, and has no attendance. The Administrator keeps attendance, permissions and manpower, ' +
+        'signs and prints permissions, and has no attendance. The Administrator keeps attendance, permissions and the staff register, ' +
         'and nothing else.</span></div></section>';
 
     return {
@@ -4280,13 +4280,12 @@
     });
 
     var manCard = dashCard({
-      title: 'Manpower',
+      title: 'Project staff management',
       sub: 'The people on the register',
       chip: builtChip,
       links: [['Open', '#/manpower']],
       body: dashStrip([['People', staff.length], ['Active', staffActive],
-          ['Archived', staff.length - staffActive]]) +
-        '<p class="small muted" style="margin:10px 0 0">A person who resigns leaves the active list and stays on the archived one.</p>'
+          ['Archived', staff.length - staffActive]])
     });
 
     /* Turnover: the same figures the manpower box and the report use. */
