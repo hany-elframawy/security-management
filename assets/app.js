@@ -4009,9 +4009,14 @@
     var permRows = Object.keys(PERMS).map(function (k) { return permTypeRow(PERMS[k]); });
     var permIssued = permRows.reduce(function (a, r) { return a + r.count; }, 0);
 
-    /* Manpower */
+    /* Manpower. The register in the database wins; the sample sheet is only
+       there for the day before the first real person is added, so the figure
+       here matches the Manpower screen instead of the sample list. */
     var hr = window.SMAO_HR || {};
-    var staff = hr.staff || [];
+    var livePeople = (window.SMAO && window.SMAO.db && window.SMAO.db.people) || [];
+    var staff = livePeople.length
+      ? livePeople.map(function (r) { return { resigned: r.resigned_on || null }; })
+      : (hr.staff || []);
     var staffActive = staff.filter(function (p) { return !p.resigned; }).length;
 
     /* Keys: every figure is summed from the register, none is typed. */
