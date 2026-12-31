@@ -614,6 +614,36 @@
         fields: d, total_value: r.total_value
       };
     },
+    att: {},
+    loadAttendance: function (year) {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve({});
+      var y = year || new Date().getFullYear();
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('attendance_days?select=person_code,day,code&day=gte.' + y + '-01-01&day=lte.' + y + '-12-31&limit=50000'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        var map = {};
+        rows.forEach(function (r) { map[r.person_code + '|' + r.day] = r.code; });
+        DB.att = map;
+        return map;
+      }).catch(function () { DB.att = {}; return {}; });
+    },
+    setAttendance: function (personCode, day, code) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change attendance.'));
+      return AUTH.fresh().then(function (s2) {
+        var h = DB.h(s2);
+        h.Prefer = 'resolution=merge-duplicates,return=representation';
+        return window.fetch(DB.url('attendance_days?on_conflict=person_code,day'), {
+          method: 'POST', headers: h,
+          body: JSON.stringify({ person_code: personCode, day: day, code: code })
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 160)); });
+        DB.att[personCode + '|' + day] = code;
+        return true;
+      });
+    },
     people: [],
     loadPeople: function () {
       var sess = AUTH.session();
@@ -3909,7 +3939,7 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople()]).then(function () { route(); });
+        Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance()]).then(function () { route(); });
       });
       return;
     }
@@ -4100,6 +4130,6 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople()]).then(function () { route(); });
+    Promise.all([DB.load(), DB.loadPermissions(), DB.loadPeople(), DB.loadAttendance()]).then(function () { route(); });
   }
 })();
