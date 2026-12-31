@@ -124,12 +124,16 @@
     return req(q).then(function (rows) {
       if (rows && rows.length) return rows[0];
       var s = sess() || {};
+      /* The deputy on the shift, from the standing team, not whoever happened
+         to open the logbook first. The signed-in name is only a fallback. */
+      var team = ((window.SMAO && window.SMAO.db && window.SMAO.db.shiftTeam) || [])
+        .filter(function (r) { return r.shift_code === shift.code && r.role === 'deputy'; })[0];
       return req('logbooks', {
         method: 'POST', prefer: 'return=representation',
         body: [{
           day_date: iso(day), shift_code: shift.code,
           shift_start: shift.start, shift_end: shift.end,
-          deputy_name: s.name || '', status: 'open'
+          deputy_name: (team && team.person_name) || s.name || '', status: 'open'
         }]
       }).then(function (made) {
         if (made && made.length) return made[0];
