@@ -614,6 +614,20 @@
         fields: d, total_value: r.total_value
       };
     },
+    setStatus: function (dbId, status) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change this report.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('incidents?id=eq.' + encodeURIComponent(dbId)), {
+          method: 'PATCH',
+          headers: (function () { var h = DB.h(s2); h.Prefer = 'return=representation'; return h; })(),
+          body: JSON.stringify({ status: status })
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      });
+    },
     createIncident: function (payload) {
       var sess = AUTH.session();
       if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to save.'));
@@ -2812,6 +2826,24 @@
         actions: '' };
     }
 
+    /* The manager's queue: what the team has submitted and he has not closed. */
+    var sess = AUTH.session();
+    var waiting = rows.filter(function (r) { return r.status === 'submitted' || r.status === 'in_review'; });
+    var queue = (sess && sess.role === 'security_manager' && waiting.length)
+      ? '<section class="card"><div class="card-head"><div><h2>Waiting on you</h2>' +
+          '<div class="sub">' + waiting.length + (waiting.length === 1 ? ' report is' : ' reports are') +
+          ' submitted and not closed yet</div></div>' +
+          '<div class="right"><span class="chip info">Security Manager</span></div></div>' +
+        '<div class="table-wrap"><table class="data"><thead><tr><th>Incident code</th><th>Incident title</th><th>Submitted</th><th></th></tr></thead><tbody>' +
+        waiting.map(function (r) {
+          return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.title || 'Untitled incident') + '</td>' +
+            '<td class="muted">' + esc(fmtDate(r.created_at)) + '</td>' +
+            '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(r.id) + '">Read it</a> ' +
+            '<button class="btn btn-sm btn-accent" data-action="incident-close" data-id="' + esc(r.dbId) + '">Close it</button></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="card-foot"><span class="small muted">Closing a report marks it reviewed. Only the Security Manager closes a report.</span></div></section>'
+      : '';
+
     var body = '<div class="table-wrap"><table class="data"><thead><tr>' +
         '<th>Status</th><th>Incident code</th><th>Incident title</th><th></th>' +
       '</tr></thead><tbody>' +
@@ -2824,7 +2856,7 @@
       }).join('') + '</tbody></table></div>';
 
     return { title: 'All incidents',
-      html: head + '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
+      html: head + queue + '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
         '<div class="sub">' + rows.length + (rows.length === 1 ? ' incident' : ' incidents') + ' · newest first</div></div></div>' +
         body + '</section>',
       actions: '' };
@@ -3813,6 +3845,12 @@
         });
         route();
       }
+      return;
+    }
+    if (action === 'incident-close') {
+      var cid = el.getAttribute('data-id');
+      DB.setStatus(cid, 'closed').then(function () { return DB.load(); }).then(function () { route(); })
+        .catch(function (err) { window.alert(err.message); });
       return;
     }
     if (action === 'incident-save') {
