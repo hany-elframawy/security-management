@@ -448,7 +448,8 @@
       pend.length + ' tasks, carried into every shift until somebody closes them</div></div></div><div class="card-body">' +
       table(pend) + '</div></section>' +
       '<section class="card"><div class="card-head"><div><h2>Closed</h2><div class="sub">' + clos.length +
-      ' tasks, each with who closed it and when</div></div></div><div class="card-body">' + table(clos) + '</div></section>';
+      ' tasks, each with who closed it and when</div></div></div><div class="card-body">' + table(clos) + '</div></section>' +
+      '<h2 style="margin:22px 0 10px;font-size:15px">Counts</h2>' + renderCounts();
   }
 
   function countsCard(title, list) {
