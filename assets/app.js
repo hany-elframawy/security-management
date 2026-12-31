@@ -82,7 +82,7 @@
       ] },
       { id: 'attachments', title: 'Attachments', fields: [
         { id: 'files', label: 'Photos and documents', type: 'files', wide: true,
-          hint: 'Photo and document upload opens when saving is switched on' }
+          hint: 'Photo and document upload is not open yet' }
       ] }
     ];
   }
@@ -194,7 +194,7 @@
     ] },
     { id: 'attachments', title: 'Attachment', fields: [
       { id: 'files', label: 'Photo or medical note', type: 'files', wide: true,
-        hint: 'Photo and document upload opens when saving is switched on' }
+        hint: 'Photo and document upload is not open yet' }
     ] }
   ];
 
@@ -409,7 +409,7 @@
     ] },
     { id: 'attachments', title: 'Attachments', fields: [
       { id: 'files', label: 'Photos and documents', type: 'files', wide: true,
-        hint: 'Photo and document upload opens when saving is switched on' }
+        hint: 'Photo and document upload is not open yet' }
     ] }
   ];
   /* Shared opening and closing sections, so every incident type records the same envelope. */
@@ -451,7 +451,7 @@
       ] },
       { id: 'attachments', title: 'Attachments', fields: [
         { id: 'files', label: 'Photos and documents', type: 'files', wide: true,
-          hint: 'Photo and document upload opens when saving is switched on' }
+          hint: 'Photo and document upload is not open yet' }
       ] }
     ];
   }
@@ -2280,7 +2280,7 @@
           '<div class="sub">' + ACCOUNTS.length + (ACCOUNTS.length === 1 ? ' account' : ' accounts') + '</div></div>' +
           '<div class="right">' + (ACCOUNTS.some(function (a) { return a.fromDb; })
             ? '<span class="chip ok">Saved in the database</span>'
-            : '<span class="chip pending">Session only until sign-in is on</span>') + '</div></div>' +
+            : '<span class="chip pending">Not stored in the database</span>') + '</div></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Username</th><th>Role</th><th class="num">Privileges</th><th></th></tr></thead><tbody>' +
           rows + '</tbody></table></div></section>' + matrix + createForm,
       actions: ''
@@ -3172,7 +3172,7 @@
                  '<td>' + statusChip(r.status) + '</td><td class="muted">' + fmtDate(r.created_at) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : emptyState('No incidents recorded yet',
-          'Records appear here once the field lists are agreed and saving is switched on.');
+          'Records appear here as soon as an incident is recorded.');
 
     return {
       title: 'Home',
@@ -3252,7 +3252,7 @@
                  '<td>' + statusChip(r.status) + '</td><td class="muted">' + fmtDate(r.created_at) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : emptyState('No incidents recorded yet',
-          'Records appear here once the field lists are agreed and saving is switched on.');
+          'Records appear here as soon as an incident is recorded.');
 
     return {
       html:
@@ -3706,7 +3706,7 @@
       case 'files':
         group = true;
         control = '<div class="file-drop"><input type="file" multiple disabled id="' + id + '">' +
-          '<span class="small muted">Upload opens when saving is switched on</span></div>';
+          '<span class="small muted">Photo and document upload is not open yet</span></div>';
         break;
     }
     return '<div class="fld' + (f.wide ? ' wide' : '') + '"' + when + '>' +
@@ -4203,7 +4203,7 @@
                  '<td>' + statusChip(r.status) + '</td><td class="num muted">' + fmtDate(r.created_at) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : emptyState('No incidents recorded yet',
-          'The counts above are worked out from the records themselves. They stay at zero until incidents are recorded, which needs the database switched on.');
+          'The counts above are worked out from the records themselves. They stay at zero until incidents are recorded.');
 
     return {
       title: 'Dashboard',

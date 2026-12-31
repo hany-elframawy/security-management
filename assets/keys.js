@@ -344,7 +344,7 @@
     return head('Keys Management', 'Update ' + r.usage + ' · ' + r.id,
         'Change the count, the holder names or the classification. Stock is recalculated from the numbers, never typed.') +
       '<div class="actions k-topact"><a class="btn btn-ghost" href="#/keys/' + encodeURIComponent(r.id) + '">Cancel</a>' +
-        '<span class="chip pending">Session only until saving is switched on</span></div>' +
+        '</div>' +
       '<section class="card"><div class="card-head"><div><h2>The key</h2>' +
         '<div class="sub">' + esc(r.site) + ' · ' + esc(r.serial) + '</div></div></div>' +
         '<div class="card-body"><div class="grid2">' +
@@ -689,7 +689,7 @@
           var msg = document.getElementById('kf-math-line');
           if (missing.length && msg) {
             msg.textContent = missing.length + ' field' + (missing.length === 1 ? '' : 's') + ' still empty. ' +
-              'Nothing is saved until saving is switched on.';
+              'Nothing is saved until the empty fields are filled.';
           } else if (msg) {
             refreshMath();
           }
