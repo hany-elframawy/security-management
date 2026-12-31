@@ -43,3 +43,4 @@
 .dtpair{display:flex;gap:8px;flex-wrap:wrap}
 .dtpair .dt-date{flex:1 1 160px}
 .dtpair .dt-time{flex:0 0 96px;font-variant-numeric:tabular-nums;letter-spacing:.04em}
+.dtpair .dt-hint{align-self:center;font-size:11px;color:#64748b;letter-spacing:.02em}
