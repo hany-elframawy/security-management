@@ -112,7 +112,7 @@
     }
     return '<div class="k-tools">' +
       '<input class="inp" id="k-q" type="search" placeholder="Search serial, layout, user, usage" aria-label="Search the key register" value="' + esc(state.q) + '">' +
-      '<select class="inp" id="k-site" aria-label="Filter by site">' + opts(SITES, state.site, 'All sites') + '</select>' +
+      '<select class="inp" id="k-site" aria-label="Filter by zone">' + opts(SITES, state.site, 'All zones') + '</select>' +
       '<select class="inp" id="k-usage" aria-label="Filter by key usage">' + opts(USAGES, state.usage, 'All key usages') + '</select>' +
       '<select class="inp" id="k-type" aria-label="Filter by key type">' + opts(['Master', 'Normal'], state.type, 'Master and Normal') + '</select>' +
       '<select class="inp" id="k-sub" aria-label="Filter by sub type">' + opts(['Metal', 'Card'], state.sub, 'Metal and Card') + '</select>' +
@@ -126,7 +126,7 @@
         '<p class="small muted">Clear the filters to see the whole register.</p></div>';
     }
     return '<div class="table-wrap"><table class="data k-table"><thead><tr>' +
-      '<th>Key usage</th><th>Site</th><th>Key serial</th><th>Layout serial</th><th>Type</th><th>Sub type</th>' +
+      '<th>Key usage</th><th>Zone</th><th>Key serial</th><th>Layout serial</th><th>Type</th><th>Sub type</th>' +
       '<th class="num">Total</th><th class="num">Delivered</th><th class="num">Lost</th><th class="num">Broken</th>' +
       '<th class="num">Stock</th><th></th></tr></thead><tbody>' +
       list.map(function (r) {
@@ -198,7 +198,7 @@
             row('Key layout serial', esc(r.layout), true) +
             row('Key type', esc(r.type)) +
             row('Sub type', esc(r.sub)) +
-            row('Site', esc(r.site)) +
+            row('Zone', esc(r.site)) +
             row('User name 1', esc(r.users[0] || '—')) +
             row('User name 2', esc(r.users[1] || '—')) +
             row('User name 3', esc(r.users[2] || '—')) +
@@ -249,7 +249,7 @@
   function breakdown(title, rows) {
     return '<section class="card k-report-block"><div class="card-head"><div><h2>' + esc(title) + '</h2>' +
       '<div class="sub">' + rows.length + ' ' + (rows.length === 1 ? 'line' : 'lines') + '</div></div></div>' +
-      '<div class="table-wrap"><table class="data"><thead><tr><th>' + (title === 'By site' ? 'Site' : 'Key usage') +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>' + (title === 'By zone' ? 'Zone' : 'Key usage') +
       '</th><th class="num">Records</th><th class="num">Total</th><th class="num">Delivered</th><th class="num">Lost</th>' +
       '<th class="num">Broken</th><th class="num">Stock</th></tr></thead><tbody>' +
       rows.map(function (r) {
@@ -257,7 +257,7 @@
           '</td><td class="num">' + r.delivered + '</td><td class="num">' + r.lost + '</td><td class="num">' + r.broken +
           '</td><td class="num"><strong>' + r.stock + '</strong></td></tr>';
       }).join('') +
-      '<tr class="k-total"><td>All ' + (title === 'By site' ? 'sites' : 'key usages') + '</td><td class="num">' +
+      '<tr class="k-total"><td>All ' + (title === 'By zone' ? 'sites' : 'key usages') + '</td><td class="num">' +
       rows.reduce(function (a, r) { return a + r.records; }, 0) + '</td><td class="num">' +
       rows.reduce(function (a, r) { return a + r.total; }, 0) + '</td><td class="num">' +
       rows.reduce(function (a, r) { return a + r.delivered; }, 0) + '</td><td class="num">' +
@@ -273,7 +273,7 @@
     var today = new Date();
     var stamp = today.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][today.getMonth()] +
       ' ' + today.getFullYear();
-    var filterText = [state.site || 'All sites', state.usage || 'All key usages', state.type || 'Master and Normal',
+    var filterText = [state.site || 'All zones', state.usage || 'All key usages', state.type || 'Master and Normal',
       state.sub || 'Metal and Card'].join(' · ');
 
     function stat(label, v) { return '<div class="k-count"><span class="k-num">' + v + '</span><span class="k-lbl">' + esc(label) + '</span></div>'; }
@@ -312,7 +312,7 @@
               '</td><td class="num"><strong>' + a.stock + '</strong></td></tr>';
           }).join('') +
         '</tbody></table></div>' +
-        breakdown('By site', m.sites) +
+        breakdown('By zone', m.sites) +
         breakdown('By key usage', m.usages) +
         '<section class="card k-report-block"><div class="card-head"><div><h2>How the figures are reached</h2></div></div>' +
           '<div class="card-body"><p>Each record carries the total keys on its layout and the number delivered, lost and broken. ' +
@@ -349,7 +349,7 @@
         '<div class="sub">' + esc(r.site) + ' · ' + esc(r.serial) + '</div></div></div>' +
         '<div class="card-body"><div class="grid2">' +
           '<div class="fld"><label class="f-lbl" for="ke-usage">Key usage</label><select class="inp" id="ke-usage">' + opts(USAGES, r.usage) + '</select></div>' +
-          '<div class="fld"><label class="f-lbl" for="ke-site">Site</label><select class="inp" id="ke-site">' + opts(SITES, r.site) + '</select></div>' +
+          '<div class="fld"><label class="f-lbl" for="ke-site">Zone</label><select class="inp" id="ke-site">' + opts(SITES, r.site) + '</select></div>' +
           fld('ke-serial', 'Key serial number', r.serial) +
           fld('ke-layout', 'Key layout serial', r.layout) +
           '<div class="fld"><label class="f-lbl" for="ke-type">Key type</label><select class="inp" id="ke-type">' + opts(['Master', 'Normal'], r.type) + '</select></div>' +
@@ -429,7 +429,7 @@
         '</div>' +
         '<h4>1  The key</h4>' +
         '<div class="k-grid">' +
-          cell('Key usage', r.usage) + cell('Site', r.site) +
+          cell('Key usage', r.usage) + cell('Zone', r.site) +
           cell('Key serial number', r.serial) + cell('Key layout serial', r.layout) +
           cell('Key type', r.type) + cell('Sub type', r.sub) +
           cell('Number of keys delivered', r.delivered) + cell('In stock after delivery', stockOf(r)) +
@@ -563,7 +563,7 @@
         '<div class="right"><span class="chip ok">Saved to the database</span></div></div>' +
         '<div class="card-body"><div class="grid2">' +
           sel('kf-usage', 'Key usage', USAGES, 'What the key opens.') +
-          sel('kf-site', 'Site', SITES, 'From the Sites list.') +
+          sel('kf-site', 'Zone', SITES, 'From the Zones list.') +
           fld('kf-serial', 'Key serial number', '', 'The number stamped on the key itself.') +
           fld('kf-layout', 'Key layout serial', '', 'The layout this key was cut from.') +
           sel('kf-type', 'Key type', ['Master', 'Normal']) +
