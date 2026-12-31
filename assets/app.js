@@ -1091,48 +1091,83 @@
   function exampleChip() { return '<span class="chip">Example accounts</span>'; }
 
   /* ----------------------------------------------------------- hierarchy */
+  /* The chart is drawn from the accounts that exist, so it cannot drift from
+     the Users & accounts screen: one node per account, the Security Manager on
+     top, each Deputy on the same level under him, the Administrator below with
+     the two registers he keeps. Clicking a node opens that account. */
+  function hierStatus(a) {
+    if (a.archived) return { label: 'Archived', cls: 'is-off' };
+    if (a.disabled) return { label: 'Disabled', cls: 'is-off' };
+    if (a.example) return { label: 'Example account', cls: 'is-ex' };
+    return { label: 'Active', cls: 'is-on' };
+  }
+
+  function hierNode(a, cls) {
+    var st = hierStatus(a);
+    var role = ROLE_LABEL[a.role] || a.role;
+    return '<a class="org-card ' + cls + '" href="#/users/' + encodeURIComponent(a.id) + '" title="Open ' + esc(a.name) + '">' +
+      '<span class="org-av">' + esc(initials(a.name || a.username)) + '</span>' +
+      '<span class="org-txt"><span class="org-n">' + esc(a.name || a.username) + '</span>' +
+      '<span class="org-r">' + esc(role) + '</span></span>' +
+      '<span class="org-st ' + st.cls + '">' + esc(st.label) + '</span>' +
+    '</a>';
+  }
+
+  function hierEmpty(title, note) {
+    return '<div class="org-card is-empty"><span class="org-txt"><span class="org-n">' + esc(title) + '</span>' +
+      '<span class="org-r">' + esc(note) + '</span></span></div>';
+  }
 
   function viewHierarchy() {
-    var t = team();
-    var managers = t.people.filter(function (p) { return p.role === 'security_manager' || p.role === 'admin'; });
-    var deputies = t.people.filter(function (p) { return p.role === 'deputy_security_manager'; });
+    var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && !a.archived; });
+    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && !a.archived; });
+    var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && !a.archived; });
+    var archived = ACCOUNTS.filter(function (a) { return !!a.archived; });
 
-    function card(p, cls) {
-      return '<div class="org-card ' + cls + '">' +
-        '<span class="org-av">' + esc(initials(p.name || p.email)) + '</span>' +
-        '<span class="org-txt"><span class="org-n">' + esc(p.name || p.email) + '</span>' +
-        '<span class="org-r">' + esc(ROLE_LABEL[p.role] || p.role) + '</span></span>' +
-        (p.example ? '<span class="org-ex">example</span>' : '') +
-      '</div>';
-    }
+    var tree = '<div class="org-scroll"><div class="org2">' +
+      '<div class="org2-label">Security Manager</div>' +
+      '<div class="org2-level">' + (managers.length
+        ? managers.map(function (a) { return hierNode(a, 'is-manager'); }).join('')
+        : hierEmpty('No Security Manager yet', 'Add one on the Users & accounts screen')) + '</div>' +
+      '<div class="org2-stem"></div>' +
+      '<div class="org2-label">Deputy Security Managers · same level</div>' +
+      '<div class="org2-level">' + (deputies.length
+        ? deputies.map(function (a) { return hierNode(a, 'is-deputy'); }).join('')
+        : hierEmpty('No Deputy Security Manager yet', 'Add one on the Users & accounts screen')) + '</div>' +
+      '<div class="org2-stem"></div>' +
+      '<div class="org2-label">Administrator · manpower and attendance</div>' +
+      '<div class="org2-level">' + (admins.length
+        ? admins.map(function (a) { return hierNode(a, 'is-admin'); }).join('')
+        : hierEmpty('No Administrator yet', 'Add one on the Users & accounts screen')) + '</div>' +
+    '</div></div>';
 
-    var tree = '<div class="org">' +
-      '<div class="org-row org-top">' + (managers.length
-        ? managers.map(function (p) { return card(p, 'is-manager'); }).join('')
-        : '<div class="org-card is-empty"><span class="org-txt"><span class="org-n">No Security Manager yet</span>' +
-          '<span class="org-r">Add one on the Users &amp; accounts screen</span></span></div>') + '</div>' +
-      '<div class="org-line"></div>' +
-      '<div class="org-bar"></div>' +
-      '<div class="org-row org-bottom">' + (deputies.length
-        ? deputies.map(function (p) { return card(p, 'is-deputy'); }).join('')
-        : '<div class="org-card is-empty"><span class="org-txt"><span class="org-n">No deputies yet</span>' +
-          '<span class="org-r">Add them on the Users &amp; accounts screen</span></span></div>') + '</div>' +
-      '</div>';
+    var summary = managers.length + ' ' + (managers.length === 1 ? 'manager' : 'managers') + ' · ' +
+      deputies.length + ' ' + (deputies.length === 1 ? 'deputy' : 'deputies') + ' · ' +
+      admins.length + ' ' + (admins.length === 1 ? 'administrator' : 'administrators') +
+      (archived.length ? ' · ' + archived.length + ' archived' : '');
 
     return {
       title: 'Hierarchy',
       html: '<div class="page-head"><div>' +
           '<p class="eyebrow">Team</p><h1>Hierarchy</h1>' +
-          '<p class="lede">The reporting line: every Deputy Security Manager reports to the Security Manager. ' +
-          'A deputy submits a report into his own pending queue; the manager reviews it and closes it.</p>' +
+          '<p class="lede">The reporting line as it stands today, drawn from the accounts themselves: the Security Manager at the top, ' +
+          'every Deputy Security Manager on the same level under him, and the Administrator below, who keeps the manpower and attendance registers. ' +
+          'Tap any box to open that account.</p>' +
         '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Reporting line</h2>' +
-          '<div class="sub">' + managers.length + ' manager · ' + deputies.length + ' ' +
-          (deputies.length === 1 ? 'deputy' : 'deputies') + '</div></div>' +
-          '<div class="right">' + (t.example ? exampleChip() : '<span class="chip ok">Live accounts</span>') + '</div></div>' +
+          '<div class="sub">' + esc(summary) + '</div></div>' +
+          '<div class="right"><span class="chip ok">Built from the accounts</span></div></div>' +
           '<div class="card-body">' + tree + '</div>' +
-          (t.example ? '<div class="card-foot"><span class="small muted">Example accounts. Real accounts are created on the Users &amp; accounts screen once sign-in is switched on.</span></div>' : '') +
-        '</section>',
+          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes.</span></div>' +
+        '</section>' +
+        (archived.length ? '<section class="card"><div class="card-head"><div><h2>Archived accounts</h2>' +
+          '<div class="sub">Kept for the record, not in the reporting line</div></div></div>' +
+          '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' +
+          archived.map(function (a) {
+            return '<tr><td><strong>' + esc(a.name || a.username) + '</strong></td><td>' + esc(ROLE_LABEL[a.role] || a.role) + '</td>' +
+              '<td><span class="chip">Archived</span></td>' +
+              '<td class="right"><a class="btn btn-sm btn-ghost" href="#/users/' + encodeURIComponent(a.id) + '">Open</a></td></tr>';
+          }).join('') + '</tbody></table></div></section>' : ''),
       actions: ''
     };
   }
