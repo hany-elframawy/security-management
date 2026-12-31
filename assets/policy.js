@@ -129,7 +129,9 @@
       ? shown.map(row).join('')
       : '<tr><td colspan="7" class="muted">Nothing matches. Clear the search, or write the first policy above.</td></tr>';
 
-    return '<div class="po-top">' +
+    return '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Policies and procedures</h1>' +
+        '<p class="lede">Every controlled policy and procedure in one list: number, owner, last review and status. Open one to read it, record that you have read it, or print it.</p></div></div>' +
+      '<div class="po-top">' +
         '<div class="po-tile"><span class="k">Policies</span><span class="v">' + pol.length + '</span></div>' +
         '<div class="po-tile"><span class="k">Procedures</span><span class="v">' + pro.length + '</span></div>' +
         '<div class="po-tile"><span class="k">Drafts</span><span class="v">' + drafts.length + '</span></div>' +
