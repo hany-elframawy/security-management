@@ -808,7 +808,9 @@
     { re: /^\/reports\/turnover$/, view: viewTurnover, nav: 'turnover', title: 'Monthly turnover',
       crumb: ['Output', 'Monthly turnover'] },
     { re: /^\/reports\/statistical$/, view: viewStatistical, nav: 'statistical', title: 'Statistical report',
-      crumb: ['Reports', 'Statistical report'] }
+      crumb: ['Reports', 'Statistical report'] },
+    { re: /^\/reports\/monthly-security(\?.*)?$/, view: function () { return window.SMAO_MONTHLY.view(); },
+      nav: 'monthlysec', title: 'Monthly security report', crumb: ['Output', 'Monthly report'] }
   ];
 
   var lastCrumbExtra = null;
@@ -1042,14 +1044,14 @@
     users: 'Users & accounts', manpower: 'Manpower', attendance: 'Attendance', dashboard: 'Dashboard',
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
-    turnover: 'Monthly turnover'
+    turnover: 'Monthly turnover', monthlysec: 'Monthly security report'
   };
 
   var ROLE_SECTIONS = {
     security_manager: '*',
     deputy_security_manager: ['home', 'incidents', 'locations', 'keys', 'permissions', 'risk', 'hierarchy',
       'manpower', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports',
-      'monthly', 'turnover'],
+      'monthly', 'turnover', 'monthlysec'],
     admin: ['home', 'permissions', 'manpower', 'attendance'],
     administrator: ['home', 'permissions', 'manpower', 'attendance']
   };
@@ -1095,10 +1097,6 @@
      the Users & accounts screen: one node per account, the Security Manager on
      top, each Deputy on the same level under him, the Administrator below with
      the two registers he keeps. Clicking a node opens that account. */
-  /* Examples are sample accounts, not people on the reporting line. The switch
-     starts off so the whole picture is visible, and can hide them. */
-  var hierHideExamples = false;
-
   function hierStatus(a) {
     if (a.archived) return { label: 'Archived', cls: 'is-off' };
     if (a.disabled) return { label: 'Disabled', cls: 'is-off' };
@@ -1123,11 +1121,9 @@
   }
 
   function viewHierarchy() {
-    function shown(a) { return !a.archived && !(hierHideExamples && a.example); }
-    var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && shown(a); });
-    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && shown(a); });
-    var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && shown(a); });
-    var examplesShown = ACCOUNTS.filter(function (a) { return a.example && !a.archived; }).length;
+    var managers = ACCOUNTS.filter(function (a) { return a.role === 'security_manager' && !a.archived; });
+    var deputies = ACCOUNTS.filter(function (a) { return a.role === 'deputy_security_manager' && !a.archived; });
+    var admins = ACCOUNTS.filter(function (a) { return a.role === 'administrator' && !a.archived; });
     var archived = ACCOUNTS.filter(function (a) { return !!a.archived; });
 
     var tree = '<div class="org-scroll"><div class="org2">' +
@@ -1162,13 +1158,9 @@
         '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Reporting line</h2>' +
           '<div class="sub">' + esc(summary) + '</div></div>' +
-          '<div class="right">' + (examplesShown
-            ? '<button class="btn btn-sm btn-ghost" data-action="hier-examples">' +
-              (hierHideExamples ? 'Show example accounts' : 'Hide example accounts') + '</button>'
-            : '') +
-            '<span class="chip ok">Built from the accounts</span></div></div>' +
+          '<div class="right"><span class="chip ok">Built from the accounts</span></div></div>' +
           '<div class="card-body">' + tree + '</div>' +
-          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes. ' + (hierHideExamples ? 'Example accounts are hidden.' : 'Accounts marked as examples are sample rows, not people.') + '</span></div>' +
+          '<div class="card-foot"><span class="small muted">A role with nobody in it is shown plainly. The chart redraws as soon as an account is added, archived or its role changes.</span></div>' +
         '</section>' +
         (archived.length ? '<section class="card"><div class="card-head"><div><h2>Archived accounts</h2>' +
           '<div class="sub">Kept for the record, not in the reporting line</div></div></div>' +
@@ -3702,11 +3694,6 @@
       }
       return;
     }
-    if (action === 'hier-examples') {
-      hierHideExamples = !hierHideExamples;
-      route();
-      return;
-    }
     if (action === 'sign-out') {
       AUTH.signOut();
       location.replace('#/login');
@@ -3779,7 +3766,28 @@
   window.addEventListener('hashchange', route);
 
   /* Expose the config so the next stage (Supabase wiring) has one entry point. */
-  window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store };
+  window.SMAO = {
+    config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store,
+    /* Read-only handles for the monthly report (assets/monthly.js). It prints
+       what these return, so the report cannot disagree with the screens. */
+    monthNames: MONTH_NAMES,
+    records: records,
+    computeStats: computeStats,
+    incidentTypes: INCIDENT_TYPES,
+    typeOf: typeOf,
+    statuses: STATUS,
+    perms: PERMS,
+    printedCount: printedCount,
+    riskSet: riskSet,
+    riskBands: RISK_BANDS,
+    locations: locations,
+    session: function () { return AUTH.session(); },
+    previewOn: function () { return previewOn; },
+    fmtStamp: fmtStamp,
+    esc: esc,
+    icon: icon,
+    saveBlob: saveBlob
+  };
 
   route();
 })();
