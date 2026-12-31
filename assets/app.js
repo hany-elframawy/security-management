@@ -1468,6 +1468,7 @@
 
     var out = (session && match.nav && !canSee(match.nav)) ? notAllowed(match.nav) : match.view(params);
     document.getElementById('view').innerHTML = out.html;
+    demoteSummaries(document.getElementById('view'));
     document.getElementById('view').focus({ preventScroll: true });
 
     var crumbs = (lastCrumbExtra || match.crumb).slice();
@@ -1836,6 +1837,36 @@
     };
   }
 
+  /* A summary line inside a card head turns the head into a strip. It is moved
+     into the card as a plain small line, so nothing is lost and no row is spent
+     on it. */
+  function demoteSummaries(root) {
+    if (!root) return;
+    var subs = [].slice.call(root.querySelectorAll('.card-head .sub'));
+    subs.forEach(function (el) {
+      var card = el.closest ? el.closest('.card') : null;
+      if (!card) return;
+      var words = (el.textContent || '').trim();
+      if (!words) { if (el.parentNode) el.parentNode.removeChild(el); return; }
+      var foot = card.querySelector('.card-foot');
+      var line = document.createElement('span');
+      line.className = 'small muted';
+      line.textContent = words;
+      if (foot) {
+        if (foot.textContent.trim()) foot.appendChild(document.createTextNode(' · '));
+        foot.appendChild(line);
+      } else {
+        var body = card.querySelector('.card-body');
+        if (!body) { el.parentNode.removeChild(el); return; }
+        var p = document.createElement('p');
+        p.className = 'small muted';
+        p.style.marginTop = '10px';
+        p.textContent = words;
+        body.appendChild(p);
+      }
+      if (el.parentNode) el.parentNode.removeChild(el);
+    });
+  }
   function viewHierarchy() {
     function shown(a) { return !a.archived && !(hierHideExamples && a.example); }
     var ceos = ACCOUNTS.filter(function (a) { return a.role === 'ceo' && shown(a); });
@@ -1959,6 +1990,7 @@
           '<p class="lede">The chain of command as it stands: the Executive Director, the General Manager – Operations, the Operations Manager, then the Security Manager, then one branch for each shift. ' +
           'Inside a branch the deputy comes first, the shift supervisor under him, and only the security officers rostered on that shift. ' +
           'Anyone on the Manpower register who is not on a shift is listed apart.</p>' +
+          '<p class="page-sub">' + esc(summary) + '</p>' +
         '</div><div class="actions"><a class="btn btn-ghost" href="#/users">' + icon('i-report') + 'Users &amp; accounts</a></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Reporting line</h2>' +
           '<div class="sub">' + esc(summary) + '</div></div>' +
