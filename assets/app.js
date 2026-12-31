@@ -1925,6 +1925,7 @@
       '.oc-branch.is-night{border-color:#ddd6fe}.oc-branch.is-night .oc-branch-h{background:#5b21b6}' +
       '.oc-officers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px;padding-top:24px;position:relative}' +
       '.oc-officers:before{content:"";position:absolute;top:0;left:50%;width:1px;height:24px;background:#cfd8e3}' +
+      '.oc-officers.no-stem:before{display:none}' +
       '.oc-node.is-officer{min-width:142px;max-width:168px;padding:6px 9px}' +
       '.oc-node.is-officer .n{font-size:11.5px}' +
       '.oc-out{margin-top:18px}' +
@@ -1986,6 +1987,21 @@
         '</div></div>' +
       '</div></div></div>';
 
+    var outBox = '<section class="card oc-out"><div class="card-head"><div><h2>Not assigned to a shift</h2></div>' +
+        '<div class="right"><span class="chip">' + loose.length + '</span></div></div>' +
+        '<div class="card-body"><div class="oc-officers no-stem" style="max-width:none;padding-top:0">' +
+          (loose.length
+            ? loose.slice(0, 24).map(function (p2) { return ocNode(p2.name, 'Security officer' + (p2.code ? ' · ' + p2.code : ''), { cls: 'is-officer' }); }).join('') +
+              (loose.length > 24 ? '<div class="oc-node is-officer is-empty"><div class="n">+ ' + (loose.length - 24) + ' more</div><div class="p">Manpower register</div></div>' : '')
+            : '<div class="oc-node is-officer is-empty"><div class="n">Everyone on the register is on a shift</div></div>') +
+        '</div></div></section>' +
+      '<section class="card oc-out"><div class="card-head"><div><h2>Administrator</h2></div>' +
+        '<div class="right"><span class="chip">manpower and attendance</span></div></div>' +
+        '<div class="card-body"><div class="oc-officers no-stem" style="max-width:none;padding-top:0">' +
+          (admins.length ? admins.map(function (a) { return ocAccount(a, 'Administrator'); }).join('')
+            : ocNode('', 'Administrator', { empty: 'No Administrator yet' })) +
+        '</div></div></section>';
+
     var summary = (ceos.length ? ceos.length + ' executive director · ' : '') +
       (gms.length ? gms.length + ' general manager · ' : '') +
       (oms.length ? oms.length + ' operations manager · ' : '') +
@@ -2016,7 +2032,7 @@
           '<div class="card-foot"><span class="small muted">Deputies and supervisors come from the Daily roster; the officers of each shift come from that day’s roster entries' +
             (day ? ' (' + esc(dayTitle(day)) + ')' : '') + '. The chart redraws as soon as the roster or an account changes. ' +
             (hierHideExamples ? 'Example accounts are hidden.' : 'Accounts marked as examples are sample rows, not people.') + '</span></div>' +
-        '</section>' +
+        '</section>' + outBox +
         (archived.length ? '<section class="card"><div class="card-head"><div><h2>Archived accounts</h2>' +
           '<div class="sub">Kept for the record, not in the reporting line</div></div></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' +
