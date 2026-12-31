@@ -635,7 +635,13 @@
           row('Hiring date', esc(p.hire || '—')) + row('Original Co. Code', esc(p.original || '—'), true) + row('Contact', esc(p.contact || '—')) +
           row('Employee code', esc(p.code), true) + row('Zone', esc(p.site)) +
           row('Status', statusChip(p.status) + (p.resigned ? ' <span class="small muted">from ' + esc(p.resigned) + '</span>' : '')) +
+          row('Sign-in account', signInCell(p)) +
         '</tbody></table></div>' +
+        '<div class="card-body">' + (function () {
+          if (p.status === 'suspended') return '<p class="small"><strong>This person is suspended.</strong> Their sign-in is closed and nothing in the app opens for them until the status is set back to active.</p>';
+          if (p.resigned) return '<p class="small muted">Resigned people keep no sign-in. If they had one, it is closed.</p>';
+          return '';
+        })() + '</div>' +
         '<div class="card-body">' + (p.resigned
           ? '<p class="small muted">Archived on ' + esc(p.resigned) + '. Their attendance before that date is kept, and they no longer appear in the sheet or the counts.</p>' +
             '<button class="btn" data-kaction="staff-restore" data-code="' + esc(p.code) + '">Restore to the active register</button>'
@@ -644,6 +650,15 @@
             '<button class="btn" data-kaction="staff-resign" data-code="' + esc(p.code) + '">Mark resigned</button>' +
             '<span class="small muted">They move to Archived, and leave the attendance sheet from that date.</span></div>') +
         '</div></section>';
+  }
+
+  function signInCell(p) {
+    var accs = (window.SMAO && window.SMAO.accounts) ? window.SMAO.accounts() : [];
+    var hit = accs.filter(function (a) { return a.personCode && a.personCode === p.code; })[0];
+    if (hit) return '<span class="mono">' + esc(hit.username) + '</span> <span class="small muted">(' + esc(hit.role) + ')</span>';
+    var loose = accs.filter(function (a) { return a.fromDb && !a.personCode && a.name === fullName(p); })[0];
+    if (loose) return '<span class="chip pending">No account linked</span> <span class="small muted">an account named ' + esc(loose.username) + ' is not linked to this person</span>';
+    return '<span class="chip pending">No account</span>';
   }
 
   function statusChip(status) {
