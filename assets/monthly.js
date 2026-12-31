@@ -221,8 +221,11 @@
   var FONT = 'Helvetica, Arial, sans-serif';
 
   function svgOpen(w, h) {
+    /* max-width keeps the chart at the size it was drawn for: on a wider screen
+       it does not blow up into giant text, and on a narrower one it shrinks. */
     return '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h +
-      '" viewBox="0 0 ' + w + ' ' + h + '" font-family="' + FONT + '">';
+      '" viewBox="0 0 ' + w + ' ' + h + '" style="width:100%;max-width:' + w + 'px;height:auto" ' +
+      'font-family="' + FONT + '">';
   }
   function txt(x, y, s, o) {
     o = o || {};
@@ -389,7 +392,7 @@
       '.mr-note{font-size:11.5px;color:#8b99ab;line-height:1.55;margin:8px 0 0}',
       '.mr-note strong{color:#65758c}',
       '.mr-chart{margin:10px 0 4px;padding:12px 14px;border:1px solid #eef2f7;border-radius:10px;background:#fff}',
-      '.mr-chart svg{display:block;width:100%;height:auto}',
+      '.mr-chart svg{display:block}',
       '.mr-cap{font-size:11px;color:#8b99ab;margin:6px 0 0}',
       '.mr-two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}',
       '.mr-hbars{display:flex;flex-direction:column;gap:10px;margin:6px 0 2px}',
