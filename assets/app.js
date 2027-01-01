@@ -1323,6 +1323,9 @@
     return INCIDENT_TYPES.filter(function (t) { return t.id === id; })[0] || null;
   }
   /* The taxonomy, as the database holds it. */
+  /* One section, one flow: the main category, then the subcategory, then the
+     form for it, all on the Security incident screen. */
+  var INCPICK = { main: '', sub: '' };
   function cats() { return DB.categories || []; }
   function mainCats() { return cats().filter(function (c) { return !c.parent_id; }); }
   function subsOf(id) { return cats().filter(function (c) { return c.parent_id === id; }); }
@@ -3719,19 +3722,52 @@
 
   function viewIncidents() {
     var rows = records();
-    /* Two levels: the main category, and under it the subcategories. The
-       subcategory decides which form opens. */
-    var cards = mainCats().map(function (m) {
-      var subs = subsOf(m.id);
-      return '<article class="form-card">' +
-        '<div class="fc-top"><h3>' + esc(m.name) + '</h3>' +
-          '<p>' + subs.length + (subs.length === 1 ? ' subcategory' : ' subcategories') + '</p></div>' +
-        '<div class="fc-body"><div class="cat-subs">' + subs.map(function (sub) {
-          var tpl = typeOf(sub.template);
-          return '<a class="btn btn-sm btn-ghost" href="#/incidents/new/' + esc(sub.code) + '" title="' +
-            esc((tpl ? tpl.name : sub.template) + ' form') + '">' + esc(sub.name) + '</a>';
-        }).join(' ') + '</div></div></article>';
-    }).join('');
+    /* One section, one flow. The main categories are the first row; choosing
+       one shows its subcategories; choosing a subcategory opens its form
+       underneath, on this same screen. */
+    var chosenMain = mainCats().filter(function (m) { return m.id === INCPICK.main; })[0] || null;
+    var chosenSub = subByCode(INCPICK.sub);
+    if (chosenSub && chosenMain && chosenSub.parent_id !== chosenMain.id) chosenSub = null;
+
+    var mainRow = mainCats().map(function (m) {
+      var on = chosenMain && chosenMain.id === m.id;
+      return '<button class="btn ' + (on ? 'btn-accent' : 'btn-ghost') + ' btn-sm" data-inc-main="' + esc(m.id) + '">' +
+        esc(m.name) + '</button>';
+    }).join(' ');
+
+    var subRow = chosenMain
+      ? '<div class="cat-subs" style="margin-top:10px">' + subsOf(chosenMain.id).map(function (sub) {
+          var on = chosenSub && chosenSub.code === sub.code;
+          return '<button class="btn ' + (on ? 'btn-accent' : 'btn-ghost') + ' btn-sm" data-inc-sub="' + esc(sub.code) + '">' +
+            esc(sub.name) + '</button>';
+        }).join(' ') + '</div>'
+      : '';
+
+    var picker = '<section class="card"><div class="card-head"><div><h2>Choose the incident type</h2>' +
+      '<div class="sub">The main category, then the subcategory: its form opens here</div></div>' +
+      '<div class="right"><span class="chip">' + mainCats().length + ' categories · ' +
+      cats().filter(function (c) { return c.parent_id; }).length + ' subcategories</span></div></div>' +
+      '<div class="card-body"><div class="cat-mains">' + mainRow + '</div>' + subRow + '</div></section>';
+
+    var inlineForm = '';
+    if (chosenSub) {
+      var tplId = chosenSub.template;
+      var tt = typeOf(tplId) || { id: tplId, code: chosenSub.code, name: chosenSub.name };
+      var schema = FORM_SCHEMA[tplId];
+      inlineForm = schema
+        ? '<div class="notice info"><div><strong>' + esc(chosenSub.name) + '</strong>' +
+            '<p>' + esc(chosenMain.name) + ' · ' + countFields(schema) + ' fields in ' + schema.length +
+            ' sections · the reference will carry ' + esc(chosenSub.code) + '</p></div></div>' +
+          '<div class="actions" style="margin-bottom:12px">' +
+            (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="incident-save" data-type="' + tplId +
+              '" data-sub="' + esc(chosenSub.code) + '">' + icon('i-check') + 'Save this report</button>' : '') +
+            '<button class="btn btn-ghost" data-inc-clear="1">Choose another type</button>' +
+          '</div>' +
+          '<div id="save-msg" class="small" style="margin-bottom:8px" hidden></div>' +
+          renderForm(tt, schema)
+        : '<div class="notice warn"><div><strong>This subcategory has no form yet</strong>' +
+            '<p>Its template is ' + esc(tplId) + '. Set a template on the category row and the form appears here.</p></div></div>';
+    }
 
     var table = rows.length
       ? '<div class="table-wrap"><table class="data"><thead><tr><th>Reference</th><th>Type</th><th>Status</th><th>Recorded</th></tr></thead><tbody>' +
@@ -3754,7 +3790,7 @@
         '<div class="notice">' + icon('i-file') +
           '<div><strong>Every subcategory has a form</strong>' +
           '<p>A report saved here goes to the database and to the review queue. The Security Manager sees every saved report; a Deputy sees his own.</p></div></div>' +
-        '<div class="form-grid">' + cards + '</div>' +
+        picker + inlineForm +
         '<section class="card">' +
           '<div class="card-head"><div><h2>All incidents</h2>' +
             '<div class="sub">Every record in the workspace</div></div>' +
@@ -5429,6 +5465,21 @@
     }
     box.style.transformOrigin = 'top left';
     box.style.transform = 'scale(' + cur + ')';
+  });
+
+  /* The one-screen incident flow: the main category, the subcategory, the form. */
+  document.addEventListener('click', function (e) {
+    var pick = e.target.closest ? e.target.closest('[data-inc-main],[data-inc-sub],[data-inc-clear]') : null;
+    if (!pick) return;
+    if (pick.getAttribute('data-inc-main')) {
+      INCPICK.main = pick.getAttribute('data-inc-main');
+      INCPICK.sub = '';
+      route();
+      return;
+    }
+    if (pick.getAttribute('data-inc-sub')) { INCPICK.sub = pick.getAttribute('data-inc-sub'); route(); return; }
+    INCPICK.sub = '';
+    route();
   });
 
   document.addEventListener('click', function (e) {
