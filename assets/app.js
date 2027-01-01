@@ -614,6 +614,20 @@
         fields: d, total_value: r.total_value
       };
     },
+    /* The incident figures the dashboard shows are counted by the database,
+       never by counting the rows a list happened to load. */
+    incidentCounts: null,
+    loadIncidentCounts: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve(null);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('rpc/smao_incident_counts'), {
+          method: 'POST', headers: DB.h(s2), body: '{}'
+        });
+      }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        DB.incidentCounts = j || null; return DB.incidentCounts;
+      }).catch(function () { DB.incidentCounts = null; return null; });
+    },
     risks: [],
     loadRisks: function () {
       var sess = AUTH.session();
@@ -1183,6 +1197,24 @@
       if (d >= cutoff) s.last30 += 1;
     });
     s.months = monthKeys;
+    /* The register's own counts, when the database has answered: a list read
+       a page at a time must never become the source of a total. */
+    var srv = DB.incidentCounts;
+    if (srv) {
+      if (typeof srv.total === 'number') s.total = srv.total;
+      if (typeof srv.open === 'number') s.byStatus = { pending: srv.open, closed: srv.closed || 0 };
+      if (typeof srv.this_month === 'number') s.thisMonth = srv.this_month;
+      if (typeof srv.last_30 === 'number') s.last30 = srv.last_30;
+      if (srv.by_type) Object.keys(srv.by_type).forEach(function (k) {
+        if (s.byType[k] !== undefined) s.byType[k] = srv.by_type[k];
+      });
+      if (srv.months && srv.months.length) {
+        s.months = srv.months.map(function (m) {
+          var d = new Date(m.key + '-01T00:00:00Z');
+          return { key: m.key, label: d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), count: m.count };
+        });
+      }
+    }
     return s;
   }
 
@@ -5355,7 +5387,7 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
+        Promise.all([DB.load(), DB.loadIncidentCounts(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
       .then(function () { return loadAccountsFromDb(); }).then(function () { route(); });
       });
       return;

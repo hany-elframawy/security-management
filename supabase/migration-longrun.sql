@@ -101,3 +101,39 @@ create index if not exists keys_serial_trgm on public.keys_register using gin (s
 create index if not exists keys_layout_trgm on public.keys_register using gin (layout gin_trgm_ops);
 create index if not exists people_name_trgm on public.manpower_people using gin ((coalesce(first_name,'') || ' ' || coalesce(middle_name,'') || ' ' || coalesce(family_name,'')) gin_trgm_ops);
 create index if not exists inspections_subject_trgm on public.inspections using gin (subject gin_trgm_ops);
+-- One place that counts the incident register: the dashboard and the review
+-- queue read these figures instead of counting a truncated list in the browser.
+create or replace function public.smao_incident_counts()
+returns jsonb
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  with base as (
+    select * from public.incidents where public.is_staff()
+  ), months as (
+    select to_char(d, 'YYYY-MM') as key,
+           (select count(*) from base b
+             where to_char((b.reported_at at time zone 'Africa/Cairo'), 'YYYY-MM') = to_char(d, 'YYYY-MM')) as n
+      from generate_series(
+             date_trunc('month', (now() at time zone 'Africa/Cairo')) - interval '11 months',
+             date_trunc('month', (now() at time zone 'Africa/Cairo')),
+             interval '1 month') d
+  )
+  select jsonb_build_object(
+    'total',      (select count(*) from base),
+    'open',       (select count(*) from base where status <> 'closed'),
+    'closed',     (select count(*) from base where status = 'closed'),
+    'by_type',    (select coalesce(jsonb_object_agg(t.type, t.n), '{}'::jsonb)
+                     from (select type, count(*) n from base group by type) t),
+    'this_month', (select count(*) from base
+                    where to_char((reported_at at time zone 'Africa/Cairo'), 'YYYY-MM')
+                        = to_char((now() at time zone 'Africa/Cairo'), 'YYYY-MM')),
+    'last_30',    (select count(*) from base where reported_at >= now() - interval '30 days'),
+    'months',     (select coalesce(jsonb_agg(jsonb_build_object('key', key, 'count', n) order by key), '[]'::jsonb)
+                     from months)
+  );
+$$;
+grant execute on function public.smao_incident_counts() to authenticated;
+-- (appended)
