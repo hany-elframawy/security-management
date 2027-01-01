@@ -24,7 +24,7 @@
   function sess() { return window.SMAO.auth ? window.SMAO.auth.session() : null; }
   function CLOCK() { return window.SMAO_CLOCK; }
   function me() { var s = sess() || {}; return s.name || s.username || 'Signed-in user'; }
-  function todayKey() { return CLOCK().parts(new Date()).key || new Date().toISOString().slice(0, 10); }
+  function todayKey() { return CLOCK().parts(new Date()).dayKey || new Date().toISOString().slice(0, 10); }
   function day(v) { return v ? CLOCK().fmtDate(String(v).slice(0, 10)) : '—'; }
   function stamp(v) { return v ? CLOCK().fmtStamp(v) : '—'; }
   function num(n) { return Number(n || 0).toLocaleString('en-GB', { maximumFractionDigits: 1 }); }
@@ -247,7 +247,7 @@
   function viewHub() {
     var thisMonth = state.plan.filter(function (p) {
       var d = CLOCK().parts(new Date());
-      return Number(p.year) === Number(d.year) && Number(p.month) === Number(d.month);
+      return Number(p.year) === Number(d.y) && Number(p.month) === Number(d.m);
     });
     var mine = thisMonth.filter(function (p) { return p.auditor_name === me(); });
     var openF = state.findings.filter(function (f) { return f.status === 'open'; });
@@ -283,7 +283,7 @@
   /* ----------------------------------------------------------------- plan */
   function viewPlan() {
     var d = CLOCK().parts(new Date());
-    var year = Number(d.year);
+    var year = Number(d.y);
     var rows = state.plan.filter(function (p) { return Number(p.year) === year; })
       .sort(function (a, b) { return Number(b.month) - Number(a.month) || String(a.area).localeCompare(String(b.area)); });
     var body = rows.map(function (p) {
@@ -571,7 +571,7 @@
   function viewMine() {
     var d = CLOCK().parts(new Date());
     var mine = state.plan.filter(function (p) {
-      return Number(p.year) === Number(d.year) && Number(p.month) === Number(d.month) && p.auditor_name === me();
+      return Number(p.year) === Number(d.y) && Number(p.month) === Number(d.m) && p.auditor_name === me();
     });
     var myFindings = state.findings.filter(function (f) {
       var a = auditById(f.audit_id) || {};
@@ -593,7 +593,7 @@
     return {
       title: 'My audits',
       html: subBand('My audits', 'AUD-MY-01', 'What this auditor carries this month') +
-        pageHead('My audits', me() + ' · ' + esc(monthName(d.month)) + ' ' + d.year,
+        pageHead('My audits', me() + ' · ' + esc(monthName(d.m)) + ' ' + d.y,
           '<button class="btn btn-sm" data-au="print">Print</button>' +
           '<a class="btn btn-sm" href="#/audits/plan">The whole plan</a>') +
         (cards || '<div class="card"><div class="card-body"><p class="muted">Nothing is assigned to you this month. The assignment is made by the database at the start of the month.</p></div></div>') +
