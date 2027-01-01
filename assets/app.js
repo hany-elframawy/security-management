@@ -1512,6 +1512,8 @@
       crumb: ['Workspace', 'Audits'] },
     { re: /^\/assets(\/.*)?$/,      view: viewAssets,     nav: 'assets',      title: 'Business and assets',
       crumb: ['Workspace', 'Business and assets'] },
+    { re: /^\/lean(\/.*)?$/,        view: viewLean,       nav: 'lean',        title: 'Lean',
+      crumb: ['Workspace', 'Lean'] },
     { re: /^\/soon\/([a-z-]+)$/,     view: viewSoon,       nav: 'soon',        title: 'In progress',
       crumb: ['Workspace', 'In progress'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
@@ -1912,6 +1914,7 @@
     supply: 'Supply chain',
     audits: 'Audits',
     assets: 'Business and assets',
+    lean: 'Lean',
     password: 'My password'
   };
 
@@ -1921,10 +1924,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'lean', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'lean', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'lean', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'lean', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3670,6 +3673,13 @@
       + '<p>The key register could not load.</p></div></section>' };
   }
 
+  /* Lean lives in assets/lean.js. */
+  function viewLean() {
+    if (window.SMAO_LEAN) return window.SMAO_LEAN.view((location.hash || '').replace(/^#/, ''));
+    return { title: 'Lean', html: '<section class="card"><div class="card-body">' +
+      '<p>The Lean section could not load.</p></div></section>' };
+  }
+
   /* Business and assets live in assets/finance.js. */
   function viewAssets() {
     if (window.SMAO_FINANCE) return window.SMAO_FINANCE.view((location.hash || '').replace(/^#/, ''));
@@ -3794,6 +3804,14 @@
         ['Catalogue', '#/supply/catalogue'], ['Requests', '#/supply/requests'],
         ['Receipts', '#/supply/receipts'], ['Store stock', '#/supply/stock'],
         ['Issued to staff', '#/supply/issued'], ['Returns and replacements', '#/supply/returns']
+      ] },
+    { title: 'Lean', band: 'Operations', icon: 'i-trend',
+      blurb: 'The improvement work: the KPI board read from the system itself, the weekly 5S walk, Kaizen ideas, A3 problem solving, the waste register, Gemba walks and standard work. Nothing enters without an owner, a date and a number, and nothing closes unless the number improved.',
+      items: [
+        ['KPI board', '#/lean/kpi'], ['5S audits', '#/lean/5s'],
+        ['Kaizen ideas', '#/lean/kaizen'], ['A3 problem solving', '#/lean/a3'],
+        ['Waste register', '#/lean/waste'], ['Gemba walks', '#/lean/gemba'],
+        ['Standard work', '#/lean/standard']
       ] },
     { title: 'Business and assets', icon: 'i-coins', band: 'Resources and reporting',
       blurb: 'The board case, the money it releases and the kit it buys: a business case with the options, the risk and the return; the project budget in capex and opex with planned, spent, committed and variance; and the equipment register with the movement history of every item.',
