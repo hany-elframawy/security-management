@@ -1506,6 +1506,8 @@
       crumb: ['Workspace', 'People and their history'] },
     { re: /^\/risk\/([a-z_]+)$/,     view: viewRiskReg,    nav: 'risk',        title: 'Risk Management',
       crumb: ['Workspace', 'Risk Management'] },
+    { re: /^\/supply(\/.*)?$/,      view: viewSupply,     nav: 'supply',      title: 'Supply chain',
+      crumb: ['Workspace', 'Supply chain'] },
     { re: /^\/soon\/([a-z-]+)$/,     view: viewSoon,       nav: 'soon',        title: 'In progress',
       crumb: ['Workspace', 'In progress'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
@@ -1903,6 +1905,7 @@
     turnover: 'Monthly turnover', due: 'The next 60 days',
     policy: 'Policies and procedures',
     emergency: 'Emergency plans',
+    supply: 'Supply chain',
     password: 'My password'
   };
 
@@ -1912,10 +1915,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3661,6 +3664,13 @@
       + '<p>The key register could not load.</p></div></section>' };
   }
 
+  /* Supply chain lives in assets/supply.js. */
+  function viewSupply() {
+    if (window.SMAO_SUPPLY) return window.SMAO_SUPPLY.view((location.hash || '').replace(/^#/, ''));
+    return { title: 'Supply chain', html: '<section class="card"><div class="card-body">' +
+      '<p>The supply chain section could not load.</p></div></section>' };
+  }
+
   /* Logbook and handover live in assets/logbook.js. */
   function viewLogbook() {
     if (window.SMAO_LOGBOOK) return window.SMAO_LOGBOOK.view((location.hash || '').replace(/^#/, ''));
@@ -3722,7 +3732,7 @@
   /* The four main categories. Each one is a tile on the Home screen and a group
      in the sidebar, and its subcategories are the same list in both places. */
   var MAIN_CATS = [
-    { title: 'Security Operation', icon: 'i-report',
+    { title: 'Security Operation', band: 'Operations', icon: 'i-report',
       blurb: 'The day-to-day work of the security team: incidents, permissions, the shift logbook and handover, inspections, keys and permits.',
       items: [
         ['Security incident report', '#/incidents'], ['All incidents', '#/incidents/all'],
@@ -3730,7 +3740,7 @@
         ['Shift handover', '#/handover'], ['Inspections', '#/inspections'],
         ['Keys Management', '#/keys'], ['Permits', '#/soon/permits']
       ] },
-    { title: 'People management', icon: 'i-grid',
+    { title: 'People management', band: 'People and governance', icon: 'i-grid',
       blurb: 'Everyone the project deals with: the register and each person history, the staff list, the reporting line, accounts, roster, attendance, training, compliance, leave and emergency contacts.',
       items: [
         ['People and their history', '#/people'], ['Project staff management', '#/manpower'],
@@ -3739,7 +3749,7 @@
         ['Training and certifications', '#/soon/training'], ['Compliance', '#/soon/compliance'],
         ['Leave and absence', '#/soon/leave'], ['Emergency contacts', '#/soon/emergency-contacts']
       ] },
-    { title: 'Risk Management', icon: 'i-alert',
+    { title: 'Risk Management', band: 'Operations', icon: 'i-alert',
       blurb: 'The risk register and everything that feeds it: the actions taken, the near misses, the method statements, the substances on site, the fire risk, the insurance and the reviews.',
       items: [
         ['Risk Assessment', '#/risk'], ['Risk Actions', '#/risk/risk_action'],
@@ -3748,10 +3758,17 @@
         ['Fire Risk Assessment', '#/risk/fire_risk_assessment'],
         ['Insurance', '#/risk/insurance'], ['Risk Reviews', '#/risk/risk_review']
       ] },
-    { title: 'Policy and procedures', icon: 'i-file',
+    { title: 'Policy and procedures', band: 'People and governance', icon: 'i-file',
       blurb: 'The controlled documents: the policies themselves, and the procedures that name the policy they serve.',
       items: [['Policy', '#/policy'], ['Procedures', '#/policy/procedures']] },
-    { title: 'Outputs', icon: 'i-chart',
+    { title: 'Supply chain', icon: 'i-db', band: 'Resources and reporting',
+      blurb: 'What the site asks HQ for and what arrives: the catalogue, the requisitions, the receipts line by line, the stock on site, the kit issued to each person, and what comes back.',
+      items: [
+        ['Catalogue', '#/supply/catalogue'], ['Requests', '#/supply/requests'],
+        ['Receipts', '#/supply/receipts'], ['Store stock', '#/supply/stock'],
+        ['Issued to staff', '#/supply/issued'], ['Returns and replacements', '#/supply/returns']
+      ] },
+    { title: 'Outputs', icon: 'i-chart', band: 'Resources and reporting',
       blurb: 'The reports, arranged by the part of the work they belong to.',
       items: [
         ['All incident reports', '#/reports/all-incidents'], ['Monthly incidents', '#/reports/monthly'],
@@ -3761,6 +3778,9 @@
         ['Yearly export', '#/export']
       ] }
   ];
+  /* The categories are ordered in three bands, the same three the sidebar
+     carries, so the screen and the menu never disagree. */
+  var BANDS = ['Operations', 'People and governance', 'Resources and reporting'];
 
   function viewHome() {
     var rows = records();
@@ -3814,7 +3834,7 @@
       '#/reports/all-incidents', '#/reports/monthly', '#/reports/inventory', '#/reports/statistical',
       '#/reports/turnover', '#/due', '#/reports/individual', '#/reports/risk', '#/export'];
     tiles = tiles.filter(function (t) { return canSee(t.nav) && MOVED.indexOf(t.href) < 0; });
-    var mainHtml = MAIN_CATS.map(function (m) {
+    function tileFor(m) {
       return '<a class="tile" href="' + m.items[0][1] + '">' +
         '<span class="tile-icon">' + icon(m.icon) + '</span>' +
         '<div style="min-width:0">' +
@@ -3827,6 +3847,13 @@
             (m.items.length === 1 ? ' subcategory' : ' subcategories') + '</span></div>' +
         '</div>' +
         '<span class="go">' + icon('i-back') + '</span></a>';
+    }
+
+    var mainHtml = BANDS.map(function (band) {
+      var inBand = MAIN_CATS.filter(function (m) { return m.band === band; });
+      if (!inBand.length) return '';
+      return '<div class="band-head"><span>' + esc(band) + '</span></div>' +
+        '<div class="tiles cat-mains-grid">' + inBand.map(tileFor).join('') + '</div>';
     }).join('');
 
     var tilesHtml = tiles.map(function (t) {
@@ -3865,9 +3892,9 @@
           '</div>' +
         '</section>' +
         '<div class="page-head"><div><h1>Main categories</h1>' +
-          '<p class="lede">Five main categories, each with its subcategories inside.</p></div>' +
+          '<p class="lede">Every category, in three bands, each with its subcategories inside.</p></div>' +
           '<div class="actions">' + previewToggle() + '</div></div>' +
-        '<div class="tiles cat-mains-grid">' + mainHtml + '</div>' +
+        mainHtml +
         '<div class="page-head"><div><h1>Sections</h1>' +
           '<p class="lede">Everything else in the workspace.</p></div></div>' +
         '<div class="tiles">' + tilesHtml + '</div>' +
