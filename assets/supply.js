@@ -980,6 +980,7 @@
   function wire() {
     if (wire.done) return;
     wire.done = true;
+    window.__scWire = 'attached';
     var el = document;
     el.addEventListener('input', function (e) {
       var t = e.target;
@@ -1133,4 +1134,5 @@
   }
 
   window.SMAO_SUPPLY = { view: view, reload: load };
+  try { wire(); } catch (e) { window.__scWireErr = String(e); }
 })();
