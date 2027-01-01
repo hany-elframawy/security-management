@@ -3739,25 +3739,66 @@
       ' on ' + esc(fmtStamp(last.signed_at)) + '. The next one takes the following number.</p></div></div>';
   }
 
-  function permRegister() {
-    if (!DB.perms.length) {
-      return '<section class="card"><div class="card-head"><div><h2>Issued permissions</h2>' +
-        '<div class="sub">Nothing signed yet</div></div><div class="right"><span class="chip ok">From the database</span></div></div>' +
-        '<div class="card-body"><p class="small muted">A permission appears here the moment it is signed and saved. ' +
-        'Each one keeps its serial, who signed it and when.</p></div></section>';
+  /* The issued permissions are read a page at a time from the database, with
+     the search and the year done there: the register is one of the lists that
+     grows for years. */
+  var PERM_LIST = null, PERM_YEAR = '';
+
+  function permListState() {
+    if (!PERM_LIST) {
+      PERM_LIST = window.SMAO_PAGED.state({
+        table: 'permissions', select: 'prefix,serial,kind,holder,expiry_date,signed_by,signed_at,status',
+        order: 'signed_at.desc', search: ['holder', 'purpose', 'signed_by'], key: 'perm'
+      });
     }
+    return PERM_LIST;
+  }
+
+  function permFilters() {
+    if (!PERM_YEAR) return '';
+    return 'signed_at=gte.' + PERM_YEAR + '-01-01&signed_at=lt.' + (Number(PERM_YEAR) + 1) + '-01-01';
+  }
+
+  function permRegister() {
+    window.setTimeout(loadPermPage, 0);
     return '<section class="card"><div class="card-head"><div><h2>Issued permissions</h2>' +
-      '<div class="sub">' + DB.perms.length + (DB.perms.length === 1 ? ' permission' : ' permissions') + ' in the register</div></div>' +
-      '<div class="right"><span class="chip ok">From the database</span></div></div>' +
-      '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Expires</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
-      DB.perms.slice(0, 40).map(function (r) {
-        return '<tr><td class="mono">' + esc((r.prefix || '') + '-' + ('000' + r.serial).slice(-4)) + '</td>' +
-          '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
-          '<td>' + esc(r.holder || '—') + '</td>' +
-          '<td class="mono">' + (r.expiry_date ? esc(fmtDate(r.expiry_date)) : '<span class="muted">no date</span>') + '</td>' +
-          '<td>' + esc(r.signed_by || '—') + '</td>' +
-          '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td></tr>';
-      }).join('') + '</tbody></table></div></section>';
+      '<div class="sub">Read from the database a page at a time</div></div>' +
+      '<div class="right">' + yearPicker('perm-year') + '</div></div>' +
+      '<div class="card-body" id="perm-live"><p class="muted">Reading the register…</p></div></section>';
+  }
+
+  function loadPermPage() {
+    if (!window.SMAO_PAGED) return;
+    window.SMAO_PAGED.css();
+    var st = permListState();
+    st.filters = permFilters();
+    var box = document.getElementById('perm-live');
+    if (!box) return;
+    var y = document.getElementById('perm-year');
+    if (y) {
+      y.value = PERM_YEAR;
+      y.addEventListener('change', function () {
+        PERM_YEAR = y.value; st.page = 0; loadPermPage();
+      });
+    }
+    box.innerHTML = '<p class="muted">Reading the register…</p>';
+    window.SMAO_PAGED.fetch(st).then(function () {
+      var table = st.error
+        ? '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>'
+        : (st.rows.length
+          ? '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Expires</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
+            st.rows.map(function (r) {
+              return '<tr><td class="mono">' + esc((r.prefix || '') + '-' + ('000' + r.serial).slice(-4)) + '</td>' +
+                '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
+                '<td>' + esc(r.holder || '—') + '</td>' +
+                '<td class="mono">' + (r.expiry_date ? esc(fmtDate(r.expiry_date)) : '<span class="muted">no date</span>') + '</td>' +
+                '<td>' + esc(r.signed_by || '—') + '</td>' +
+                '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td></tr>';
+            }).join('') + '</tbody></table></div>'
+          : '<p class="muted">Nothing signed yet' + (PERM_YEAR ? ' in ' + esc(PERM_YEAR) : '') + '.</p>');
+      box.innerHTML = window.SMAO_PAGED.controls(st, { label: 'permissions', placeholder: 'Search holder, purpose, signer' }) + table;
+      window.SMAO_PAGED.wire(box, st, loadPermPage);
+    });
   }
 
   function viewPermission(params) {

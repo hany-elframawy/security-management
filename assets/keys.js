@@ -169,6 +169,8 @@
         'Nothing you type is stored while the app is offline.</p></div></div>';
     }
     var list = filtered();
+    /* the list itself is read a page at a time once the frame is painted */
+    window.setTimeout(loadKeyPage, 0);
     var saved = state.notice ? '<div class="notice info"><div><strong>' + esc(state.notice) + '</strong></div></div>' : '';
     return head('Workspace', 'Keys Management',
         'Every key held in the workspace: its usage, its serial, the layout it belongs to, who holds it, and how many are ' +
@@ -177,11 +179,11 @@
       '<button class="btn" data-action="blank-pdf" data-type="keysrecord">Blank key record (PDF)</button>' +
       '<button class="btn btn-ghost" data-kaction="keysrecord-docx">Blank key record (Word)</button>' +
       '<span class="chip pending">Preview records · saving off</span></div>' +
-      saved + countsStrip(list) +
+      saved + '<div id="k-counts">' + countsStrip(list) + '</div>' +
       '<section class="card"><div class="card-head"><div><h2>Key register</h2>' +
         '<div class="sub">' + list.length + ' of ' + KEYS.length + ' records</div></div>' + typeChips(list) + '</div>' +
         toolbar() +
-        '<div id="k-body">' + rowsHtml(list) + '</div>' +
+        '<div id="k-body"><p class="muted">Reading the register…</p></div>' +
       '</section>';
   }
 
@@ -624,9 +626,69 @@
     line.classList.toggle('over', t - d - l - b < 0);
   }
 
-  function renderBody() {
+  /* The register is read from the database a page at a time, with the search
+     and the four filters done there, so a register that has been running for
+     years never loads whole into the browser. */
+  var K_PAGE = null;
+
+  function keyFilters() {
+    var f = [];
+    if (state.site) f.push('site=eq.' + encodeURIComponent(state.site));
+    if (state.usage) f.push('usage=eq.' + encodeURIComponent(state.usage));
+    if (state.type) f.push('key_type=eq.' + encodeURIComponent(state.type));
+    if (state.sub) f.push('key_sub=eq.' + encodeURIComponent(state.sub));
+    return f.join('&');
+  }
+
+  function keyState() {
+    if (!K_PAGE) {
+      K_PAGE = window.SMAO_PAGED.state({
+        table: 'keys_register', select: 'id,site,usage,serial,layout,key_type,key_sub,users,total,delivered,lost,broken,next_service_date',
+        order: 'id.asc', search: ['serial', 'layout', 'usage'], key: 'keys', size: 25
+      });
+    }
+    return K_PAGE;
+  }
+
+  function paintCounts(st) {
+    var box = document.getElementById('k-counts');
+    if (!box) return;
+    var rows = st.rows || [];
+    box.innerHTML = countsStrip(rows).replace(
+      'Every figure above is worked out from the records listed below, not typed.',
+      'Every figure above is worked out from the records on this page, not typed; the register holds ' +
+      (st.total === null ? '…' : st.total) + ' record' + (st.total === 1 ? '' : 's') + ' in all.');
+  }
+
+  function loadKeyPage() {
+    if (!window.SMAO_PAGED) return Promise.resolve();
+    window.SMAO_PAGED.css();
+    var st = keyState();
+    st.q = state.q;
+    st.filters = keyFilters();
     var body = document.getElementById('k-body');
-    if (body) body.innerHTML = rowsHtml(filtered());
+    if (!body) return Promise.resolve();
+    return window.SMAO_PAGED.fetch(st).then(function () {
+      KEYS.length = 0;
+      st.rows.forEach(function (r) {
+        KEYS.push({
+          id: r.id, site: r.site || '', usage: r.usage || '', serial: r.serial || '', layout: r.layout || '',
+          type: r.key_type || '', sub: r.key_sub || '', users: r.users || ['', '', ''],
+          service: r.next_service_date || '',
+          total: r.total || 0, delivered: r.delivered || 0, lost: r.lost || 0, broken: r.broken || 0
+        });
+      });
+      body.innerHTML = (st.error
+        ? '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>'
+        : window.SMAO_PAGED.controls(st, { label: 'records', placeholder: 'Search serial, layout, usage' }) +
+          (st.rows.length ? rowsHtml(KEYS) : '<p class="muted">No key record matches.</p>'));
+      paintCounts(st);
+      window.SMAO_PAGED.wire(body, st, loadKeyPage);
+    });
+  }
+
+  function renderBody() {
+    loadKeyPage();
   }
 
   function bind() {
