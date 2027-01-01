@@ -1,0 +1,79 @@
+<h1>Incident categories: how the system is organised</h1>
+<p>Every incident in the app belongs to a main category and a subcategory. The subcategory is what decides which form opens, and its code is the first part of the reference number (for example <b>GLF-2027-0007</b>). Nothing in this list was invented: the names and the order are exactly as given.</p>
+<h2>Where it lives</h2>
+<p>One section in the app: <b>Security incident report</b>. It opens with the main categories as a row of buttons. Choose one, its subcategories appear under it, choose one, and its form opens on the same screen with its Save button. There is no separate screen per incident type.</p>
+<h2>The categories</h2>
+<table border='1' cellpadding='6' cellspacing='0'><tr><th>Main category</th><th>Code</th><th>Subcategory</th><th>Code</th><th>Form that opens</th></tr>
+<tr><td rowspan='5'><b>Medical Case</b></td><td rowspan='5'>MED</td><td>Fainting Case</td><td>FNT</td><td>Injury</td></tr>
+<tr><td>Injury Case</td><td>INJ</td><td>Injury</td></tr>
+<tr><td>Head Injury Case</td><td>HDI</td><td>Injury</td></tr>
+<tr><td>Illness Case</td><td>ILN</td><td>Injury</td></tr>
+<tr><td>Death Case</td><td>DTH</td><td>Injury</td></tr>
+<tr><td rowspan='3'><b>Vehicles Incident</b></td><td rowspan='3'>VEH</td><td>Crashed Vehicles Accident (Two Vehicles)</td><td>CR2</td><td>Vehicle collision</td></tr>
+<tr><td>Drive over Accident</td><td>DRV</td><td>Vehicle collision</td></tr>
+<tr><td>Crashed Vehicle Accident (One Vehicle)</td><td>CR1</td><td>Vehicle collision</td></tr>
+<tr><td rowspan='2'><b>Lost Child Incident</b></td><td rowspan='2'>LCH</td><td>Kidnapping Incident</td><td>KID</td><td>Lost child (new)</td></tr>
+<tr><td>Lost Child Incident</td><td>LST</td><td>Lost child (new)</td></tr>
+<tr><td rowspan='5'><b>Attack Incident</b></td><td rowspan='5'>ATK</td><td>Bomb Threat Incident</td><td>BMB</td><td>Attack (new)</td></tr>
+<tr><td>Suspected Package Incident</td><td>PKG</td><td>Attack (new)</td></tr>
+<tr><td>Arm Weapon Attack</td><td>ARM</td><td>Attack (new)</td></tr>
+<tr><td>Cold Steel Weapon Attack</td><td>CSW</td><td>Attack (new)</td></tr>
+<tr><td>Terror Attack</td><td>TRR</td><td>Attack (new)</td></tr>
+<tr><td rowspan='5'><b>Crimes Against Persons</b></td><td rowspan='5'>CAP</td><td>Physical Assault Incident</td><td>PAS</td><td>Physical violence</td></tr>
+<tr><td>Verbal Assault Incident</td><td>VAS</td><td>Physical violence</td></tr>
+<tr><td>Quarrel Incident</td><td>QRL</td><td>Physical violence</td></tr>
+<tr><td>Physical Harassment Incident</td><td>PHS</td><td>Physical violence</td></tr>
+<tr><td>Verbal Harassment Incident</td><td>VHS</td><td>Physical violence</td></tr>
+<tr><td rowspan='7'><b>Theft Incidents</b></td><td rowspan='7'>THF</td><td>Goods Lifting Incident</td><td>GLF</td><td>Theft</td></tr>
+<tr><td>Robbery Incident</td><td>ROB</td><td>Theft</td></tr>
+<tr><td>Cash Theft Incident</td><td>CSH</td><td>Theft</td></tr>
+<tr><td>Pickpocket Incident</td><td>PCK</td><td>Theft</td></tr>
+<tr><td>Personal Belongings Theft Incident</td><td>PBT</td><td>Theft</td></tr>
+<tr><td>Lost Item</td><td>LIT</td><td>Theft</td></tr>
+<tr><td>Theft Attempt Incident</td><td>TAT</td><td>Theft</td></tr>
+<tr><td rowspan='4'><b>Alarms</b></td><td rowspan='4'>ALM</td><td>False Fire Alarm</td><td>FFA</td><td>Fire</td></tr>
+<tr><td>Real Fire Incident</td><td>RFI</td><td>Fire</td></tr>
+<tr><td>Pull Station Activation Incident</td><td>PSA</td><td>Fire</td></tr>
+<tr><td>Sprinklers Activation</td><td>SPR</td><td>Fire</td></tr>
+<tr><td rowspan='6'><b>Mall Closure Incident</b></td><td rowspan='6'>MCL</td><td>Access Gate Closure</td><td>AGC</td><td>Mall closure (new)</td></tr>
+<tr><td>Entrance-Exit Closure</td><td>ENC</td><td>Mall closure (new)</td></tr>
+<tr><td>Parking Closure</td><td>PKC</td><td>Mall closure (new)</td></tr>
+<tr><td>Unit Closure</td><td>UNC</td><td>Mall closure (new)</td></tr>
+<tr><td>Mall Partial Closure</td><td>MPC</td><td>Mall closure (new)</td></tr>
+<tr><td>Mall Total Closure</td><td>MTC</td><td>Mall closure (new)</td></tr>
+<tr><td rowspan='4'><b>Leakage Incident</b></td><td rowspan='4'>LEK</td><td>Water Leakage Incident</td><td>WLK</td><td>Utility failure (new)</td></tr>
+<tr><td>Gas Leakage Incident</td><td>GLK</td><td>Utility failure (new)</td></tr>
+<tr><td>Chemical Leakage Incident</td><td>CLK</td><td>Utility failure (new)</td></tr>
+<tr><td>Drainage Leakage-Blockage</td><td>DLK</td><td>Utility failure (new)</td></tr>
+<tr><td rowspan='3'><b>Power Failure Incident</b></td><td rowspan='3'>PWF</td><td>Total Power Failure Incident</td><td>TPF</td><td>Utility failure (new)</td></tr>
+<tr><td>Partial Power Failure Incident</td><td>PPF</td><td>Utility failure (new)</td></tr>
+<tr><td>Electricity Shortage Incident</td><td>ESH</td><td>Utility failure (new)</td></tr>
+<tr><td rowspan='1'><b>Property Damage Incident</b></td><td rowspan='1'>PRD</td><td>Equipment Damage Incident</td><td>EQD</td><td>Plain description (new)</td></tr>
+<tr><td rowspan='4'><b>Surveillance System Incident</b></td><td rowspan='4'>SUR</td><td>CCTV Camera Disconnected</td><td>CCD</td><td>Plain description (new)</td></tr>
+<tr><td>CCTV Camera Damage Incident</td><td>CDM</td><td>Plain description (new)</td></tr>
+<tr><td>CCTV System Down</td><td>CSD</td><td>Plain description (new)</td></tr>
+<tr><td>ICetana System Down Incident</td><td>ICD</td><td>Plain description (new)</td></tr>
+<tr><td rowspan='1'><b>Maintenance Issues Incident</b></td><td rowspan='1'>MNT</td><td>Maintenance Issue</td><td>MIS</td><td>Plain description (new)</td></tr>
+</table>
+<h2>The forms</h2>
+<p>Seven forms already existed and are reused as they are: Theft, Fire, Harassment, Physical violence, Injury, Vehicle collision (and Sabotage, which no category uses now). Five are new, built only where a security manager would actually write something down:</p>
+<ul>
+<li><b>Lost child</b> (Lost Child Incident): the child, the guardian and their contact, when and where the child was last seen, the search, the CCTV reference, the PA announcement, the police reference and the outcome.</li>
+<li><b>Attack</b> (Attack Incident): the weapon or method, how many attackers, who or what was targeted, injuries and the ambulance, the police reference, evacuation and lockdown, the CCTV reference and what security did.</li>
+<li><b>Mall closure</b> (Mall Closure Incident): what was closed, which units, why, who ordered it, when it closed and reopened, the duration, and who was told.</li>
+<li><b>Utility failure</b> (Leakage and Power Failure): which utility, the area and the units affected, when it started and was restored, the duration, isolation, the provider reference and the damage.</li>
+<li><b>Plain description</b> (Property Damage, Surveillance System, Maintenance Issues): what it concerns, the description, the cause if known, what was done at once, who it was reported to and the vendor ticket. These three needed a record, not a long form.</li>
+</ul>
+<h2>What changed in the app</h2>
+<ul>
+<li>The old fixed list of seven incident types is gone from the database. The categories table governs the type now.</li>
+<li>A new table, <b>incident_categories</b>, holds both levels: code, name, parent, the form template, sort order and an active flag.</li>
+<li>An incident stores its template in the existing type column, and beside it the two levels: category code and name, subcategory code and name. Reports and the yearly export carry both levels.</li>
+<li>The reference number is taken from the database, one counter per subcategory per year, so two officers saving at the same moment cannot land on the same number.</li>
+<li>The printed report now prints every field of its own template that carries a value, under its section headings.</li>
+</ul>
+<h2>Adding or changing a category later, without touching code</h2>
+<p>A category is a row in <b>incident_categories</b>. To add a subcategory: insert a row with a short uppercase code, its name, the parent category's id, the template that should open, and a sort order. It appears in the section on the next load, and its code starts appearing in reference numbers. To retire one, set <b>active</b> to false: it stops being offered, and every incident already recorded under it stays readable.</p>
+<p>The template is one of: theft, fire, harassment, violence, injury, collision, lostchild, attack, closure, utility, generic. Choosing one of those decides the form; a new template would be the only change that needs code.</p>
+<h2>Proved on the live site</h2>
+<p>Two reports were saved through the new flow: <b>BMB-2027-0001</b> (Attack Incident · Bomb Threat Incident) and <b>TPF-2027-0001</b> (Power Failure Incident · Total Power Failure Incident), each opened from the section by choosing the main category and then the subcategory, each with its own new form, and each printed with its reference and its type. The test rows were then deleted.</p>
