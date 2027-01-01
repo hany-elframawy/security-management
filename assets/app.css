@@ -915,3 +915,19 @@ table.data td,table.data th{white-space:normal}
 .pp-row.pp-none:hover { background: #fff; }
 .pp-row.pp-none .btn { margin-left: 6px; }
 @media print { .pp-drop { display: none !important; } }
+
+/* The subcategory is the level that opens a form. It carries its own colour and
+   a highlight, so it is picked out at a glance from the main category, in the
+   picker and above every form. */
+.sub-band{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px 16px;border-radius:12px;
+  background:#fdf0fe;border:1px solid #f0d5f5;border-left:5px solid #a21caf;margin-bottom:16px}
+.sub-band .sub-k{font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#86198f;font-weight:700}
+.sub-band .sub-v{font-size:16px;font-weight:700;color:#6b1173}
+.sub-band .sub-code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:11.5px;
+  background:#fff;border:1px solid #f0d5f5;color:#86198f;border-radius:6px;padding:2px 7px}
+.sub-band .sub-main{font-size:12px;color:#8b5c92}
+.btn-sub{background:#a21caf;border-color:#a21caf;color:#fff}
+.btn-sub:hover{background:#86198f;border-color:#86198f}
+.cat-subs .btn-sub{box-shadow:0 0 0 3px #fbe4fd}
+.chip.sub{background:#fdf0fe;color:#86198f;border-color:#f0d5f5}
+@media print{.sub-band{background:#fff;border:1px solid #ccc;border-left:4px solid #000}}

@@ -3823,10 +3823,20 @@
     var subRow = chosenMain
       ? '<div class="cat-subs" style="margin-top:10px">' + subsOf(chosenMain.id).map(function (sub) {
           var on = chosenSub && chosenSub.code === sub.code;
-          return '<button class="btn ' + (on ? 'btn-accent' : 'btn-ghost') + ' btn-sm" data-inc-sub="' + esc(sub.code) + '">' +
+          return '<button class="btn ' + (on ? 'btn-sub' : 'btn-ghost') + ' btn-sm" data-inc-sub="' + esc(sub.code) + '">' +
             esc(sub.name) + '</button>';
         }).join(' ') + '</div>'
       : '';
+
+    var subBand = function (sub, main, schema) {
+      return '<div class="sub-band">' +
+        '<span class="sub-k">Subcategory</span>' +
+        '<span class="sub-v">' + esc(sub.name) + '</span>' +
+        '<span class="sub-code">' + esc(sub.code) + '</span>' +
+        '<span class="sub-main">' + esc(main ? main.name : '') +
+          (schema ? ' · ' + countFields(schema) + ' fields in ' + schema.length + ' sections' : '') + '</span>' +
+        '</div>';
+    };
 
     var picker = '<section class="card"><div class="card-head"><div><h2>Choose the incident type</h2>' +
       '<div class="sub">The main category, then the subcategory: its form opens here</div></div>' +
@@ -3840,9 +3850,7 @@
       var tt = typeOf(tplId) || { id: tplId, code: chosenSub.code, name: chosenSub.name };
       var schema = FORM_SCHEMA[tplId];
       inlineForm = schema
-        ? '<div class="notice info"><div><strong>' + esc(chosenSub.name) + '</strong>' +
-            '<p>' + esc(chosenMain.name) + ' · ' + countFields(schema) + ' fields in ' + schema.length +
-            ' sections · the reference will carry ' + esc(chosenSub.code) + '</p></div></div>' +
+        ? subBand(chosenSub, chosenMain, schema) +
           '<div class="actions" style="margin-bottom:12px">' +
             (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="incident-save" data-type="' + tplId +
               '" data-sub="' + esc(chosenSub.code) + '">' + icon('i-check') + 'Save this report</button>' : '') +
@@ -4242,6 +4250,13 @@
     return {
       title: t.name,
       html: head +
+        (sub ? '<div class="sub-band">' +
+          '<span class="sub-k">Subcategory</span>' +
+          '<span class="sub-v">' + esc(sub.name) + '</span>' +
+          '<span class="sub-code">' + esc(sub.code) + '</span>' +
+          '<span class="sub-main">' + esc(mainCat ? mainCat.name : '') + ' · ' +
+            countFields(schema) + ' fields in ' + schema.length + ' sections</span>' +
+        '</div>' : '') +
         '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema, sub ? sub.code : null) + '</div>' +
         '<div class="form-actions">' +
           '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id + '">' + icon('i-report') + 'Save incident</button>' +
