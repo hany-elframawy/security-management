@@ -56,7 +56,8 @@
     if (!state.list) {
       state.list = window.SMAO_PAGED.state({
         table: 'inspections', select: '*', order: 'inspection_date.desc',
-        search: ['subject', 'area', 'inspector', 'kind'], key: 'ins'
+        search: ['subject', 'area', 'inspector', 'kind'],
+        dateCol: 'inspection_date', dateLabel: 'Inspected', key: 'ins'
       });
     }
     return state.list;

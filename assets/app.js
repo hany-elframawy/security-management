@@ -4284,12 +4284,13 @@
       return '<th' + (c[1] ? ' class="' + c[1] + '"' : '') + '>' + esc(c[0]) + '</th>';
     }).join('');
     var people = [['Name', 'p-name'], ['Title', 'p-title'], ['Department', 'p-dept'], ['Mobile', 'p-mobile'],
-                  ['Expiry date', 'p-expiry']]
+                  ['Issue date', 'p-issued'], ['Expiry date', 'p-expiry']]
       .map(function (f) {
-        var isDate = f[1] === 'p-expiry';
+        var isDate = f[1] === 'p-expiry' || f[1] === 'p-issued';
         return '<div class="fld"><label class="f-lbl" for="' + f[1] + '">' + f[0] + '</label>' +
           '<input class="inp" id="' + f[1] + '" type="' + (isDate ? 'date' : 'text') + '"' +
-          (isDate ? ' placeholder="2027-01-31"' : '') + ' autocomplete="off"></div>';
+          (isDate ? ' placeholder="2027-01-31"' : '') +
+          (f[1] === 'p-issued' ? ' value="' + esc(CLOCK().today()) + '"' : '') + ' autocomplete="off"></div>';
       }).join('') +
       /* The site stays as it was; the zone is part of the permit itself: every
          entry permission is issued for a zone, and "Whole site" keeps a permit
@@ -4373,8 +4374,9 @@
   function permListState() {
     if (!PERM_LIST) {
       PERM_LIST = window.SMAO_PAGED.state({
-        table: 'permissions', select: 'prefix,serial,kind,holder,holder_person_id,expiry_date,signed_by,signed_at,status',
-        order: 'signed_at.desc', search: ['holder', 'purpose', 'signed_by'], key: 'perm'
+        table: 'permissions', select: 'prefix,serial,kind,holder,holder_person_id,issued_at,expiry_date,signed_by,signed_at,status',
+        order: 'signed_at.desc', search: ['holder', 'purpose', 'signed_by'],
+        dateCol: 'issued_at', dateLabel: 'Issue date', key: 'perm'
       });
     }
     return PERM_LIST;
@@ -4412,12 +4414,15 @@
       var table = st.error
         ? '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>'
         : (st.rows.length
-          ? '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Expires</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
+          ? '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Issued</th><th>Expires</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
             st.rows.map(function (r) {
               return '<tr><td class="mono">' + esc(permCodeOf(r)) + '</td>' +
                 '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
                 '<td>' + xref('person', r.holder_person_id, r.holder || '—') + '</td>' +
-                '<td class="mono">' + (r.expiry_date ? esc(fmtDate(r.expiry_date)) : '<span class="muted">no date</span>') + '</td>' +
+                '<td class="mono">' + (r.issued_at ? esc(fmtDate(r.issued_at)) : '<span class="muted">—</span>') + '</td>' +
+                '<td class="mono">' + (r.expiry_date
+                  ? esc(fmtDate(r.expiry_date)) + ' ' + window.SMAO_PAGED.lapseChip(r.expiry_date, 30)
+                  : '<span class="muted">no date</span>') + '</td>' +
                 '<td>' + esc(r.signed_by || '—') + '</td>' +
                 '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td></tr>';
             }).join('') + '</tbody></table></div>'
@@ -5000,14 +5005,16 @@
     if (archive) {
       if (!INC_CLOSED) INC_CLOSED = window.SMAO_PAGED.state({
         table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id',
-        order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'], key: 'inc-arch'
+        order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'],
+        dateCol: 'reported_at', dateLabel: 'Reported', key: 'inc-arch'
       });
       INC_CLOSED.archive = true;
       return INC_CLOSED;
     }
     if (!INC_OPEN) INC_OPEN = window.SMAO_PAGED.state({
       table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id',
-      order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'], key: 'inc-live'
+      order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'],
+      dateCol: 'reported_at', dateLabel: 'Reported', key: 'inc-live'
     });
     return INC_OPEN;
   }
@@ -6270,6 +6277,7 @@
         zone_id: val('p-zone') || null,
         purpose: [val('p-title'), val('p-dept')].filter(Boolean).join(' · '),
         status: 'signed',
+        issued_at: val('p-issued') || new Date().toISOString(),
         expiry_date: val('p-expiry') || null,
         signed_by: (sess2 && sess2.name) || '',
         signed_at: new Date().toISOString(),

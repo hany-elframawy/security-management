@@ -136,7 +136,8 @@
         '<p class="small muted">Clear the filters to see the whole register.</p></div>';
     }
     return '<div class="table-wrap"><table class="data k-table"><thead><tr>' +
-      '<th>Key usage</th><th>Zone</th><th>Key serial</th><th>Layout serial</th><th>Type</th><th>Sub type</th>' +
+      '<th>Key usage</th><th>Zone</th><th>Key serial</th><th>Layout serial</th>' +
+      '<th>Issued on</th><th>Next service</th><th>Type</th><th>Sub type</th>' +
       '<th class="num">Total</th><th class="num">Delivered</th><th class="num">Lost</th><th class="num">Broken</th>' +
       '<th class="num">Stock</th><th></th></tr></thead><tbody>' +
       list.map(function (r) {
@@ -147,6 +148,10 @@
           '<td class="mono muted">' + (r.location_id
             ? '<a class="xref" href="#/locations/' + encodeURIComponent(r.location_id) + '" title="Open the zone this key serves">' + esc(r.layout) + '</a>'
             : esc(r.layout)) + '</td>' +
+          '<td class="mono">' + (r.issued ? esc(window.SMAO_CLOCK.fmtDate(r.issued)) : '<span class="muted">—</span>') + '</td>' +
+          '<td>' + (r.service
+            ? '<span class="mono">' + esc(window.SMAO_CLOCK.fmtDate(r.service)) + '</span> ' + window.SMAO_PAGED.lapseChip(r.service, 30)
+            : '<span class="muted">—</span>') + '</td>' +
           '<td><span class="chip' + (r.type === 'Master' ? ' ok' : '') + '">' + esc(r.type) + '</span></td>' +
           '<td><span class="chip">' + esc(r.sub) + '</span></td>' +
           '<td class="num">' + r.total + '</td>' +
@@ -376,6 +381,7 @@
           '<div class="fld"><label class="f-lbl" for="ke-site">Zone</label><select class="inp" id="ke-site">' + opts(SITES, r.site) + '</select></div>' +
           fld('ke-serial', 'Key serial number', r.serial) +
           fld('ke-layout', 'Key layout serial', r.layout) +
+          fld('ke-issued', 'Issued on', r.issued, 'The day the key was issued and handed over.', 'date') +
           fld('ke-service', 'Next inspection or service', r.service, 'The day this layout is next due for inspection or service.', 'date') +
           '<div class="fld"><label class="f-lbl" for="ke-type">Key type</label><select class="inp" id="ke-type">' + opts(['Master', 'Normal'], r.type) + '</select></div>' +
           '<div class="fld"><label class="f-lbl" for="ke-sub">Sub type</label><select class="inp" id="ke-sub">' + opts(['Metal', 'Card'], r.sub) + '</select></div>' +
@@ -404,7 +410,7 @@
     function n(id) { return toCount(v(id)); }
     return {
       usage: v('ke-usage'), site: v('ke-site'), serial: v('ke-serial'), layout: v('ke-layout'),
-      type: v('ke-type'), sub: v('ke-sub'), service: v('ke-service'),
+      type: v('ke-type'), sub: v('ke-sub'), issued: v('ke-issued'), service: v('ke-service'),
       users: [v('ke-u1'), v('ke-u2'), v('ke-u3')],
       total: n('ke-total'), delivered: n('ke-delivered'), lost: n('ke-lost'), broken: n('ke-broken')
     };
@@ -416,7 +422,7 @@
     function n(id) { return toCount(v(id)); }
     return {
       usage: v('kf-usage'), site: v('kf-site'), serial: v('kf-serial'), layout: v('kf-layout'),
-      type: v('kf-type'), sub: v('kf-sub'), service: v('kf-service'),
+      type: v('kf-type'), sub: v('kf-sub'), issued: v('kf-issued'), service: v('kf-service'),
       users: [v('kf-u1'), v('kf-u2'), v('kf-u3')],
       total: n('kf-total'), delivered: n('kf-delivered'), lost: n('kf-lost'), broken: n('kf-broken')
     };
@@ -591,6 +597,7 @@
           sel('kf-site', 'Zone', SITES, 'From the Zones list.') +
           fld('kf-serial', 'Key serial number', '', 'The number stamped on the key itself.') +
           fld('kf-layout', 'Key layout serial', '', 'The layout this key was cut from.') +
+          fld('kf-issued', 'Issued on', window.SMAO_CLOCK.today(), 'The day the key was issued and handed over.', 'date') +
           fld('kf-service', 'Next inspection or service', '', 'The day this layout is next due for inspection or service.', 'date') +
           sel('kf-type', 'Key type', ['Master', 'Normal']) +
           sel('kf-sub', 'Sub type', ['Metal', 'Card']) +
@@ -645,8 +652,9 @@
   function keyState() {
     if (!K_PAGE) {
       K_PAGE = window.SMAO_PAGED.state({
-        table: 'keys_register', select: 'id,site,usage,serial,layout,location_id,key_type,key_sub,users,total,delivered,lost,broken,next_service_date',
-        order: 'id.asc', search: ['serial', 'layout', 'usage'], key: 'keys', size: 25
+        table: 'keys_register', select: 'id,site,usage,serial,layout,location_id,key_type,key_sub,users,total,delivered,lost,broken,issued_on,next_service_date',
+        order: 'id.asc', search: ['serial', 'layout', 'usage'],
+        dateCol: 'issued_on', dateLabel: 'Issued on', key: 'keys', size: 25
       });
     }
     return K_PAGE;
@@ -677,7 +685,7 @@
           id: r.id, site: r.site || '', usage: r.usage || '', serial: r.serial || '', layout: r.layout || '',
           location_id: r.location_id || '',
           type: r.key_type || '', sub: r.key_sub || '', users: r.users || ['', '', ''],
-          service: r.next_service_date || '',
+          issued: r.issued_on || '', service: r.next_service_date || '',
           total: r.total || 0, delivered: r.delivered || 0, lost: r.lost || 0, broken: r.broken || 0
         });
       });
@@ -735,7 +743,8 @@
           rec.service = e2.service;
           if (kdb && window.SMAO.config.db.writesEnabled && liveKeyRegister()) {
             kdb.updateKey(id, { site: e2.site, usage: e2.usage, serial: e2.serial, layout: e2.layout,
-                key_type: e2.type, key_sub: e2.sub, users: e2.users, next_service_date: e2.service || null,
+                key_type: e2.type, key_sub: e2.sub, users: e2.users, issued_on: e2.issued || null,
+                next_service_date: e2.service || null,
                 total: e2.total, delivered: e2.delivered, lost: e2.lost, broken: e2.broken })
               .then(function () { return kdb.loadKeys(); })
               .then(function () { syncKeysFromDb(); location.hash = '#/keys/' + id; var h = document.getElementById('view'); if (h) h.innerHTML = view().html; })
@@ -767,7 +776,8 @@
           return;
         }
         var row = { id: nextKeyId(), site: e3.site, usage: e3.usage, serial: e3.serial, layout: e3.layout,
-                    key_type: e3.type, key_sub: e3.sub, users: e3.users, next_service_date: e3.service || null,
+                    key_type: e3.type, key_sub: e3.sub, users: e3.users, issued_on: e3.issued || null,
+                    next_service_date: e3.service || null,
                     total: e3.total, delivered: e3.delivered, lost: e3.lost, broken: e3.broken };
         kdb2.createKey(row).then(function () { return kdb2.loadKeys(); })
           .then(function () {
@@ -865,7 +875,7 @@
       KEYS.push({
         id: r.id, site: r.site || '', usage: r.usage || '', serial: r.serial || '', layout: r.layout || '',
         type: r.key_type || '', sub: r.key_sub || '', users: r.users || ['', '', ''],
-        service: r.next_service_date || '',
+        issued: r.issued_on || '', service: r.next_service_date || '',
         total: r.total || 0, delivered: r.delivered || 0, lost: r.lost || 0, broken: r.broken || 0
       });
     });

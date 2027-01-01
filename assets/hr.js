@@ -413,7 +413,7 @@
           table: 'manpower_people',
           select: 'code,sn,first_name,middle_name,family_name,role,site,status,hire_date,resigned_on,shift_code,contact,original_code,is_sample',
           order: 'resigned_on.desc', search: ['first_name', 'middle_name', 'family_name', 'code', 'role'],
-          filters: 'status=eq.resigned', key: 'staff-arch'
+          filters: 'status=eq.resigned', dateCol: 'resigned_on', dateLabel: 'Left on', key: 'staff-arch'
         });
       }
       return ARCH_PAGE;
@@ -422,7 +422,8 @@
       STAFF_PAGE = window.SMAO_PAGED.state({
         table: 'manpower_people',
         select: 'code,sn,first_name,middle_name,family_name,role,site,status,hire_date,resigned_on,shift_code,contact,original_code,is_sample',
-        order: 'sn.asc', search: ['first_name', 'middle_name', 'family_name', 'code', 'role'], key: 'staff'
+        order: 'sn.asc', search: ['first_name', 'middle_name', 'family_name', 'code', 'role'],
+        dateCol: 'hire_date', dateLabel: 'Hired', key: 'staff'
       });
     }
     return STAFF_PAGE;

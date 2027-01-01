@@ -306,7 +306,7 @@
     if (!LB_LIST) {
       LB_LIST = window.SMAO_PAGED.state({
         table: 'logbooks', select: '*', order: 'day_date.desc,shift_code.asc',
-        search: ['deputy_name'], key: 'lb-manage'
+        search: ['deputy_name'], dateCol: 'day_date', dateLabel: 'Shift day', key: 'lb-manage'
       });
     }
     return LB_LIST;
@@ -567,7 +567,7 @@
       key = window.SMAO_PAGED.state({
         table: 'handover_tasks_live', select: '*',
         order: kind === 'pending' ? 'deadline_date.asc' : 'deadline_date.desc',
-        search: ['task', 'owner_name'], key: 'ho-' + kind
+        search: ['task', 'owner_name'], dateCol: 'deadline_date', dateLabel: 'Deadline', key: 'ho-' + kind
       });
       if (kind === 'pending') HO_PEND = key;
       else if (kind === 'closed') HO_CLOSED = key;
