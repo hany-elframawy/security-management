@@ -207,6 +207,12 @@
           '<input class="inp dt-time" type="text" inputmode="numeric" maxlength="5" data-rrtime="' + f.id + '" placeholder="HH:MM" value="' + esc(t) + '">' +
           '<span class="dt-hint">Cairo time, 24h</span></div>';
         break;
+      case 'yesno':
+        control = '<div class="radio-row">' + [['yes', 'Yes'], ['no', 'No']].map(function (o) {
+          return '<label><input type="radio" name="' + id + '" data-rrfield="' + f.id + '" value="' + o[0] + '"' +
+            (String(v) === o[0] ? ' checked' : '') + '> ' + o[1] + '</label>';
+        }).join('') + '</div>';
+        break;
       case 'select':
         control = '<select class="inp"' + attrs + '><option value="">Select</option>' +
           f.options.map(function (o) {
@@ -229,8 +235,8 @@
         control = '<input class="inp" type="text" autocomplete="off"' + attrs + ' data-person-picker="1" data-registry="company" value="' + esc(v) + '">';
         break;
       case 'file':
-        control = '<input class="inp" type="file"' + attrs + '>' +
-          (v ? '<p class="f-hint">Attached: ' + esc(v) + '</p>' : '');
+        control = '<input class="inp" type="text"' + attrs + ' value="' + esc(v) + '" placeholder="Name of the document held on file">' +
+          '<p class="f-hint">The document is named here. The file itself is not stored yet, so its verification is declared below.</p>';
         break;
       case 'money':
         control = '<div class="money"><input class="inp" type="number" step="0.01" min="0"' + attrs + ' value="' + esc(v) + '">' +
@@ -243,6 +249,17 @@
       control + hint + '</div>';
   }
 
+  var DECL_FIELDS = [
+    { id: 'attachments_checked', label: 'Attachments checked and verified', type: 'yesno', wide: true,
+      hint: 'Declared by the person who checked the document named on this record' },
+    { id: 'checked_by', label: 'Checked by', type: 'text' },
+    { id: 'checked_on', label: 'Date checked', type: 'date' }
+  ];
+
+  function hasDocs(k) {
+    return k.fields.some(function (f) { return f.type === 'file'; });
+  }
+
   function formHtml(kind, row) {
     var k = KINDS[kind];
     var scored = k.scored;
@@ -250,6 +267,7 @@
       '<div class="sub">' + esc(k.name) + '</div></div></div>' +
       '<div class="card-body"><div class="f-grid">' +
       k.fields.map(function (f) { return fieldHtml(f, row); }).join('') +
+      (hasDocs(k) ? DECL_FIELDS.map(function (f) { return fieldHtml(f, row); }).join('') : '') +
       (scored ? '<div class="fld wide"><label class="f-lbl">Score on the 5 by 5 matrix</label>' +
         '<div class="f-grid" style="margin:0">' +
         '<div class="fld"><label class="f-lbl" for="f-likelihood">Likelihood (1-5)</label>' +
@@ -356,7 +374,12 @@
 
   function values(kind) {
     var k = KINDS[kind], out = {}, missing = [];
-    k.fields.forEach(function (f) {
+    (hasDocs(k) ? k.fields.concat(DECL_FIELDS) : k.fields).forEach(function (f) {
+      if (f.type === 'yesno') {
+        var picked = document.querySelector('input[name="f-' + f.id + '"]:checked');
+        if (picked) out[f.id] = picked.value;
+        return;
+      }
       var el = document.getElementById('f-' + f.id);
       if (!el) return;
       if (f.type === 'file') {
@@ -391,6 +414,19 @@
       return;
     }
     var data = Object.assign({}, v.values);
+    if (hasDocs(k)) {
+      var named = k.fields.some(function (f) { return f.type === 'file' && v.values[f.id]; });
+      if (named && String(v.values.attachments_checked || '') !== 'yes') {
+        var md = document.getElementById('rr-msg');
+        if (md) md.textContent = 'A document is named on this record: tick that it was checked and verified, with who checked it and when. Nothing was saved.';
+        return;
+      }
+      if (named && (!v.values.checked_by || !v.values.checked_on)) {
+        var md2 = document.getElementById('rr-msg');
+        if (md2) md2.textContent = 'The declaration needs who checked the document and the date it was checked. Nothing was saved.';
+        return;
+      }
+    }
     var row = {
       kind: kind,
       title: String(v.values[k.titleField] || k.name).slice(0, 200),

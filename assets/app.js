@@ -4288,7 +4288,7 @@
     var t = typeOf(templateId) || { id: templateId, name: (sub ? sub.name : templateId), blurb: '' };
     var mainCat = sub ? catById(sub.parent_id) : null;
     crumbsFor(['Security incident report', sub ? sub.name : t.name]);
-    var schema = withPerson(FORM_SCHEMA[t.id]) || [];
+    var schema = withDocs(withPerson(FORM_SCHEMA[t.id])) || [];
     var head = '<div class="page-head"><div>' +
         '<p class="eyebrow">Security incident report</p>' +
         '<h1>' + esc(sub ? sub.name : t.name) + '</h1>' +
@@ -4389,6 +4389,26 @@
       hint: 'Leave it empty if there is no badge or ID' }
   ] };
 
+  /* A report that names photos or documents carries a declaration instead of an
+     upload: the file itself is not stored yet, so the person who checked it says
+     so, with the date, on the record. */
+  var DOC_SECTION = { id: 'docs', title: 'Attachments checked', fields: [
+    { id: 'attachments_checked', label: 'Attachments checked and verified', type: 'yesno', wide: true,
+      hint: 'Yes once the photos and documents named on this report have been checked against the record' },
+    { id: 'checked_by', label: 'Checked by', type: 'text' },
+    { id: 'checked_on', label: 'Date checked', type: 'date' }
+  ] };
+
+  function withDocs(schema) {
+    if (!schema || !schema.length) return schema;
+    var names = schema.some(function (sec) {
+      return sec.fields.some(function (f) { return f.type === 'files'; });
+    });
+    if (!names) return schema;
+    if (schema.some(function (sec) { return sec.id === 'docs'; })) return schema;
+    return schema.concat([DOC_SECTION]);
+  }
+
   function withPerson(schema) {
     if (!schema || !schema.length) return schema;
     if (schema[0].id !== 'incident') return schema;
@@ -4398,7 +4418,7 @@
 
   function renderForm(t, schema, refCode) {
     touchedFields = {};
-    schema = withPerson(schema) || [];
+    schema = withDocs(withPerson(schema)) || [];
     /* The preview carries the code the save will actually use: the
        subcategory's code when a subcategory was chosen. */
     var ref = (refCode || t.code) + '-' + CLOCK().today().slice(0, 4) + '-0001';
@@ -5238,7 +5258,7 @@
   /* The detail of a saved report is printed from its own template: every field
      that carries a value, under its section heading. Nothing is typed twice. */
   function detailBlock(rec) {
-    var schema = withPerson(FORM_SCHEMA[rec.type]);
+    var schema = withDocs(withPerson(FORM_SCHEMA[rec.type]));
     var data = rec.fields || {};
     if (!schema) {
       var keys = Object.keys(data).filter(function (k) { return data[k] !== '' && data[k] !== null; });
@@ -6124,7 +6144,7 @@
       var st = typeOf(el.getAttribute('data-type'));
       var chosenSub = subByCode(el.getAttribute('data-sub'));
       var chosenMain = chosenSub ? catById(chosenSub.parent_id) : null;
-      var schema2 = withPerson(FORM_SCHEMA[st.id]) || [];
+      var schema2 = withDocs(withPerson(FORM_SCHEMA[st.id])) || [];
       /* A report that says nothing is not a report. Every field marked required
          has to carry a value before anything is written, and the ones still
          empty are named on the screen. */

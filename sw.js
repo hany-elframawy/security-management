@@ -1,9 +1,9 @@
 /* Caches the app shell only. Record data is never cached or served from here:
    every /rest/ and /auth/ request belongs to Supabase on another origin and is
    passed straight through to the network. */
-var SHELL = 'smao-shell-v33';
+var SHELL = 'smao-shell-v34';
 var FILES = ['./', './index.html', './config.js',
-  './assets/app.js?v=142', './assets/clock.js?v=1', './assets/paged.js?v=2', './assets/inspections.js?v=2', './assets/people.js?v=5', './assets/riskreg.js?v=1', './assets/annual.js?v=2', './assets/app.css?v=45', './assets/roster.css', './assets/stamp.css',
+  './assets/app.js?v=143', './assets/clock.js?v=1', './assets/paged.js?v=2', './assets/inspections.js?v=2', './assets/people.js?v=5', './assets/riskreg.js?v=2', './assets/annual.js?v=2', './assets/app.css?v=45', './assets/roster.css', './assets/stamp.css',
   './assets/hr.js?v=32', './assets/logbook.js?v=16', './assets/policy.js?v=13',
   './assets/keys.js?v=14', './assets/accounts.js?v=2', './assets/emergency.js?v=4',
   './assets/due.js?v=4', './assets/monthly.js?v=2', './manifest.webmanifest'];
