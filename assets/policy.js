@@ -109,12 +109,29 @@
       if (state.status === 'approval' && d.status !== 'awaiting_om' && d.status !== 'awaiting_ceo') return false;
     }
     if (state.owner !== 'all' && (d.owner_name || '') !== state.owner) return false;
+    if (state.due) {
+      if (!d.review_due) return false;
+      var t = P.todayKey();
+      if (String(d.review_due).slice(0, 10) > t.add60) return false;
+    }
     var q = state.q.trim().toLowerCase();
     if (!q) return true;
     return [d.number, d.title, d.owner_name, d.body, d.statement].join(' ').toLowerCase().indexOf(q) >= 0;
   }
 
+  /* The two registers. The route decides which one is open; each shows only its
+     own kind, so a policy register holds policies and a procedure register holds
+     procedures, and nothing has to be filtered by hand. */
+  function lock() {
+    var path = (location.hash || '').replace(/^#/, '');
+    if (/^\/policy\/procedures/.test(path)) return 'procedure';
+    if (/^\/policy(\/|$)/.test(path)) return 'policy';
+    return null;
+  }
+
   function listView() {
+    var lk = lock();
+    state.kind = lk || 'all';
     var docs = current(state.docs);
     var shown = docs.filter(matches);
     var pol = docs.filter(function (d) { return d.kind === 'policy'; });
@@ -128,7 +145,7 @@
         '<td><a href="#/policy/' + esc(d.id) + '"><strong>' + esc(d.title) + '</strong></a>' +
           (parent ? '<div class="small muted">serves ' + esc(parent.number) + ' ' + esc(parent.title) + '</div>' : '') + '</td>' +
         '<td>' + esc(d.owner_name || '—') + '</td>' +
-        '<td class="muted">' + esc(d.last_reviewed ? day(d.last_reviewed) : '—') + '</td>' +
+        '<td class="muted">' + esc(d.review_due ? day(d.review_due) : (d.last_reviewed ? day(d.last_reviewed) : '—')) + '</td>' +
         '<td>Rev ' + d.revision + '</td>' +
         '<td>' + chip(d.status) + '</td>' +
         '<td class="num">' + ackCount(d) + '</td></tr>';
@@ -138,8 +155,12 @@
       ? shown.map(row).join('')
       : '<tr><td colspan="7" class="muted">Nothing matches. Clear the search, or write the first policy above.</td></tr>';
 
-    return '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Policies and procedures</h1>' +
-        '<p class="lede">Every controlled policy and procedure in one list: number, owner, last review and status. Open one to read it, record that you have read it, or print it.</p></div></div>' +
+    return '<div class="page-head"><div><p class="eyebrow">Policy and procedures</p><h1>' +
+        (lk === 'procedure' ? 'Procedures' : 'Policy') + '</h1>' +
+        '<p class="lede">' + (lk === 'procedure'
+          ? 'Every procedure with the policy it serves. Open one to read its steps.'
+          : 'Every policy with its owner, its next review and its status. Open one to read it, see the procedures underneath it, and who has read it.') +
+        '</p></div></div>' +
       '<div class="po-top">' +
         '<div class="po-tile"><span class="k">Policies</span><span class="v">' + pol.length + '</span></div>' +
         '<div class="po-tile"><span class="k">Procedures</span><span class="v">' + pro.length + '</span></div>' +
@@ -147,17 +168,20 @@
         '<div class="po-tile"><span class="k">Approved</span><span class="v">' + approved.length + '</span></div>' +
       '</div>' +
       '<div class="actions k-topact no-print">' +
-        '<a class="btn btn-accent" href="#/policy/new/policy">' + (canEdit() ? 'New policy' : 'New policy') + '</a>' +
-        '<a class="btn" href="#/policy/new/procedure">New procedure</a>' +
+        (lk === 'procedure'
+          ? '<a class="btn btn-accent" href="#/policy/new/procedure">New procedure</a>'
+          : '<a class="btn btn-accent" href="#/policy/new/policy">New policy</a>') +
         '<button class="btn btn-ghost" data-po="print">Print the list</button>' +
       '</div>' +
       '<section class="card"><div class="card-head"><div><h2>Search</h2>' +
         '<div class="sub">By number, title, owner or a word in the text</div></div></div>' +
         '<div class="card-body"><div class="po-tools">' +
           '<input class="inp" id="po-q" type="search" placeholder="POL-SEC-01, fire, evacuation…" value="' + esc(state.q) + '" aria-label="Search documents">' +
-          '<select class="inp" id="po-kind" aria-label="Kind"><option value="all">Policies and procedures</option>' +
+          (lk ? '' : '<select class="inp" id="po-kind" aria-label="Kind"><option value="all">Policies and procedures</option>' +
             '<option value="policy"' + (state.kind === 'policy' ? ' selected' : '') + '>Policies only</option>' +
-            '<option value="procedure"' + (state.kind === 'procedure' ? ' selected' : '') + '>Procedures only</option></select>' +
+            '<option value="procedure"' + (state.kind === 'procedure' ? ' selected' : '') + '>Procedures only</option></select>') +
+          '<label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="po-due"' +
+            (state.due ? ' checked' : '') + '> Reviews due in 60 days</label>' +
           '<select class="inp" id="po-status" aria-label="Status"><option value="all">Any status</option>' +
             '<option value="approved"' + (state.status === 'approved' ? ' selected' : '') + '>Approved</option>' +
             '<option value="draft"' + (state.status === 'draft' ? ' selected' : '') + '>Draft</option>' +
@@ -171,11 +195,19 @@
         '<div class="sub">Newest revision of each number</div></div>' +
         '<div class="right">' + (canEdit() ? '<span class="chip ok">You can write here</span>' : '<span class="chip">Read only</span>') + '</div></div>' +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Number</th><th>Title</th><th>Owner</th>' +
-        '<th>Last review</th><th>Revision</th><th>Status</th><th class="num">Have read</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<th>Next review</th><th>Revision</th><th>Status</th><th class="num">Have read</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<div class="card-foot"><span class="small muted">A draft is yours until it is approved. Approving needs the Operations Manager and then the Executive Director.</span></div></section>';
   }
 
-  window.SMAO_POLICY = { state: state, load: load, listView: listView, esc: esc, chip: chip, day: day, stamp: stamp, req: req, canEdit: canEdit, sess: sess };
+  /* Today and today plus sixty, as calendar days on the site's clock. */
+  function todayKey() {
+    var t = (window.SMAO_CLOCK && window.SMAO_CLOCK.today) ? window.SMAO_CLOCK.today() : new Date().toISOString().slice(0, 10);
+    var d = new Date(t + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + 60);
+    return { today: String(t).slice(0, 10), add60: d.toISOString().slice(0, 10) };
+  }
+
+  window.SMAO_POLICY = { state: state, load: load, listView: listView, esc: esc, chip: chip, day: day, stamp: stamp, req: req, canEdit: canEdit, sess: sess, todayKey: todayKey };
 })();
 /* ── the document, the form, and the actions ────────────────────────────── */
 (function () {
@@ -286,6 +318,7 @@
       : '<p class="muted">No text yet. ' + (P.canEdit() ? 'Use Edit to write it or upload a Word file.' : '') + '</p>';
     return '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/policy">All documents</a>' +
         (P.canEdit() ? '<a class="btn" href="#/policy/' + esc(d.id) + '/edit">Edit</a>' : '') +
+        (P.canEdit() ? '<button class="btn" data-po="amend" data-id="' + esc(d.id) + '">Amend</button>' : '') +
         '<button class="btn btn-accent" data-po="print">Print or save as PDF</button></div>' +
       '<section class="card po-doc"><div class="card-head"><div>' +
         '<div class="po-num">' + esc(d.number) + ' · revision ' + d.revision + ' · ' + (d.kind === 'policy' ? 'Policy' : 'Procedure') + '</div>' +
@@ -512,6 +545,47 @@
     }).catch(function (err) { el.disabled = false; window.alert(err.message); });
   }
 
+  /* Amending never overwrites an approved document. It opens a new revision as a
+     draft, and the revision it came from stays readable, marked superseded. */
+  function amend(el) {
+    var id = el.getAttribute('data-id');
+    var d = state.docs.filter(function (x) { return x.id === id; })[0];
+    if (!d) return;
+    var ok = window.confirm('Start revision ' + (d.revision + 1) + ' of ' + d.number +
+      '? The current revision stays readable and is marked superseded when the new one is in force.');
+    if (!ok) return;
+    el.disabled = true;
+    var row = {
+      kind: d.kind, number: d.number, title: d.title, revision: d.revision + 1,
+      status: 'draft', owner_name: d.owner_name, body: d.body,
+      parent_id: d.parent_id, review_due: d.review_due, last_reviewed: d.last_reviewed
+    };
+    P.req('policy_documents', { method: 'POST', headers: { Prefer: 'return=representation' }, body: [row] })
+      .then(function (rows) {
+        var made = rows && rows[0];
+        if (!made) throw new Error('The new revision was not created.');
+        var steps = (d.steps || []).map(function (st) {
+          return { document_id: made.id, position: st.position, text: st.text };
+        });
+        /* the revision this one came from points at it, so the history reads
+           forwards as well as backwards */
+        return P.req('policy_documents?id=eq.' + encodeURIComponent(d.id), {
+          method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { superseded_by: made.id }
+        }).then(function () {
+          if (!steps.length) return made;
+          return P.req('policy_steps', { method: 'POST', headers: { Prefer: 'return=representation' }, body: steps })
+            .then(function () { return made; });
+        });
+      })
+      .then(function (made) {
+        return P.load().then(function () {
+          location.hash = '#/policy/' + made.id + '/edit';
+          if (window.SMAO && window.SMAO.route) window.SMAO.route();
+        });
+      })
+      .catch(function (err) { el.disabled = false; window.alert(err.message); });
+  }
+
   function bind() {
     if (bound) return;
     bound = true;
@@ -540,6 +614,12 @@
         if (host) host.innerHTML = P.listView();
         return;
       }
+      if (id === 'po-due') {
+        state.due = !!e.target.checked;
+        var host2 = document.getElementById('view');
+        if (host2) host2.innerHTML = P.listView();
+        return;
+      }
       if (id === 'pof-status') { state.status = e.target.value; return; }
       if (id === 'pof-owner') { state.owner = e.target.value; return; }
       if ((id === 'po-docx' || id === 'pof-docx') && e.target.files && e.target.files[0]) {
@@ -561,6 +641,7 @@
       if (what === 'print') { window.print(); return; }
       if (what === 'save') { save(el); return; }
       if (what === 'ack') { acknowledge(el); return; }
+      if (what === 'amend') { amend(el); return; }
     });
   }
 
