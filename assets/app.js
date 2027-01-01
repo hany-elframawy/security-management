@@ -1373,7 +1373,7 @@
     if (!id) return label;
     var href = kind === 'person' ? '#/people/' + encodeURIComponent(id)
       : kind === 'shift' ? '#/roster'
-      : '#/locations';
+      : '#/locations/' + encodeURIComponent(id);
     return '<a class="xref" href="' + href + '" title="Open the ' + kind + ' record">' + label + '</a>';
   }
 
@@ -1508,6 +1508,8 @@
       crumb: ['Account', 'My password'] },
     { re: /^\/policy(\/.*)?$/,      view: viewPolicy,      nav: 'policy',      title: 'Policies and procedures',
       crumb: ['Workspace', 'Policies and procedures'] },
+    { re: /^\/locations\/([^\/]+)$/, view: viewZone,      nav: 'locations',   title: 'Zone',
+      crumb: ['Settings', 'Zones', 'Zone'] },
     { re: /^\/locations$/,          view: viewLocations,   nav: 'locations',   title: 'Zones',
       crumb: ['Settings', 'Zones'] },
     { re: /^\/keys(\/.*)?$/,       view: viewKeys,        nav: 'keys',        title: 'Keys Management',
@@ -3721,6 +3723,111 @@
   function viewHandover() {
     if (window.SMAO_LOGBOOK) return window.SMAO_LOGBOOK.view((location.hash || '').replace(/^#/, ''));
     return { title: 'Shift handover record', html: '<section class="card"><div class="card-body"><p>The handover record could not load.</p></div></section>' };
+  }
+
+  /* One zone, on its own page: the zone, and everything attached to it in one
+     place. Each row opens the record it names. A register that carries no zone
+     says so here rather than pretending it belongs. */
+  function viewZone(params) {
+    var id = params && params[1] ? decodeURIComponent(params[1]) : '';
+    return {
+      title: 'Zone',
+      html: '<div class="page-head"><div><p class="eyebrow">Settings · Zones</p><h1>Zone</h1></div>' +
+        '<div class="actions"><a class="btn btn-ghost" href="#/locations">All zones</a></div></div>' +
+        '<div id="zone-body"><p class="muted">Reading the zone…</p></div>',
+      after: function () { loadZone(id); }
+    };
+  }
+
+  function loadZone(id) {
+    var box = document.getElementById('zone-body');
+    if (!box) return;
+    var sess = AUTH.session();
+    var q = function (path) { return window.fetch(DB.url(path), { headers: DB.h(sess) }).then(function (r) { return r.json(); }); };
+    var enc = encodeURIComponent(id);
+    Promise.all([
+      q('locations?id=eq.' + enc + '&select=*'),
+      q('incidents?select=reference,type,status,summary,reported_at&location_id=eq.' + enc + '&order=reported_at.desc&limit=1000'),
+      q('keys_register?select=id,usage,serial,layout,total,delivered&location_id=eq.' + enc + '&order=id.asc&limit=1000'),
+      q('inspections?select=id,inspection_date,subject,kind,inspector&zone_id=eq.' + enc + '&order=inspection_date.desc&limit=1000'),
+      q('handover_tasks?select=id,task,owner_name,responsible_day,responsible_shift,status&order=created_at.desc&limit=1000')
+    ]).then(function (r) {
+      var zone = (r[0] || [])[0];
+      if (!zone) {
+        box.innerHTML = '<section class="card"><div class="card-body"><p>That zone is not on the register.</p>' +
+          '<p><a class="btn btn-ghost" href="#/locations">All zones</a></p></div></section>';
+        return;
+      }
+      var incidents = r[1] || [], keys = r[2] || [], inspections = r[3] || [], handovers = r[4] || [];
+      var permits = [];
+      var permsQ = q('permissions?select=prefix,serial,kind,holder,site,issued_at&site=ilike.' + encodeURIComponent(zone.name) + '&order=issued_at.desc&limit=1000');
+      permsQ.then(function (rows) {
+        permits = rows || [];
+        paintZone(zone, incidents, keys, inspections, permits, handovers);
+      }).catch(function () { paintZone(zone, incidents, keys, inspections, [], handovers); });
+    }).catch(function (e) {
+      box.innerHTML = '<section class="card"><div class="card-body"><p>The zone could not be read: ' + esc(e.message) + '</p></div></section>';
+    });
+  }
+
+  function paintZone(zone, incidents, keys, inspections, permits, handovers) {
+    var box = document.getElementById('zone-body');
+    if (!box) return;
+    var card = function (title, count, note, head, rows, empty) {
+      return '<section class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>' + esc(title) + '</h2>' +
+        '<div class="sub">' + esc(note) + '</div></div><div class="right"><span class="chip">' + count + '</span></div></div>' +
+        (rows.length
+          ? '<div class="table-wrap"><table class="data"><thead><tr>' + head + '</tr></thead><tbody>' + rows.join('') + '</tbody></table></div>'
+          : '<div class="card-body"><p class="muted">' + esc(empty) + '</p></div>') + '</section>';
+    };
+    var incidentRows = incidents.map(function (x) {
+      return '<tr><td class="mono">' + esc(x.reference) + '</td><td>' + esc(x.summary || 'Untitled incident') + '</td>' +
+        '<td>' + statusChip(x.status) + '</td><td class="muted">' + esc(fmtStamp(x.reported_at)) + '</td>' +
+        '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' +
+        esc(x.reference) + '">Open report</a></td></tr>';
+    });
+    var keyRows = keys.map(function (x) {
+      return '<tr><td class="mono">' + esc(x.id) + '</td><td>' + esc(x.usage) + '</td><td>' + esc(x.serial) + '</td>' +
+        '<td class="muted">' + esc(x.layout) + '</td><td class="num">' + (x.total || 0) + '</td>' +
+        '<td class="right"><a class="btn btn-sm btn-ghost" href="#/keys/' + encodeURIComponent(x.id) + '">Open the key</a></td></tr>';
+    });
+    var inspectionRows = inspections.map(function (x) {
+      return '<tr><td class="mono">' + esc(fmtDate(x.inspection_date)) + '</td><td>' + esc(x.subject) + '</td>' +
+        '<td>' + esc(x.kind || '—') + '</td><td>' + esc(x.inspector || '—') + '</td>' +
+        '<td class="right"><a class="btn btn-sm btn-ghost" href="#/inspections">Open the register</a></td></tr>';
+    });
+    var permitRows = permits.map(function (x) {
+      return '<tr><td class="mono">' + esc((x.prefix || '') + '-' + ('000' + x.serial).slice(-4)) + '</td>' +
+        '<td>' + esc((PERMS[x.kind] && PERMS[x.kind].short) || x.kind) + '</td>' +
+        '<td>' + (x.holder ? '<a class="xref" href="#/people">' + esc(x.holder) + '</a>' : '—') + '</td>' +
+        '<td class="muted">' + esc(fmtDate(x.issued_at)) + '</td>' +
+        '<td class="right"><a class="btn btn-sm btn-ghost" href="#/permissions">Open the register</a></td></tr>';
+    });
+    var handoverRows = handovers.filter(function (t) { return t.status !== 'closed'; }).slice(0, 25).map(function (t) {
+      return '<tr><td>' + esc(t.task) + '</td><td>' + esc(t.owner_name || '—') + '</td>' +
+        '<td class="mono">' + esc(t.responsible_day || '') + '</td><td>' + esc(t.responsible_shift || '') + '</td>' +
+        '<td class="right"><a class="btn btn-sm btn-ghost" href="#/handover/report">Open the handover report</a></td></tr>';
+    });
+    box.innerHTML =
+      '<section class="card" style="margin-bottom:16px"><div class="card-head"><div><h2>' + esc(zone.name) + '</h2>' +
+        '<div class="sub">' + esc(zone.address || 'No address recorded') + (zone.contact ? ' · ' + esc(zone.contact) : '') + '</div></div>' +
+        '<div class="right"><span class="chip ok">Active</span></div></div>' +
+      '<div class="card-body"><div class="kpis">' +
+        '<div class="kpi"><div class="k-k">Incidents</div><div class="k-v">' + incidents.length + '</div></div>' +
+        '<div class="kpi"><div class="k-k">Keys</div><div class="k-v">' + keys.length + '</div></div>' +
+        '<div class="kpi"><div class="k-k">Inspections</div><div class="k-v">' + inspections.length + '</div></div>' +
+        '<div class="kpi"><div class="k-k">Permits</div><div class="k-v">' + permits.length + '</div></div>' +
+      '</div><p class="small muted" style="margin:10px 0 0">Everything below is attached to this zone by its reference, not by a typed name.</p></div></section>' +
+      card('Incidents in this zone', incidents.length, 'Read from the incident register by zone reference',
+        '<th>Code</th><th>Incident</th><th>Status</th><th>Reported</th><th></th>', incidentRows, 'No incident is recorded against this zone.') +
+      card('Keys for this zone', keys.length, 'Read from the key register by zone reference',
+        '<th>Key</th><th>Usage</th><th>Serial</th><th>Layout</th><th class="num">Total</th><th></th>', keyRows, 'No key is recorded for this zone.') +
+      card('Inspections of this zone', inspections.length, 'Read from the inspection register by zone reference',
+        '<th>Date</th><th>Subject</th><th>Kind</th><th>Inspector</th><th></th>', inspectionRows, 'No inspection is recorded against this zone.') +
+      card('Permits naming this zone', permits.length, 'A permit carries the site it names; this lists the ones that name this zone',
+        '<th>Serial</th><th>Kind</th><th>Holder</th><th>Issued</th><th></th>', permitRows, 'No permit names this zone.') +
+      card('Shift handovers', handoverRows.length, 'Handover tasks are held by a shift, not by a zone, so this is what is open now',
+        '<th>Task</th><th>Owner</th><th>Day</th><th>Shift</th><th></th>', handoverRows, 'No handover task is open.');
   }
 
   function viewLocations() {
