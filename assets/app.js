@@ -6101,7 +6101,7 @@
      them; if the read fails the app still opens and says so. */
   route();
   if (CONFIG.db.mode === 'supabase' && AUTH.session()) {
-    Promise.all([DB.load(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
+    Promise.all([DB.load(), DB.loadCategories(), DB.loadIncidentCounts(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
       .then(function () { return loadAccountsFromDb(); })
     .then(function () { return window.SMAO_POLICY ? window.SMAO_POLICY.load() : null; })
     .then(function () { return window.SMAO_EMERGENCY ? window.SMAO_EMERGENCY.load() : null; })
