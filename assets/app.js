@@ -4294,7 +4294,7 @@
       /* The site stays as it was; the zone is part of the permit itself: every
          entry permission is issued for a zone, and "Whole site" keeps a permit
          that covers everything valid. */
-      '<div class="fld"><label class="f-lbl" for="p-zone">Zone this permission covers <span class="req">*</span></label>' +
+      '<div class="fld span2"><label class="f-lbl" for="p-zone">Zone this permission covers <span class="req">*</span></label>' +
         '<select class="inp" id="p-zone" required aria-required="true">' +
         '<option value="">Whole site</option>' +
         activeLocations().map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>'; }).join('') +

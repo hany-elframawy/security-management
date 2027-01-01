@@ -764,6 +764,7 @@ body.signed-out #view{max-width:none}
 .perm-title{font-size:20px;font-weight:700;letter-spacing:-.01em;color:var(--navy-900,#0f1a2b)}
 .perm-serial{font-family:var(--mono);font-size:13px;color:var(--muted);letter-spacing:.08em;margin-top:6px}
 .perm-people{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px;margin-bottom:20px}
+.perm-people .fld.span2{grid-column:span 2}
 .perm-items td{padding:6px 8px;vertical-align:middle}
 .perm-items th.sn,.perm-items td.sn{width:56px}
 .perm-items th.qty,.perm-items td.qty{width:150px}
