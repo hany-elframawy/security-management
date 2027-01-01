@@ -3766,7 +3766,7 @@
             '<button class="btn btn-ghost" data-inc-clear="1">Choose another type</button>' +
           '</div>' +
           '<div id="save-msg" class="small" style="margin-bottom:8px" hidden></div>' +
-          renderForm(tt, schema)
+          renderForm(tt, schema, chosenSub.code)
         : '<div class="notice warn"><div><strong>This subcategory has no form yet</strong>' +
             '<p>Its template is ' + esc(tplId) + '. Set a template on the category row and the form appears here.</p></div></div>';
     }
@@ -4159,7 +4159,7 @@
     return {
       title: t.name,
       html: head +
-        '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema) + '</div>' +
+        '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema, sub ? sub.code : null) + '</div>' +
         '<div class="form-actions">' +
           '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id + '">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
@@ -4187,9 +4187,11 @@
     return schema.reduce(function (n, sec) { return n + sec.fields.length; }, 0);
   }
 
-  function renderForm(t, schema) {
+  function renderForm(t, schema, refCode) {
     touchedFields = {};
-    var ref = t.code + '-' + new Date().getFullYear() + '-0001';
+    /* The preview carries the code the save will actually use: the
+       subcategory's code when a subcategory was chosen. */
+    var ref = (refCode || t.code) + '-' + CLOCK().today().slice(0, 4) + '-0001';
     var sections = schema.map(function (sec, i) {
       var required = sec.fields.filter(function (f) { return f.required; }).length;
       return '<section class="card f-section"' +
