@@ -1365,6 +1365,18 @@
      types; this is only what the identity provider stores. */
   var ACCOUNT_DOMAIN = 'smao-app.com';
 
+  /* A typed name beside the reference it resolves to. The name stays exactly
+     as it was written on the record; the reference opens the record it points
+     at. Where nothing resolved, the name is shown plainly. */
+  function xref(kind, id, text) {
+    var label = esc(text || '—');
+    if (!id) return label;
+    var href = kind === 'person' ? '#/people/' + encodeURIComponent(id)
+      : kind === 'shift' ? '#/roster'
+      : '#/locations';
+    return '<a class="xref" href="' + href + '" title="Open the ' + kind + ' record">' + label + '</a>';
+  }
+
   function typeOf(id) {
     return INCIDENT_TYPES.filter(function (t) { return t.id === id; })[0] || null;
   }
@@ -4236,7 +4248,7 @@
   function permListState() {
     if (!PERM_LIST) {
       PERM_LIST = window.SMAO_PAGED.state({
-        table: 'permissions', select: 'prefix,serial,kind,holder,expiry_date,signed_by,signed_at,status',
+        table: 'permissions', select: 'prefix,serial,kind,holder,holder_person_id,expiry_date,signed_by,signed_at,status',
         order: 'signed_at.desc', search: ['holder', 'purpose', 'signed_by'], key: 'perm'
       });
     }
@@ -4279,7 +4291,7 @@
             st.rows.map(function (r) {
               return '<tr><td class="mono">' + esc((r.prefix || '') + '-' + ('000' + r.serial).slice(-4)) + '</td>' +
                 '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
-                '<td>' + esc(r.holder || '—') + '</td>' +
+                '<td>' + xref('person', r.holder_person_id, r.holder || '—') + '</td>' +
                 '<td class="mono">' + (r.expiry_date ? esc(fmtDate(r.expiry_date)) : '<span class="muted">no date</span>') + '</td>' +
                 '<td>' + esc(r.signed_by || '—') + '</td>' +
                 '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td></tr>';
@@ -4862,14 +4874,14 @@
   function incState(archive) {
     if (archive) {
       if (!INC_CLOSED) INC_CLOSED = window.SMAO_PAGED.state({
-        table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name',
+        table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id',
         order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'], key: 'inc-arch'
       });
       INC_CLOSED.archive = true;
       return INC_CLOSED;
     }
     if (!INC_OPEN) INC_OPEN = window.SMAO_PAGED.state({
-      table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name',
+      table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id',
       order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'], key: 'inc-live'
     });
     return INC_OPEN;
@@ -4879,12 +4891,13 @@
     if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
     if (!st.rows.length) return '<p class="muted">Nothing in this list' + (INC_YEAR ? ' for ' + esc(INC_YEAR) : '') + '.</p>';
     return '<div class="table-wrap"><table class="data"><thead><tr>' +
-        '<th>Status</th><th>Incident code</th><th>Category</th><th>Incident title</th><th>Reported</th><th></th>' +
+        '<th>Status</th><th>Incident code</th><th>Category</th><th>Zone</th><th>Incident title</th><th>Reported</th><th></th>' +
       '</tr></thead><tbody>' +
       st.rows.map(function (r) {
         return '<tr><td>' + statusChip(r.status) + '</td>' +
           '<td class="mono">' + esc(r.reference) + '</td>' +
           '<td class="muted">' + esc([r.category_name, r.sub_name].filter(Boolean).join(' · ') || (typeOf(r.type) || {}).name || r.type) + '</td>' +
+          '<td>' + xref('zone', r.location_id, r.location) + '</td>' +
           '<td>' + esc(r.summary || 'Untitled incident') + '</td>' +
           '<td class="muted">' + esc(fmtStamp(r.reported_at)) + '</td>' +
           '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual"' +

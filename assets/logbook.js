@@ -640,7 +640,9 @@
       list.map(function (t, i) {
         var late = t.status === 'closed' ? t.overdue_at_close : (t.overdue_days || 0);
         return '<tr><td class="mono">' + (i + 1) + '</td><td>' + esc(t.task) + '</td><td>' + esc(t.owner_name) +
-          '</td><td>' + esc(shiftByCode(t.responsible_shift).name + ', ' + t.responsible_day) + '</td><td class="mono">' +
+          '</td><td>' + (t.responsible_shift
+            ? '<a class="xref" href="#/roster" title="Open the roster for this shift">' + esc(shiftByCode(t.responsible_shift).name + ', ' + t.responsible_day) + '</a>'
+            : esc(t.responsible_day || '—')) + '</td><td class="mono">' +
           esc(t.deadline_date) + '</td><td><span class="ho-chip ' + (t.status === 'closed' ? 'closed' : 'pend') + '">' +
           esc(t.status) + '</span></td><td>' + (late > 0 ? '<span class="ho-chip late">' + late + '</span>' : '0') +
           '</td><td class="ho-stamp">' + esc(t.created_by_name) + '<br>' + esc(CLOCK().fmtStamp(t.created_at)) +

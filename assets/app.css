@@ -963,3 +963,8 @@ table.data td,table.data th{white-space:normal}
 .band-head span{font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#7c8ba1;font-weight:700;white-space:nowrap}
 .band-head::after{content:'';flex:1;height:1px;background:var(--line)}
 @media print{.nav-band,.band-head{display:none}}
+
+/* A typed name beside the record it resolves to: the name reads as it was
+   written, and the reference opens that record. */
+.xref{color:inherit;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
+.xref:hover{text-decoration-style:solid}

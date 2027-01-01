@@ -144,7 +144,9 @@
           '<td><strong>' + esc(r.usage) + '</strong></td>' +
           '<td class="muted">' + esc(r.site) + '</td>' +
           '<td class="mono">' + esc(r.serial) + '</td>' +
-          '<td class="mono muted">' + esc(r.layout) + '</td>' +
+          '<td class="mono muted">' + (r.location_id
+            ? '<a class="xref" href="#/locations" title="Open the zone this key serves">' + esc(r.layout) + '</a>'
+            : esc(r.layout)) + '</td>' +
           '<td><span class="chip' + (r.type === 'Master' ? ' ok' : '') + '">' + esc(r.type) + '</span></td>' +
           '<td><span class="chip">' + esc(r.sub) + '</span></td>' +
           '<td class="num">' + r.total + '</td>' +
@@ -643,7 +645,7 @@
   function keyState() {
     if (!K_PAGE) {
       K_PAGE = window.SMAO_PAGED.state({
-        table: 'keys_register', select: 'id,site,usage,serial,layout,key_type,key_sub,users,total,delivered,lost,broken,next_service_date',
+        table: 'keys_register', select: 'id,site,usage,serial,layout,location_id,key_type,key_sub,users,total,delivered,lost,broken,next_service_date',
         order: 'id.asc', search: ['serial', 'layout', 'usage'], key: 'keys', size: 25
       });
     }
