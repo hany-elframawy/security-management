@@ -1,0 +1,674 @@
+/* HRE Solutions · Security Management
+   Business and assets: the business case, the project budget, the equipment
+   register.
+
+   The chain runs both ways, and the database holds it:
+   a funded case writes its own budget lines; a budget line carries what it
+   still has to buy; a bought item lands in the register against that line and
+   that case, with its movement history. */
+(function () {
+  'use strict';
+
+  var state = {
+    cases: [], options: [], risks: [], budget: [], planned: [], equipment: [], moves: [],
+    loaded: false, busy: false, err: ''
+  };
+
+  function esc(s) { return window.SMAO_PAGED.esc(s); }
+  function cfg() { return window.SMAO_CONFIG.db; }
+  function sess() { return window.SMAO.auth ? window.SMAO.auth.session() : null; }
+  function CLOCK() { return window.SMAO_CLOCK; }
+  function me() { var s = sess() || {}; return s.name || s.username || 'Signed-in user'; }
+  function todayKey() { return CLOCK().parts(new Date()).dayKey || new Date().toISOString().slice(0, 10); }
+  function day(v) { return v ? CLOCK().fmtDate(String(v).slice(0, 10)) : '—'; }
+  function stamp(v) { return v ? CLOCK().fmtStamp(v) : '—'; }
+  function money(n) { return Number(n || 0).toLocaleString('en-GB', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  function num(n) { return Number(n || 0).toLocaleString('en-GB', { maximumFractionDigits: 2 }); }
+
+  function req(path, opts) {
+    opts = opts || {};
+    var s = sess() || {};
+    var heads = {
+      'Content-Type': 'application/json', apikey: cfg().supabaseAnonKey,
+      Authorization: 'Bearer ' + (s.token || cfg().supabaseAnonKey)
+    };
+    if (opts.prefer) heads.Prefer = opts.prefer;
+    return window.fetch(cfg().supabaseUrl + '/rest/v1/' + path, {
+      method: opts.method || 'GET', headers: heads,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + ' ' + t.slice(0, 240)); });
+      return r.text();
+    }).then(function (t) { return t ? JSON.parse(t) : []; });
+  }
+
+  function load() {
+    var q = function (p) { return req(p + (p.indexOf('?') < 0 ? '?' : '&') + 'limit=20000'); };
+    return Promise.all([
+      q('business_cases?select=*&order=created_at.desc'),
+      q('business_case_options?select=*&order=position.asc'),
+      q('business_case_risks?select=*&order=position.asc'),
+      q('budget_lines?select=*&order=code.asc'),
+      q('equipment_planned?select=*&order=created_at.asc'),
+      q('equipment?select=*&order=code.asc'),
+      q('equipment_moves?select=*&order=created_at.asc')
+    ]).then(function (r) {
+      state.cases = r[0] || []; state.options = r[1] || []; state.risks = r[2] || [];
+      state.budget = r[3] || []; state.planned = r[4] || []; state.equipment = r[5] || [];
+      state.moves = r[6] || [];
+      state.loaded = true; state.err = '';
+      return true;
+    }).catch(function (e) { state.err = e.message; return false; });
+  }
+
+  function root() { return document.getElementById('view'); }
+  function paint(html) { var el = root(); if (el) { el.innerHTML = html; bindAll(); } }
+
+  function caseById(id) { return state.cases.filter(function (c) { return c.id === id; })[0]; }
+  function optionsOf(id) { return state.options.filter(function (o) { return o.case_id === id; }); }
+  function risksOf(id) { return state.risks.filter(function (r) { return r.case_id === id; }); }
+  function linesOfCase(id) { return state.budget.filter(function (b) { return b.case_id === id; }); }
+  function plannedOf(lineId) { return state.planned.filter(function (p) { return p.budget_line_id === lineId; }); }
+  function lineByCode(code) { return state.budget.filter(function (b) { return b.code === code; })[0]; }
+  function equipmentById(id) { return state.equipment.filter(function (e) { return e.id === id; })[0]; }
+  function movesOf(id) { return state.moves.filter(function (m) { return m.equipment_id === id; }); }
+  function variance(b) { return Number(b.planned || 0) - Number(b.spent || 0) - Number(b.committed || 0); }
+
+  function money0(n) { return 'EGP ' + money(n); }
+
+  function subBand(sub, code, note) {
+    return '<div class="sub-band"><span class="sub-k">Main category</span><span class="sub-v">Business and assets</span>' +
+      '<span class="sub-code">' + esc(code) + '</span>' +
+      '<span class="sub-k">Subcategory</span><span class="sub-v">' + esc(sub) + '</span>' +
+      (note ? '<span class="sub-main">' + esc(note) + '</span>' : '') + '</div>';
+  }
+  function pageHead(title, sub, actions) {
+    return '<div class="page-head"><div><h1>' + esc(title) + '</h1><p class="muted">' + esc(sub) + '</p></div>' +
+      '<div class="actions">' + (actions || '') + '</div></div>';
+  }
+  function fld(label, control, required) {
+    return '<label class="fld"><span class="fld-k">' + esc(label) + (required ? ' *' : '') + '</span>' + control + '</label>';
+  }
+  function stateChip(s) {
+    if (s === 'funded') return '<span class="chip ok">funded</span>';
+    if (s === 'rejected') return '<span class="flag low">rejected</span>';
+    if (s === 'draft') return '<span class="chip">draft</span>';
+    return '<span class="flag info">' + esc(String(s).replace(/_/g, ' ')) + '</span>';
+  }
+
+  function printCss() {
+    if (document.getElementById('fa-print')) return;
+    var st = document.createElement('style');
+    st.id = 'fa-print';
+    st.textContent = [
+      '@media print{@page{size:A4 portrait;margin:12mm}',
+      '.sidebar,.topbar,.crumbs,.nav,.env,.actions,.btn,.no-print{display:none!important}',
+      'body{background:#fff!important;color:#000!important}',
+      '.main,#view{padding:0!important;margin:0!important;max-width:none!important}',
+      '.card{box-shadow:none!important;border:1px solid #000!important;break-inside:avoid}',
+      '.card-head{border-bottom:1px solid #000!important;background:#fff!important}',
+      '.chip,.flag{border:1px solid #000!important;background:#fff!important;color:#000!important}',
+      '.sub-band{background:#fff!important;border:1px solid #000!important;border-left:4px solid #000!important}',
+      '.sub-band .sub-k,.sub-band .sub-v,.sub-band .sub-code,.sub-band .sub-main{color:#000!important;background:#fff!important}',
+      'table.data th,table.data td{border-bottom:1px solid #000!important;color:#000!important}',
+      'table.data th{background:#fff!important}',
+      '.inp{border:0!important;border-bottom:1px dotted #000!important}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  /* ------------------------------------------------------------------- hub */
+  function viewHub() {
+    var funded = state.cases.filter(function (c) { return c.status === 'funded'; });
+    var capex = state.budget.filter(function (b) { return b.kind === 'capex'; });
+    var opex = state.budget.filter(function (b) { return b.kind === 'opex'; });
+    var sum = function (rows, k) { return rows.reduce(function (a, r) { return a + Number(r[k] || 0); }, 0); };
+    var tile = function (href, title, desc, chip) {
+      return '<a class="tile" href="' + href + '"><div class="tile-top"><span class="tile-t">' + esc(title) + '</span>' + (chip || '') + '</div>' +
+        '<p class="tile-d">' + esc(desc) + '</p></a>';
+    };
+    return {
+      title: 'Business and assets',
+      html: subBand('Business cases', 'FIN-000', 'A funded case writes the budget; a budget line buys the equipment; the equipment keeps its history') +
+        pageHead('Business and assets', 'The board case, the money and the kit that comes out of it',
+          '<button class="btn btn-sm" data-fa="print">Print</button>') +
+        '<div class="kpis">' +
+        '<div class="kpi"><div class="k-k">Cases</div><div class="k-v">' + state.cases.length + '</div><div class="k-s">' + funded.length + ' funded</div></div>' +
+        '<div class="kpi"><div class="k-k">Planned, capital</div><div class="k-v">' + num(sum(capex, 'planned')) + '</div><div class="k-s">' + capex.length + ' capex lines</div></div>' +
+        '<div class="kpi"><div class="k-k">Planned, running</div><div class="k-v">' + num(sum(opex, 'planned')) + '</div><div class="k-s">' + opex.length + ' opex lines</div></div>' +
+        '<div class="kpi"><div class="k-k">Equipment on the register</div><div class="k-v">' + state.equipment.length + '</div><div class="k-s">' + state.planned.filter(function (p) { return p.status !== 'bought'; }).length + ' still to buy</div></div>' +
+        '</div>' +
+        '<div class="tiles">' +
+        tile('#/assets/cases', 'Business cases', 'The board template and the feasibility study: the problem, the options, the risk on ISO 31000, the money, the return and the recommendation.', '<span class="chip">' + state.cases.length + '</span>') +
+        tile('#/assets/budget', 'Project budget', 'Capex and opex, each line with planned, spent, committed and the variance. A supply request approved today lands here as a commitment.', '<span class="chip">' + state.budget.length + ' lines</span>') +
+        tile('#/assets/equipment', 'Equipment register', 'Every item: code, serial, holder, state, purchase, warranty, value, and where it came from.', '<span class="chip">' + state.equipment.length + ' items</span>') +
+        '</div>'
+    };
+  }
+
+  /* -------------------------------------------------------- business cases */
+  function viewCases() {
+    var rows = state.cases.map(function (c) {
+      return '<tr><td class="mono">' + esc(c.number) + '</td>' +
+        '<td><b>' + esc(c.title) + '</b><div class="small muted">' + esc(c.area || '') + '</div></td>' +
+        '<td>' + esc(c.owner_name || '—') + '</td>' +
+        '<td class="num">' + num(c.capex) + '</td><td class="num">' + num(c.opex) + '</td>' +
+        '<td>' + stateChip(c.status) + '</td>' +
+        '<td>' + linesOfCase(c.id).length + '</td>' +
+        '<td><a class="btn btn-sm" href="#/assets/cases/' + esc(c.id) + '">Open</a></td></tr>';
+    }).join('');
+    return {
+      title: 'Business cases',
+      html: subBand('Business cases', 'FIN-BC-01', 'One template for every case, so two can be compared') +
+        pageHead('Business cases', 'The board case: the problem, the options, the risk, the money, the return, the recommendation',
+          '<button class="btn btn-sm" data-fa="print">Print</button>' +
+          '<a class="btn btn-primary btn-sm" href="#/assets/cases/new">New case</a>') +
+        '<div class="card"><div class="card-head"><h2>Every case</h2>' +
+        '<div class="right"><span class="chip">Showing every row — no cap</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Number</th><th>Case</th><th>Owner</th><th class="num">Capex</th><th class="num">Opex</th>' +
+        '<th>Status</th><th class="num">Budget lines</th><th></th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="8" class="muted">No case yet.</td></tr>') + '</tbody></table></div></div></div>'
+    };
+  }
+
+  function viewCaseForm() {
+    return {
+      title: 'New business case',
+      html: subBand('Business cases', 'FIN-BC-01', 'Draft first; nothing reaches the budget until both signatures are on it') +
+        pageHead('New business case', 'Write it once, in the same headings every time',
+          '<a class="btn btn-sm" href="#/assets/cases">Cancel</a>' +
+          '<button class="btn btn-primary btn-sm" data-fa="case-save">Save the draft</button>') +
+        '<div class="card"><div class="card-body"><div class="f-grid">' +
+        fld('Title', '<input class="inp" id="fa-title" placeholder="What the case is for">', true) +
+        fld('Area', '<input class="inp" id="fa-area" placeholder="Perimeter, Zone 1, Control room…">') +
+        fld('Owner', '<input class="inp" id="fa-owner" value="' + esc(me()) + '">') +
+        '</div></div></div>' +
+        '<div class="card" style="margin-top:16px"><div class="card-head"><h2>The problem</h2></div><div class="card-body">' +
+        '<textarea class="inp" id="fa-problem" rows="3" placeholder="What is wrong now, in plain words"></textarea></div></div>' +
+        '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Money and return</h2></div><div class="card-body"><div class="f-grid">' +
+        fld('Capital cost, capex', '<input class="inp" id="fa-capex" type="number" step="0.01" value="0">') +
+        fld('Running cost, opex', '<input class="inp" id="fa-opex" type="number" step="0.01" value="0">') +
+        fld('Payback, months', '<input class="inp" id="fa-payback" type="number" step="1" placeholder="0">') +
+        '</div>' +
+        fld('The return', '<textarea class="inp" id="fa-return" rows="2" placeholder="What the money buys back: less loss, fewer incidents, less overtime…"></textarea>') +
+        '</div></div>' +
+        '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Recommendation</h2></div><div class="card-body">' +
+        '<textarea class="inp" id="fa-reco" rows="3" placeholder="Which option is recommended, and why"></textarea>' +
+        '<div class="small muted" style="margin-top:8px">The options and the ISO 31000 risk table are added on the case itself, once it exists.</div>' +
+        '</div></div>'
+    };
+  }
+
+  function viewCase(id) {
+    var c = caseById(id);
+    if (!c) return { title: 'Business case', html: '<div class="page-head"><h1>Case not found</h1></div>' };
+    var opts = optionsOf(id), rks = risksOf(id), lines = linesOfCase(id);
+    var steps = [['draft', 'Draft'], ['submitted', 'Submitted'], ['operations_manager', 'Operations Manager'],
+      ['executive_director', 'Executive Director'], ['funded', 'Funded']];
+    var at = steps.map(function (s) { return s[0]; }).indexOf(c.status);
+    var chain = steps.map(function (s, i) {
+      var cls = c.status === 'rejected' ? (i <= 1 ? 'done' : '') : (i < at ? 'done' : (i === at ? 'now' : ''));
+      return '<span class="step ' + cls + '">' + (i + 1) + ' · ' + esc(s[1]) + '</span>';
+    }).join('<span class="step-arrow">›</span>');
+
+    var actions = '<button class="btn btn-sm" data-fa="print">Print</button>';
+    if (c.status === 'draft') actions += '<button class="btn btn-primary btn-sm" data-fa="case-submit" data-id="' + esc(c.id) + '">Submit</button>';
+    if (c.status === 'submitted') actions += '<button class="btn btn-primary btn-sm" data-fa="case-sign1" data-id="' + esc(c.id) + '">Sign as Operations Manager</button>';
+    if (c.status === 'operations_manager') actions += '<button class="btn btn-primary btn-sm" data-fa="case-sign2" data-id="' + esc(c.id) + '">Sign as Executive Director and fund</button>';
+    if (c.status !== 'funded' && c.status !== 'rejected') actions += '<button class="btn btn-sm" data-fa="case-reject" data-id="' + esc(c.id) + '">Reject</button>';
+
+    var optRows = opts.map(function (o) {
+      return '<tr><td class="mono">' + o.position + '</td><td><b>' + esc(o.label) + '</b>' + (o.do_nothing ? ' <span class="chip">do nothing</span>' : '') +
+        '<div class="small muted">' + esc(o.detail || '') + '</div></td><td class="num">' + money(o.cost) + '</td></tr>';
+    }).join('');
+    var riskRows = rks.map(function (r) {
+      return '<tr><td><b>' + esc(r.risk) + '</b></td><td class="num">' + r.likelihood + '</td><td class="num">' + r.impact + '</td>' +
+        '<td class="num"><b>' + r.score + '</b></td><td class="num">' + (r.after_score == null ? '—' : r.after_score) + '</td></tr>';
+    }).join('');
+    var lineRows = lines.map(function (b) {
+      return '<tr><td class="mono">' + esc(b.code) + '</td><td>' + esc(b.name) + '</td><td>' + esc(b.kind) + '</td>' +
+        '<td class="num">' + money(b.planned) + '</td><td class="num">' + money(b.spent) + '</td>' +
+        '<td class="num">' + money(b.committed) + '</td><td class="num">' + money(variance(b)) + '</td>' +
+        '<td><a class="btn btn-sm" href="#/assets/budget/' + esc(b.code) + '">Open</a></td></tr>';
+    }).join('');
+    var equip = state.equipment.filter(function (e) { return e.case_id === id; }).map(function (e) {
+      return '<tr><td class="mono">' + esc(e.code) + '</td><td>' + esc(e.description) + '</td>' +
+        '<td>' + esc(e.serial || '—') + '</td><td class="num">' + money(e.value) + '</td>' +
+        '<td><a class="btn btn-sm" href="#/assets/equipment/' + esc(e.id) + '">Open</a></td></tr>';
+    }).join('');
+
+    return {
+      title: c.number + ' · ' + c.title,
+      html: subBand('Business cases', c.number, c.area || '') +
+        pageHead(c.title, c.number + ' · owner ' + (c.owner_name || '—'),
+          actions) +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Status</h2>' +
+        '<div class="right">' + stateChip(c.status) + '</div></div><div class="card-body">' +
+        '<div class="steps">' + chain + '</div>' +
+        '<div class="small muted" style="margin-top:10px">A case is funded only after the Operations Manager and the Executive Director have both signed it. ' +
+        'Nothing is written into the budget before that, and the two signatures are kept with their times.</div>' +
+        (c.status === 'rejected' ? '<div class="small muted">Rejected by ' + esc(c.rejected_by || '—') + ' on ' + stamp(c.rejected_at) + ': ' + esc(c.rejected_reason || '') + '</div>' : '') +
+        '</div></div>' +
+        '<div class="two-col"><div>' +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>The problem</h2></div><div class="card-body">' +
+        '<p>' + esc(c.problem || 'Not written yet.') + '</p></div></div>' +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Options</h2>' +
+        '<div class="right"><span class="chip">' + opts.length + '</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th style="width:30px">#</th><th>Option</th><th class="num">Cost</th></tr></thead><tbody>' +
+        (optRows || '<tr><td colspan="3" class="muted">No option yet. The first one should always be do nothing.</td></tr>') +
+        '</tbody></table></div>' +
+        '<div style="padding:12px 18px;border-top:1px solid var(--line-2)">' +
+        '<input class="inp" id="fa-opt-label" placeholder="Option, or do nothing" style="width:44%"> ' +
+        '<input class="inp" id="fa-opt-cost" type="number" step="0.01" placeholder="Cost" style="width:16%"> ' +
+        '<input class="inp" id="fa-opt-detail" placeholder="What it means" style="width:28%"> ' +
+        '<button class="btn btn-sm" data-fa="option-add" data-id="' + esc(c.id) + '">Add option</button></div>' +
+        '</div></div>' +
+        '<div class="card"><div class="card-head"><h2>Risk, on ISO 31000</h2></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Risk</th><th class="num">Likelihood</th><th class="num">Impact</th><th class="num">Score</th><th class="num">After</th>' +
+        '</tr></thead><tbody>' + (riskRows || '<tr><td colspan="5" class="muted">No risk evaluated yet.</td></tr>') + '</tbody></table></div>' +
+        '<div style="padding:12px 18px;border-top:1px solid var(--line-2)">' +
+        '<input class="inp" id="fa-risk" placeholder="The risk" style="width:40%"> ' +
+        '<input class="inp" id="fa-l" type="number" min="1" max="5" value="3" style="width:12%"> ' +
+        '<input class="inp" id="fa-i" type="number" min="1" max="5" value="3" style="width:12%"> ' +
+        '<input class="inp" id="fa-after" type="number" min="1" max="25" placeholder="Score after" style="width:14%"> ' +
+        '<button class="btn btn-sm" data-fa="risk-add" data-id="' + esc(c.id) + '">Add risk</button></div>' +
+        '</div></div>' +
+        '</div><div>' +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Money</h2></div><div class="card-body">' +
+        '<ul class="status-list">' +
+        '<li><span class="k">Capital, capex</span><span class="v">EGP ' + money(c.capex) + '</span></li>' +
+        '<li><span class="k">Running, opex</span><span class="v">EGP ' + money(c.opex) + '</span></li>' +
+        '<li><span class="k">Payback</span><span class="v">' + (c.payback_months == null ? '—' : c.payback_months + ' months') + '</span></li>' +
+        '</ul><div class="small" style="margin-top:8px">' + esc(c.return_note || 'The return is not written yet.') + '</div>' +
+        '</div></div>' +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Recommendation</h2></div><div class="card-body">' +
+        '<p>' + esc(c.recommendation || 'Not written yet.') + '</p></div></div>' +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>What this case created</h2></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Line</th><th>Name</th><th>Kind</th><th class="num">Planned</th><th class="num">Spent</th><th class="num">Committed</th><th class="num">Variance</th><th></th>' +
+        '</tr></thead><tbody>' + (lineRows || '<tr><td colspan="8" class="muted">Nothing yet. The budget lines appear when the case is funded.</td></tr>') +
+        '</tbody></table></div></div></div>' +
+        '<div class="card"><div class="card-head"><h2>Equipment bought against it</h2></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Code</th><th>Item</th><th>Serial</th><th class="num">Value</th><th></th></tr></thead><tbody>' +
+        (equip || '<tr><td colspan="5" class="muted">No item yet.</td></tr>') + '</tbody></table></div></div></div>' +
+        '</div></div>'
+    };
+  }
+
+  /* --------------------------------------------------------- project budget */
+  function viewBudget() {
+    var capex = state.budget.filter(function (b) { return b.kind === 'capex'; });
+    var opex = state.budget.filter(function (b) { return b.kind === 'opex'; });
+    var sum = function (rows, k) { return rows.reduce(function (a, r) { return a + Number(r[k] || 0); }, 0); };
+    var all = state.budget;
+    var table = function (title, rows) {
+      return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>' + esc(title) + '</h2>' +
+        '<div class="right"><span class="chip">' + rows.length + ' lines</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Code</th><th>Line</th><th>From</th><th class="num">Planned</th><th class="num">Spent</th>' +
+        '<th class="num">Committed</th><th class="num">Variance</th><th></th></tr></thead><tbody>' +
+        (rows.map(function (b) {
+          var c = b.case_id ? caseById(b.case_id) : null;
+          var v = variance(b);
+          return '<tr><td class="mono">' + esc(b.code) + '</td><td><b>' + esc(b.name) + '</b></td>' +
+            '<td>' + esc(c ? c.number : 'standing') + '</td>' +
+            '<td class="num">' + money(b.planned) + '</td><td class="num">' + money(b.spent) + '</td>' +
+            '<td class="num">' + money(b.committed) + '</td>' +
+            '<td class="num">' + (v < 0 ? '<b style="color:#b91c1c">' + money(v) + '</b>' : money(v)) + '</td>' +
+            '<td><a class="btn btn-sm" href="#/assets/budget/' + esc(b.code) + '">Open</a></td></tr>';
+        }).join('') || '<tr><td colspan="8" class="muted">No line yet.</td></tr>') +
+        '</tbody></table></div><div class="card-foot"><span class="chip">Variance = planned − spent − committed. A negative variance is over the line.</span></div></div></div>';
+    };
+    return {
+      title: 'Project budget',
+      html: subBand('Project budget', 'FIN-BUD-01', 'Capex and opex, line by line') +
+        pageHead('Project budget', 'Planned, spent, committed and the variance on every line',
+          '<button class="btn btn-sm" data-fa="print">Print</button>') +
+        '<div class="kpis">' +
+        '<div class="kpi"><div class="k-k">Planned</div><div class="k-v">' + num(sum(all, 'planned')) + '</div><div class="k-s">both kinds</div></div>' +
+        '<div class="kpi"><div class="k-k">Spent</div><div class="k-v">' + num(sum(all, 'spent')) + '</div><div class="k-s">invoiced</div></div>' +
+        '<div class="kpi"><div class="k-k">Committed</div><div class="k-v">' + num(sum(all, 'committed')) + '</div><div class="k-s">approved, not yet spent</div></div>' +
+        '<div class="kpi"><div class="k-k">Variance</div><div class="k-v">' + num(sum(all, 'planned') - sum(all, 'spent') - sum(all, 'committed')) + '</div><div class="k-s">left to commit</div></div>' +
+        '</div>' +
+        table('Capital, capex', capex) + table('Running cost, opex', opex) +
+        '<div class="card"><div class="card-body"><div class="small"><b>Where the commitments come from.</b> A supply request approved in the Supply chain section is written here as a commitment on its budget line, ' +
+        'before the invoice arrives. A funded business case writes its own lines.</div></div></div>'
+    };
+  }
+
+  function viewLine(code) {
+    var b = lineByCode(code);
+    if (!b) return { title: 'Budget line', html: '<div class="page-head"><h1>Line not found</h1></div>' };
+    var c = b.case_id ? caseById(b.case_id) : null;
+    var pl = plannedOf(b.id);
+    var equip = state.equipment.filter(function (e) { return e.budget_line_id === b.id; });
+    var v = variance(b);
+    var rows = pl.map(function (p) {
+      var done = p.status === 'bought';
+      return '<tr><td><b>' + esc(p.description) + '</b></td><td class="num">' + num(p.qty) + '</td>' +
+        '<td class="num">' + money(p.unit_value) + '</td>' +
+        '<td class="num">' + money(Number(p.qty) * Number(p.unit_value)) + '</td>' +
+        '<td>' + (done ? '<span class="chip ok">bought</span>' : '<span class="chip">' + esc(p.status.replace('_', ' ')) + '</span>') + '</td>' +
+        '<td>' + (done ? '' :
+          '<input class="inp" id="fa-ser-' + esc(p.id) + '" placeholder="Serial" style="width:22%"> ' +
+          '<input class="inp" id="fa-loc-' + esc(p.id) + '" placeholder="Location" style="width:24%"> ' +
+          '<input class="inp" id="fa-war-' + esc(p.id) + '" type="date" style="width:24%"> ' +
+          '<button class="btn btn-sm" data-fa="equip-buy" data-id="' + esc(p.id) + '">Register the item</button>') + '</td></tr>';
+    }).join('');
+    return {
+      title: b.code,
+      html: subBand('Project budget', b.code, (c ? c.number + ' · ' : 'standing line · ') + b.kind) +
+        pageHead(b.name, b.code + ' · ' + b.kind + (c ? ' · from ' + c.number : ''),
+          '<button class="btn btn-sm" data-fa="print">Print</button>' +
+          (c ? '<a class="btn btn-sm" href="#/assets/cases/' + esc(c.id) + '">The case</a>' : '')) +
+        '<div class="kpis">' +
+        '<div class="kpi"><div class="k-k">Planned</div><div class="k-v">' + num(b.planned) + '</div></div>' +
+        '<div class="kpi"><div class="k-k">Spent</div><div class="k-v">' + num(b.spent) + '</div></div>' +
+        '<div class="kpi"><div class="k-k">Committed</div><div class="k-v">' + num(b.committed) + '</div></div>' +
+        '<div class="kpi"><div class="k-k">Variance</div><div class="k-v">' + num(v) + '</div></div>' +
+        '</div>' +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Equipment to procure against this line</h2>' +
+        '<div class="right"><span class="chip">' + pl.filter(function (p) { return p.status !== 'bought'; }).length + ' still to buy</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Item</th><th class="num">Qty</th><th class="num">Unit value</th><th class="num">Total</th><th>Status</th><th>Buy it</th>' +
+        '</tr></thead><tbody>' + (rows || '<tr><td colspan="6" class="muted">Nothing planned against this line yet.</td></tr>') + '</tbody></table></div>' +
+        '<div style="padding:12px 18px;border-top:1px solid var(--line-2)">' +
+        '<input class="inp" id="fa-eq-desc" placeholder="What is to be bought" style="width:38%"> ' +
+        '<input class="inp" id="fa-eq-qty" type="number" step="1" value="1" style="width:10%"> ' +
+        '<input class="inp" id="fa-eq-val" type="number" step="0.01" placeholder="Unit value" style="width:16%"> ' +
+        '<button class="btn btn-sm" data-fa="equip-plan" data-id="' + esc(b.id) + '">Add to procure</button></div>' +
+        '</div></div>' +
+        '<div class="card"><div class="card-head"><h2>Items on the register from this line</h2></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Code</th><th>Item</th><th>Serial</th><th>State</th><th class="num">Value</th><th></th></tr></thead><tbody>' +
+        (equip.map(function (e) {
+          return '<tr><td class="mono">' + esc(e.code) + '</td><td>' + esc(e.description) + '</td>' +
+            '<td>' + esc(e.serial || '—') + '</td><td>' + esc(e.state.replace('_', ' ')) + '</td>' +
+            '<td class="num">' + money(e.value) + '</td>' +
+            '<td><a class="btn btn-sm" href="#/assets/equipment/' + esc(e.id) + '">Open</a></td></tr>';
+        }).join('') || '<tr><td colspan="6" class="muted">Nothing bought against this line yet.</td></tr>') +
+        '</tbody></table></div></div></div>'
+    };
+  }
+
+  /* ------------------------------------------------------ equipment register */
+  function viewEquipment() {
+    var rows = state.equipment.map(function (e) {
+      return '<tr><td class="mono">' + esc(e.code) + '</td>' +
+        '<td><b>' + esc(e.description) + '</b></td>' +
+        '<td class="mono">' + esc(e.serial || '—') + '</td>' +
+        '<td class="num">' + num(e.qty) + '</td>' +
+        '<td>' + esc(e.location || '—') + '</td>' +
+        '<td>' + esc(e.held_by_name || '—') + '</td>' +
+        '<td>' + (e.state === 'in_use' ? '<span class="chip ok">in use</span>' :
+          e.state === 'damaged' ? '<span class="flag warn">damaged</span>' :
+          e.state === 'written_off' ? '<span class="flag low">written off</span>' : '<span class="chip">in store</span>') + '</td>' +
+        '<td>' + day(e.bought_on) + '</td><td>' + day(e.warranty_to) + '</td>' +
+        '<td class="num">' + money(e.value) + '</td>' +
+        '<td><a class="btn btn-sm" href="#/assets/equipment/' + esc(e.id) + '">Open</a></td></tr>';
+    }).join('');
+    return {
+      title: 'Equipment register',
+      html: subBand('Equipment register', 'FIN-EQ-01', 'Every item: its code, its holder and where it came from') +
+        pageHead('Equipment register', 'Capex items with a code, a serial, a holder and a movement history',
+          '<button class="btn btn-sm" data-fa="print">Print</button>') +
+        '<div class="card"><div class="card-head"><h2>Equipment</h2>' +
+        '<div class="right"><span class="chip">Showing every row — no cap</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Code</th><th>Item</th><th>Serial</th><th class="num">Qty</th><th>Location</th><th>Held by</th>' +
+        '<th>State</th><th>Bought</th><th>Warranty</th><th class="num">Value</th><th></th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="11" class="muted">Nothing on the register yet. Items arrive from a budget line.</td></tr>') +
+        '</tbody></table></div><div class="card-foot"><span class="chip">Nothing is deleted: a written-off item keeps its history</span></div></div></div>'
+    };
+  }
+
+  function viewEquipmentItem(id) {
+    var e = equipmentById(id);
+    if (!e) return { title: 'Equipment', html: '<div class="page-head"><h1>Item not found</h1></div>' };
+    var line = e.budget_line_id ? state.budget.filter(function (b) { return b.id === e.budget_line_id; })[0] : null;
+    var c = e.case_id ? caseById(e.case_id) : null;
+    var mv = movesOf(id);
+    return {
+      title: e.code,
+      html: subBand('Equipment register', e.code, 'Every movement, kept') +
+        pageHead(e.description, e.code + ' · ' + (e.serial || 'no serial'),
+          '<button class="btn btn-sm" data-fa="print">Print</button>' +
+          '<a class="btn btn-sm" href="#/assets/equipment">The register</a>') +
+        '<div class="two-col"><div>' +
+        '<div class="card"><div class="card-head"><h2>' + esc(e.code) + ' · movement history</h2></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Movement</th><th>Person</th><th>Date</th><th>Note</th></tr></thead><tbody>' +
+        (mv.map(function (m) {
+          return '<tr><td><b>' + esc(m.kind.replace('_', ' ')) + '</b></td><td>' + esc(m.person_name || '—') + '</td>' +
+            '<td>' + day(m.on_date) + '</td><td class="small">' + esc(m.note || '') + '</td></tr>';
+        }).join('') || '<tr><td colspan="4" class="muted">No movement recorded.</td></tr>') +
+        '</tbody></table></div><div class="card-foot"><span class="chip">Nothing is deleted: a written-off item keeps its history</span></div></div></div>' +
+        '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Record a movement</h2></div><div class="card-body">' +
+        '<div class="f-grid">' +
+        fld('Movement', '<select class="inp" id="fa-mv-kind"><option value="issued">Issued to a person</option>' +
+          '<option value="returned">Returned</option><option value="fitted">Fitted</option>' +
+          '<option value="moved">Moved</option><option value="damaged">Damaged</option>' +
+          '<option value="written_off">Written off</option></select>') +
+        fld('Person', '<input class="inp" id="fa-mv-person" placeholder="Who holds it now">') +
+        fld('Date', '<input class="inp" id="fa-mv-date" type="date" value="' + esc(todayKey()) + '">') +
+        '</div>' +
+        fld('Note', '<input class="inp" id="fa-mv-note" placeholder="Short note">') +
+        '<div style="margin-top:10px"><button class="btn btn-primary btn-sm" data-fa="move-add" data-id="' + esc(e.id) + '">Record</button></div>' +
+        '</div></div></div><div>' +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>The item</h2></div><div class="card-body">' +
+        '<ul class="status-list">' +
+        '<li><span class="k">State</span><span class="v">' + esc(e.state.replace('_', ' ')) + '</span></li>' +
+        '<li><span class="k">Quantity</span><span class="v">' + num(e.qty) + '</span></li>' +
+        '<li><span class="k">Location</span><span class="v">' + esc(e.location || '—') + '</span></li>' +
+        '<li><span class="k">Held by</span><span class="v">' + esc(e.held_by_name || '—') + '</span></li>' +
+        '<li><span class="k">Bought</span><span class="v">' + day(e.bought_on) + '</span></li>' +
+        '<li><span class="k">Warranty to</span><span class="v">' + day(e.warranty_to) + '</span></li>' +
+        '<li><span class="k">Value</span><span class="v">EGP ' + money(e.value) + '</span></li>' +
+        '</ul></div></div>' +
+        '<div class="card"><div class="card-head"><h2>Where it came from</h2></div><div class="card-body">' +
+        '<ul class="status-list">' +
+        '<li><span class="k">Business case</span><span class="v">' + esc(c ? c.number : '—') + '</span></li>' +
+        '<li><span class="k">Budget line</span><span class="v">' + esc(line ? line.code : '—') + '</span></li>' +
+        '<li><span class="k">Committed on the line</span><span class="v">EGP ' + money(line ? line.committed : 0) + '</span></li>' +
+        '</ul><div class="small muted" style="margin-top:10px">The chain runs both ways: from the case to the kit on the shelf, and from the kit back to the decision that bought it.</div>' +
+        '</div></div></div></div>'
+    };
+  }
+
+  /* ----------------------------------------------------------------- writes */
+  function saveCase() {
+    var title = ((document.getElementById('fa-title') || {}).value || '').trim();
+    if (!title) { window.alert('A case needs a title.'); return; }
+    var body = {
+      title: title,
+      area: ((document.getElementById('fa-area') || {}).value || '').trim() || null,
+      owner_name: ((document.getElementById('fa-owner') || {}).value || '').trim() || me(),
+      problem: ((document.getElementById('fa-problem') || {}).value || '').trim() || null,
+      recommendation: ((document.getElementById('fa-reco') || {}).value || '').trim() || null,
+      return_note: ((document.getElementById('fa-return') || {}).value || '').trim() || null,
+      payback_months: (document.getElementById('fa-payback') || {}).value === '' ? null : Number((document.getElementById('fa-payback') || {}).value),
+      capex: Number((document.getElementById('fa-capex') || {}).value || 0),
+      opex: Number((document.getElementById('fa-opex') || {}).value || 0),
+      status: 'draft', created_by_name: me()
+    };
+    req('business_cases', { method: 'POST', prefer: 'return=representation', body: body })
+      .then(function (rows) { return load().then(function () { location.hash = '#/assets/cases/' + rows[0].id; }); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function patchCase(id, body) {
+    return req('business_cases?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: body })
+      .then(load).then(function () { paint(viewCase(id).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function addOption(id) {
+    var label = ((document.getElementById('fa-opt-label') || {}).value || '').trim();
+    if (!label) { window.alert('Name the option, even if it is do nothing.'); return; }
+    var pos = optionsOf(id).length + 1;
+    req('business_case_options', {
+      method: 'POST',
+      body: {
+        case_id: id, position: pos, label: label,
+        detail: ((document.getElementById('fa-opt-detail') || {}).value || '').trim() || null,
+        cost: Number((document.getElementById('fa-opt-cost') || {}).value || 0),
+        do_nothing: /do nothing/i.test(label)
+      }
+    }).then(load).then(function () { paint(viewCase(id).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function addRisk(id) {
+    var risk = ((document.getElementById('fa-risk') || {}).value || '').trim();
+    if (!risk) { window.alert('Write the risk.'); return; }
+    req('business_case_risks', {
+      method: 'POST',
+      body: {
+        case_id: id, position: risksOf(id).length + 1, risk: risk,
+        likelihood: Number((document.getElementById('fa-l') || {}).value || 3),
+        impact: Number((document.getElementById('fa-i') || {}).value || 3),
+        after_score: (document.getElementById('fa-after') || {}).value === '' ? null : Number((document.getElementById('fa-after') || {}).value)
+      }
+    }).then(load).then(function () { paint(viewCase(id).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function planEquipment(lineId) {
+    var desc = ((document.getElementById('fa-eq-desc') || {}).value || '').trim();
+    if (!desc) { window.alert('Say what is to be bought.'); return; }
+    var line = state.budget.filter(function (b) { return b.id === lineId; })[0] || {};
+    req('equipment_planned', {
+      method: 'POST',
+      body: {
+        budget_line_id: lineId, description: desc,
+        qty: Number((document.getElementById('fa-eq-qty') || {}).value || 1),
+        unit_value: Number((document.getElementById('fa-eq-val') || {}).value || 0)
+      }
+    }).then(load).then(function () { paint(viewLine(line.code).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function buyEquipment(plannedId) {
+    var p = state.planned.filter(function (x) { return x.id === plannedId; })[0];
+    if (!p) return;
+    var line = state.budget.filter(function (b) { return b.id === p.budget_line_id; })[0] || {};
+    var body = {
+      description: p.description,
+      qty: p.qty,
+      serial: ((document.getElementById('fa-ser-' + plannedId) || {}).value || '').trim() || null,
+      location: ((document.getElementById('fa-loc-' + plannedId) || {}).value || '').trim() || null,
+      warranty_to: (document.getElementById('fa-war-' + plannedId) || {}).value || null,
+      bought_on: todayKey(),
+      value: Number(p.qty) * Number(p.unit_value),
+      budget_line_id: p.budget_line_id,
+      case_id: line.case_id || null,
+      planned_id: p.id,
+      state: 'in_store',
+      created_by_name: me()
+    };
+    req('equipment', { method: 'POST', prefer: 'return=representation', body: body })
+      .then(function (rows) {
+        return req('equipment_planned?id=eq.' + encodeURIComponent(p.id), {
+          method: 'PATCH', body: { status: 'bought', equipment_id: rows[0].id }
+        }).then(function () { return rows[0]; });
+      })
+      .then(function (row) { return load().then(function () { location.hash = '#/assets/equipment/' + row.id; }); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function addMove(id) {
+    var kind = (document.getElementById('fa-mv-kind') || {}).value || 'issued';
+    var person = ((document.getElementById('fa-mv-person') || {}).value || '').trim();
+    var on = (document.getElementById('fa-mv-date') || {}).value || todayKey();
+    var note = ((document.getElementById('fa-mv-note') || {}).value || '').trim() || null;
+    var e = equipmentById(id) || {};
+    var patch = {};
+    if (kind === 'issued') { patch.state = 'in_use'; patch.held_by_name = person || null; }
+    if (kind === 'returned') { patch.state = 'in_store'; patch.held_by_name = null; }
+    if (kind === 'damaged') { patch.state = 'damaged'; }
+    if (kind === 'written_off') { patch.state = 'written_off'; }
+    if (kind === 'moved') { patch.location = note || e.location; }
+    req('equipment_moves', {
+      method: 'POST',
+      body: { equipment_id: id, kind: kind, on_date: on, person_name: person || null, note: note, created_by_name: me() }
+    }).then(function () {
+      return Object.keys(patch).length
+        ? req('equipment?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: patch })
+        : null;
+    }).then(load).then(function () { paint(viewEquipmentItem(id).html); })
+      .catch(function (err) { window.alert(err.message); });
+  }
+
+  /* ----------------------------------------------------------------- events */
+  function act(b) {
+    var what = b.getAttribute('data-fa');
+    var id = b.getAttribute('data-id');
+    if (what === 'print') { window.print(); return; }
+    if (what === 'case-save') { saveCase(); return; }
+    if (what === 'case-submit') { patchCase(id, { status: 'submitted' }); return; }
+    if (what === 'case-sign1') { patchCase(id, { status: 'operations_manager', sig1_by: me(), sig1_at: new Date().toISOString() }); return; }
+    if (what === 'case-sign2') {
+      patchCase(id, { status: 'funded', sig2_by: me(), sig2_at: new Date().toISOString() });
+      return;
+    }
+    if (what === 'case-reject') {
+      var why = window.prompt('Why is the case rejected? The reason stays on the record.');
+      if (why == null) return;
+      patchCase(id, { status: 'rejected', rejected_by: me(), rejected_at: new Date().toISOString(), rejected_reason: why });
+      return;
+    }
+    if (what === 'option-add') { addOption(id); return; }
+    if (what === 'risk-add') { addRisk(id); return; }
+    if (what === 'equip-plan') { planEquipment(id); return; }
+    if (what === 'equip-buy') { buyEquipment(id); return; }
+    if (what === 'move-add') { addMove(id); return; }
+  }
+
+  function bindAll() {
+    var v = root();
+    if (!v) return;
+    Array.prototype.forEach.call(v.querySelectorAll('[data-fa]'), function (el) {
+      el.onclick = function (e) { e.preventDefault(); act(el); };
+    });
+  }
+
+  /* ---------------------------------------------------------------- routing */
+  function done(out) { out.after = bindAll; return out; }
+
+  function view(hash) {
+    printCss();
+    var path = String(hash || '').replace(/^#/, '');
+    var m;
+    if (!state.loaded && !state.err) {
+      return {
+        title: 'Business and assets',
+        html: '<div class="page-head"><div><h1>Business and assets</h1></div></div>' +
+          '<section class="card"><div class="card-body"><p class="muted">Reading the business and asset records…</p></div></section>',
+        after: function () {
+          load().then(function () { if (window.SMAO && window.SMAO.route) window.SMAO.route(); });
+        }
+      };
+    }
+    if (state.err) {
+      return {
+        title: 'Business and assets',
+        html: '<div class="page-head"><div><h1>Business and assets</h1></div></div>' +
+          '<section class="card"><div class="card-body"><p>The section could not load: ' + esc(state.err) + '</p></div></section>'
+      };
+    }
+    if (path === '/assets/cases/new') return done(viewCaseForm());
+    if ((m = path.match(/^\/assets\/cases\/([0-9a-f-]{36})$/))) return done(viewCase(m[1]));
+    if (path === '/assets/cases') return done(viewCases());
+    if ((m = path.match(/^\/assets\/budget\/([A-Za-z0-9-]+)$/))) return done(viewLine(m[1]));
+    if (path === '/assets/budget') return done(viewBudget());
+    if ((m = path.match(/^\/assets\/equipment\/([0-9a-f-]{36})$/))) return done(viewEquipmentItem(m[1]));
+    if (path === '/assets/equipment') return done(viewEquipment());
+    return done(viewHub());
+  }
+
+  window.SMAO_FINANCE = { view: view, reload: load };
+})();

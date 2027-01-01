@@ -1510,6 +1510,8 @@
       crumb: ['Workspace', 'Supply chain'] },
     { re: /^\/audits(\/.*)?$/,      view: viewAudits,     nav: 'audits',      title: 'Audits',
       crumb: ['Workspace', 'Audits'] },
+    { re: /^\/assets(\/.*)?$/,      view: viewAssets,     nav: 'assets',      title: 'Business and assets',
+      crumb: ['Workspace', 'Business and assets'] },
     { re: /^\/soon\/([a-z-]+)$/,     view: viewSoon,       nav: 'soon',        title: 'In progress',
       crumb: ['Workspace', 'In progress'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
@@ -1909,6 +1911,7 @@
     emergency: 'Emergency plans',
     supply: 'Supply chain',
     audits: 'Audits',
+    assets: 'Business and assets',
     password: 'My password'
   };
 
@@ -1918,10 +1921,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3667,6 +3670,13 @@
       + '<p>The key register could not load.</p></div></section>' };
   }
 
+  /* Business and assets live in assets/finance.js. */
+  function viewAssets() {
+    if (window.SMAO_FINANCE) return window.SMAO_FINANCE.view((location.hash || '').replace(/^#/, ''));
+    return { title: 'Business and assets', html: '<section class="card"><div class="card-body">' +
+      '<p>The business and assets section could not load.</p></div></section>' };
+  }
+
   /* Audits live in assets/audits.js. */
   function viewAudits() {
     if (window.SMAO_AUDITS) return window.SMAO_AUDITS.view((location.hash || '').replace(/^#/, ''));
@@ -3784,6 +3794,12 @@
         ['Catalogue', '#/supply/catalogue'], ['Requests', '#/supply/requests'],
         ['Receipts', '#/supply/receipts'], ['Store stock', '#/supply/stock'],
         ['Issued to staff', '#/supply/issued'], ['Returns and replacements', '#/supply/returns']
+      ] },
+    { title: 'Business and assets', icon: 'i-coins', band: 'Resources and reporting',
+      blurb: 'The board case, the money it releases and the kit it buys: a business case with the options, the risk and the return; the project budget in capex and opex with planned, spent, committed and variance; and the equipment register with the movement history of every item.',
+      items: [
+        ['Business cases', '#/assets/cases'], ['Project budget', '#/assets/budget'],
+        ['Equipment register', '#/assets/equipment']
       ] },
     { title: 'Outputs', icon: 'i-chart', band: 'Resources and reporting',
       blurb: 'The reports, arranged by the part of the work they belong to.',
