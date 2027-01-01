@@ -4322,7 +4322,8 @@
     var id = 'f-' + f.id;
     var attrs = ' id="' + id + '" name="' + f.id + '" data-field="' + f.id + '"';
     var req = f.required ? '<span class="req" aria-hidden="true">*</span>' : '';
-    var when = f.when ? ' data-when="' + f.when.field + ':' + f.when.is + '"' : '';
+    var when = f.when ? ' data-when="' + f.when.field + ':' +
+      (f.when.in ? f.when.in.join('|') : f.when.is) + '"' : '';
     if (f.picker === 'person') attrs += ' data-person-picker="1"';
     if (f.picker === 'company') attrs += ' data-person-picker="1" data-registry="company"';
     var control = '', group = false;
@@ -4483,13 +4484,16 @@
   }
 
   function syncConditions() {
+    var matches = function (attr) {
+      var i = attr.indexOf(':');
+      var field = attr.slice(0, i), wanted = attr.slice(i + 1).split('|');
+      return wanted.indexOf(fieldValue(field)) >= 0;
+    };
     Array.prototype.forEach.call(document.querySelectorAll('[data-when]'), function (el) {
-      var parts = el.getAttribute('data-when').split(':');
-      el.hidden = fieldValue(parts[0]) !== parts[1];
+      el.hidden = !matches(el.getAttribute('data-when'));
     });
     Array.prototype.forEach.call(document.querySelectorAll('[data-sec-when]'), function (el) {
-      var parts = el.getAttribute('data-sec-when').split(':');
-      el.hidden = fieldValue(parts[0]) !== parts[1];
+      el.hidden = !matches(el.getAttribute('data-sec-when'));
     });
     /* Renumber the section badges so a hidden section leaves no gap. */
     var n = 0;
