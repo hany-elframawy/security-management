@@ -185,6 +185,17 @@
     Array.prototype.slice.call(document.querySelectorAll('[data-person-picker]')).forEach(attach);
   }
 
+  /* Forms are painted into the page after it loads, so the search is attached
+     to any name box that appears, not only to the ones present at start. */
+  function watch() {
+    attachAll();
+    if (!window.MutationObserver) return;
+    new window.MutationObserver(function () { attachAll(); })
+      .observe(document.body, { childList: true, subtree: true });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', watch);
+  else watch();
+
   /* One event on a person's history. */
   function record(personId, ev) {
     if (!personId) return Promise.resolve(null);

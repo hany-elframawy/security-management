@@ -3849,7 +3849,7 @@
             '<button class="btn btn-ghost" data-inc-clear="1">Choose another type</button>' +
           '</div>' +
           '<div id="save-msg" class="small" style="margin-bottom:8px" hidden></div>' +
-          renderForm(tt, schema, chosenSub.code) + '<script>window.setTimeout(function(){ if (window.SMAO_PEOPLE) window.SMAO_PEOPLE.attachAll(); }, 0);<\/script>'
+          renderForm(tt, schema, chosenSub.code)
         : '<div class="notice warn"><div><strong>This subcategory has no form yet</strong>' +
             '<p>Its template is ' + esc(tplId) + '. Set a template on the category row and the form appears here.</p></div></div>';
     }
@@ -4243,7 +4243,6 @@
       title: t.name,
       html: head +
         '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema, sub ? sub.code : null) + '</div>' +
-        '<script>window.setTimeout(function(){ if (window.SMAO_PEOPLE) window.SMAO_PEOPLE.attachAll(); }, 0);<\/script>' +
         '<div class="form-actions">' +
           '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id + '">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
