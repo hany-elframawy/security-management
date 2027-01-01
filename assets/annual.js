@@ -12,7 +12,7 @@
 
   var REGISTERS = [
     { id: 'incidents', name: 'Incidents', table: 'incidents',
-      select: 'reference,type,status,occurred_at,reported_at,site,location,summary,total_value,currency',
+      select: 'reference,category_code,category_name,sub_code,sub_name,type,status,occurred_at,reported_at,site,location,summary,total_value,currency',
       dateCol: 'reported_at', order: 'reported_at.asc' },
     { id: 'logbooks', name: 'Shift logbooks', table: 'logbooks',
       select: 'day_date,shift_code,shift_start,shift_end,deputy_name,status,submitted_at,reviewed_at,manager_comment,returned_reason',

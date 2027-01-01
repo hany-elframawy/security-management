@@ -34,7 +34,19 @@
     { id: 'injury',    name: 'Injury Incident',   code: 'INJ', cls: 'injury',
       icon: 'i-alert',    blurb: 'An injury to a person on site: what happened, what was hurt, how serious it was and what was done.' },
     { id: 'collision', name: 'Vehicle Collision', code: 'COL', cls: 'collision',
-      icon: 'i-alert',    blurb: 'Any vehicle with an object or with another vehicle: what was involved, the damage, the injuries and what was reported.' }
+      icon: 'i-alert',    blurb: 'Any vehicle with an object or with another vehicle: what was involved, the damage, the injuries and what was reported.' },
+    /* The templates the taxonomy added. A record keeps its template in `type`,
+       and the two levels of the category beside it. */
+    { id: 'lostchild', name: 'Lost Child', code: 'LCH', cls: 'theft', icon: 'i-alert',
+      blurb: 'A child lost or taken on site: who the child is, who the guardian is, and what was done.' },
+    { id: 'attack', name: 'Attack', code: 'ATK', cls: 'sabotage', icon: 'i-alert',
+      blurb: 'An attack on people or property: the weapon, the injuries, the police and the scene.' },
+    { id: 'closure', name: 'Mall closure', code: 'MCL', cls: 'fire', icon: 'i-alert',
+      blurb: 'A gate, a unit, parking or the whole mall closed: why, by whom, for how long.' },
+    { id: 'utility', name: 'Utility failure', code: 'UTL', cls: 'injury', icon: 'i-alert',
+      blurb: 'Water, gas, chemical, drainage or electricity: the area, the duration and what was done.' },
+    { id: 'generic', name: 'Incident', code: 'GEN', cls: 'sabotage', icon: 'i-alert',
+      blurb: 'A short description for the incidents that need no field list of their own.' }
   ];
 
   /* Types with a Word version of the blank sheet built and shipped. A type without one
@@ -336,9 +348,130 @@
     ] }
   ].concat(incidentTail());
 
+
+  /* ------------------------------------------------- the taxonomy's templates
+     Five templates cover the subcategories that had none: a lost child, an
+     attack, a closure, a utility failure, and one plain description for the
+     rest. Each carries what a security manager would actually write down, and
+     no more. */
+  var LOSTCHILD_SCHEMA = incidentHead('Lost child').concat([
+    { id: 'child', title: 'The child', fields: [
+      { id: 'child_name', label: 'Child name', type: 'text', required: true },
+      { id: 'child_age', label: 'Age', type: 'text' },
+      { id: 'child_description', label: 'Description', type: 'textarea', rows: 3, wide: true,
+        hint: 'Clothes, hair, height, anything that helps someone recognise the child' },
+      { id: 'photo_available', label: 'A photo is available', type: 'yesno' }
+    ] },
+    { id: 'guardian', title: 'Guardian', fields: [
+      { id: 'guardian_name', label: 'Guardian name', type: 'text', required: true },
+      { id: 'guardian_relation', label: 'Relation to the child', type: 'text' },
+      { id: 'guardian_contact', label: 'Guardian contact', type: 'text', required: true }
+    ] },
+    { id: 'circumstances', title: 'How and where', fields: [
+      { id: 'last_seen_at', label: 'Last seen', type: 'datetime', required: true },
+      { id: 'last_seen_place', label: 'Last seen where', type: 'text', required: true },
+      { id: 'found_at', label: 'Found at', type: 'datetime' },
+      { id: 'found_place', label: 'Found where', type: 'text' }
+    ] },
+    { id: 'response', title: 'What was done', fields: [
+      { id: 'search_started_at', label: 'Search started', type: 'datetime' },
+      { id: 'cctv_reference', label: 'CCTV reference', type: 'text',
+        hint: 'The camera and the time range reviewed' },
+      { id: 'pa_announcement', label: 'Announcement made over the PA', type: 'yesno' },
+      { id: 'police_called', label: 'Police called', type: 'yesno' },
+      { id: 'police_reference', label: 'Police reference', type: 'text', when: { field: 'police_called', is: 'yes' } },
+      { id: 'outcome', label: 'Outcome', type: 'select',
+        options: ['Found safe', 'Found injured', 'Handed to the police', 'Still missing'] }
+    ] }
+  ]).concat(incidentTail());
+
+  var ATTACK_SCHEMA = incidentHead('Attack').concat([
+    { id: 'threat', title: 'The attack', fields: [
+      { id: 'weapon', label: 'Weapon or method', type: 'select', required: true,
+        options: ['None seen', 'Cold steel weapon', 'Firearm', 'Explosive device', 'Vehicle', 'Other'] },
+      { id: 'attackers', label: 'How many attackers', type: 'text' },
+      { id: 'target', label: 'Who or what was targeted', type: 'text', required: true },
+      { id: 'suspect_description', label: 'Description of the attacker', type: 'textarea', rows: 3, wide: true }
+    ] },
+    { id: 'people', title: 'People', fields: [
+      { id: 'injuries', label: 'Anyone injured', type: 'yesno', required: true },
+      { id: 'injured_count', label: 'How many injured', type: 'text', when: { field: 'injuries', is: 'yes' } },
+      { id: 'injuries_detail', label: 'The injuries', type: 'textarea', rows: 3, when: { field: 'injuries', is: 'yes' } },
+      { id: 'ambulance_called', label: 'Ambulance called', type: 'yesno' },
+      { id: 'police_called', label: 'Police called', type: 'yesno' },
+      { id: 'police_reference', label: 'Police reference', type: 'text', when: { field: 'police_called', is: 'yes' } }
+    ] },
+    { id: 'scene', title: 'The scene', fields: [
+      { id: 'evacuation', label: 'Evacuation carried out', type: 'yesno' },
+      { id: 'lockdown', label: 'Area locked down', type: 'yesno' },
+      { id: 'cctv_reference', label: 'CCTV reference', type: 'text' },
+      { id: 'evidence_secured', label: 'Evidence secured', type: 'yesno' },
+      { id: 'actions_taken', label: 'What security did', type: 'textarea', rows: 4, wide: true, required: true }
+    ] }
+  ]).concat(incidentTail());
+
+  var CLOSURE_SCHEMA = incidentHead('Mall closure').concat([
+    { id: 'closure', title: 'What was closed', fields: [
+      { id: 'what_closed', label: 'What was closed', type: 'text', required: true },
+      { id: 'units_affected', label: 'Units or areas affected', type: 'text',
+        hint: 'Unit numbers, gates, parking levels' },
+      { id: 'reason', label: 'Reason', type: 'select', required: true,
+        options: ['Safety', 'Maintenance', 'Police request', 'Weather', 'Other'] },
+      { id: 'ordered_by', label: 'Ordered by', type: 'text', required: true }
+    ] },
+    { id: 'timing', title: 'Timing', fields: [
+      { id: 'closed_at', label: 'Closed at', type: 'datetime', required: true },
+      { id: 'reopened_at', label: 'Reopened at', type: 'datetime' },
+      { id: 'duration', label: 'Duration', type: 'text', hint: 'For example 2 hours 30 minutes' }
+    ] },
+    { id: 'impact', title: 'Impact and notice', fields: [
+      { id: 'tenants_notified', label: 'Tenants notified', type: 'yesno' },
+      { id: 'public_notified', label: 'Public told at the entrances', type: 'yesno' },
+      { id: 'security_deployed', label: 'Security posted', type: 'text' },
+      { id: 'notes', label: 'Notes', type: 'textarea', rows: 3, wide: true }
+    ] }
+  ]).concat(incidentTail());
+
+  var UTILITY_SCHEMA = incidentHead('Utility failure').concat([
+    { id: 'failure', title: 'The failure', fields: [
+      { id: 'utility', label: 'Utility', type: 'select', required: true,
+        options: ['Water', 'Gas', 'Chemical', 'Drainage', 'Electricity'] },
+      { id: 'area_affected', label: 'Area affected', type: 'text', required: true },
+      { id: 'units_affected', label: 'Units affected', type: 'text' },
+      { id: 'started_at', label: 'Started at', type: 'datetime', required: true },
+      { id: 'restored_at', label: 'Restored at', type: 'datetime' },
+      { id: 'duration', label: 'Duration', type: 'text', hint: 'For example 3 hours' }
+    ] },
+    { id: 'safety', title: 'Safety', fields: [
+      { id: 'area_isolated', label: 'Area isolated or cordoned', type: 'yesno' },
+      { id: 'evacuation', label: 'Evacuation carried out', type: 'yesno' },
+      { id: 'provider_called', label: 'Utility provider or contractor called', type: 'yesno' },
+      { id: 'provider_reference', label: 'Provider reference', type: 'text', when: { field: 'provider_called', is: 'yes' } }
+    ] },
+    { id: 'impact', title: 'Impact', fields: [
+      { id: 'business_interrupted', label: 'Business interrupted', type: 'yesno' },
+      { id: 'damage', label: 'Damage caused', type: 'textarea', rows: 3, wide: true },
+      { id: 'actions_taken', label: 'What was done', type: 'textarea', rows: 3, wide: true }
+    ] }
+  ]).concat(incidentTail());
+
+  var GENERIC_SCHEMA = incidentHead('Incident').concat([
+    { id: 'detail', title: 'What happened', fields: [
+      { id: 'subject', label: 'What it concerns', type: 'text', required: true,
+        hint: 'The equipment, the system, the place' },
+      { id: 'description', label: 'Description', type: 'textarea', rows: 5, wide: true, required: true },
+      { id: 'cause_if_known', label: 'Cause, if known', type: 'text' },
+      { id: 'immediate_action', label: 'What was done at once', type: 'textarea', rows: 3, wide: true },
+      { id: 'reported_to', label: 'Reported to', type: 'text' },
+      { id: 'vendor_ticket', label: 'Vendor or maintenance ticket', type: 'text' }
+    ] }
+  ]).concat(incidentTail());
+
   var FORM_SCHEMA = { theft: THEFT_SCHEMA, sabotage: null, fire: null, risk: null,
                       harassment: HARASSMENT_SCHEMA, violence: VIOLENCE_SCHEMA, injury: INJURY_SCHEMA,
-                      collision: COLLISION_SCHEMA };
+                      collision: COLLISION_SCHEMA,
+                      lostchild: LOSTCHILD_SCHEMA, attack: ATTACK_SCHEMA, closure: CLOSURE_SCHEMA,
+                      utility: UTILITY_SCHEMA, generic: GENERIC_SCHEMA };
 
   /* Theft Incident — field list supplied by the client, grouped in his sections. */
   var THEFT_SCHEMA = [
@@ -613,6 +746,32 @@
         narrative: d.narrative || r.summary || '',
         fields: d, total_value: r.total_value
       };
+    },
+    /* The incident taxonomy: a main category and its subcategories, read from
+       the database so a new one is a row and not a code change. */
+    categories: [],
+    loadCategories: function () {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('incident_categories?select=id,code,name,parent_id,template,sort_order,active' +
+          '&active=is.true&order=sort_order.asc&limit=1000'), { headers: DB.h(s2) });
+      }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        DB.categories = rows || []; return DB.categories;
+      }).catch(function () { DB.categories = []; return []; });
+    },
+    /* The reference number of a new incident, taken from the database so two
+       officers saving at the same moment cannot land on the same one. */
+    nextIncidentReference: function (code) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.resolve(null);
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('rpc/smao_next_incident_reference'), {
+          method: 'POST', headers: DB.h(s2), body: JSON.stringify({ p_code: code })
+        });
+      }).then(function (r) { return r.ok ? r.json() : null; })
+        .then(function (v) { return typeof v === 'string' ? v : (v ? String(v) : null); })
+        .catch(function () { return null; });
     },
     /* The incident figures the dashboard shows are counted by the database,
        never by counting the rows a list happened to load. */
@@ -1163,6 +1322,14 @@
   function typeOf(id) {
     return INCIDENT_TYPES.filter(function (t) { return t.id === id; })[0] || null;
   }
+  /* The taxonomy, as the database holds it. */
+  function cats() { return DB.categories || []; }
+  function mainCats() { return cats().filter(function (c) { return !c.parent_id; }); }
+  function subsOf(id) { return cats().filter(function (c) { return c.parent_id === id; }); }
+  function subByCode(code) {
+    return cats().filter(function (c) { return c.code === String(code || '').toUpperCase(); })[0] || null;
+  }
+  function catById(id) { return cats().filter(function (c) { return c.id === id; })[0] || null; }
 
   function computeStats(rows) {
     var s = {
@@ -1260,7 +1427,7 @@
       crumb: ['Security incident report'] },
     { re: /^\/incidents\/edit\/([^\/]+)$/, view: viewDraftEdit, nav: 'incidents', title: 'Edit draft',
       crumb: ['Workspace', 'Security incident report', 'Edit draft'] },
-    { re: /^\/incidents\/new\/([a-z]+)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
+    { re: /^\/incidents\/new\/([A-Za-z0-9]+)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
       crumb: ['Security incident report', 'Form'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
@@ -3552,29 +3719,18 @@
 
   function viewIncidents() {
     var rows = records();
-    var cards = INCIDENT_TYPES.map(function (t) {
-      var count = rows.filter(function (r) { return r.type === t.id; }).length;
-      var hasFields = !!FORM_SCHEMA[t.id];
-      return '<article class="form-card fc-' + t.cls + '">' +
-        '<div class="fc-top">' +
-          '<div class="fc-icon">' + icon(t.icon) + '</div>' +
-          '<h3>' + esc(t.name) + '</h3>' +
-          '<p>' + esc(t.blurb) + '</p>' +
-        '</div>' +
-        '<div class="fc-body">' +
-          '<div class="tile-foot">' + (hasFields
-            ? '<span class="chip ok">Form ready</span>' +
-              (t.sensitive ? '<span class="chip pending">Restricted</span>' : '') +
-              '<span class="field-count">' + countFields(FORM_SCHEMA[t.id]) + ' fields · ' + FORM_SCHEMA[t.id].length + ' sections</span>'
-            : '<span class="chip pending">Fields pending</span>' +
-              '<span class="field-count">No fields defined</span>') + '</div>' +
-        '</div>' +
-        '<div class="fc-foot">' +
-          '<a class="btn btn-primary btn-sm" href="#/incidents/new/' + t.id + '">Open form</a>' +
-          '<button class="btn btn-sm btn-ghost" data-action="blank-pdf" data-type="' + t.id + '">Blank PDF</button>' +
-          '<span class="field-count">' + count + ' recorded</span>' +
-        '</div>' +
-      '</article>';
+    /* Two levels: the main category, and under it the subcategories. The
+       subcategory decides which form opens. */
+    var cards = mainCats().map(function (m) {
+      var subs = subsOf(m.id);
+      return '<article class="form-card">' +
+        '<div class="fc-top"><h3>' + esc(m.name) + '</h3>' +
+          '<p>' + subs.length + (subs.length === 1 ? ' subcategory' : ' subcategories') + '</p></div>' +
+        '<div class="fc-body"><div class="cat-subs">' + subs.map(function (sub) {
+          var tpl = typeOf(sub.template);
+          return '<a class="btn btn-sm btn-ghost" href="#/incidents/new/' + esc(sub.code) + '" title="' +
+            esc((tpl ? tpl.name : sub.template) + ' form') + '">' + esc(sub.name) + '</a>';
+        }).join(' ') + '</div></div></article>';
     }).join('');
 
     var table = rows.length
@@ -3591,13 +3747,13 @@
         '<div class="page-head"><div>' +
           '<p class="eyebrow">Section one</p>' +
           '<h1>Security incident report</h1>' +
-          '<p class="lede">' + INCIDENT_TYPES.length + ' incident forms, each with its own field list. Every record they hold ' +
-            'feeds the dashboard and both reports.</p>' +
+          '<p class="lede">' + mainCats().length + ' main categories and ' +
+            cats().filter(function (c) { return c.parent_id; }).length +
+            ' subcategories. Pick the main category, then the subcategory: it decides which form opens, and its code goes into the reference.</p>' +
         '</div><div class="actions">' + previewToggle() + '</div></div>' +
         '<div class="notice">' + icon('i-file') +
-          '<div><strong>All ' + INCIDENT_TYPES.length + ' forms carry a field list</strong>' +
-          '<p>' + INCIDENT_TYPES.map(function (t) { return t.name; }).join(', ') +
-          '. Every form now saves to the database: fill it in and press Save this report. The Security Manager sees every saved report; a Deputy sees his own.</p></div></div>' +
+          '<div><strong>Every subcategory has a form</strong>' +
+          '<p>A report saved here goes to the database and to the review queue. The Security Manager sees every saved report; a Deputy sees his own.</p></div></div>' +
         '<div class="form-grid">' + cards + '</div>' +
         '<section class="card">' +
           '<div class="card-head"><div><h2>All incidents</h2>' +
@@ -3913,15 +4069,22 @@
   }
 
   function viewForm(params) {
-    var t = typeOf(params[1]);
-    crumbsFor(['Security incident report', t.name]);
+    /* The route carries the subcategory code (GLF, KID, TPF …). The code names
+       the template that opens; an old template id still works. */
+    var sub = subByCode(params[1]);
+    var templateId = sub ? sub.template : params[1];
+    var t = typeOf(templateId) || { id: templateId, name: (sub ? sub.name : templateId), blurb: '' };
+    var mainCat = sub ? catById(sub.parent_id) : null;
+    crumbsFor(['Security incident report', sub ? sub.name : t.name]);
     var schema = FORM_SCHEMA[t.id];
     var head = '<div class="page-head"><div>' +
         '<p class="eyebrow">Security incident report</p>' +
-        '<h1>' + esc(t.name) + '</h1>' +
-        '<p class="lede">' + esc(t.blurb) + '</p>' +
+        '<h1>' + esc(sub ? sub.name : t.name) + '</h1>' +
+        '<p class="lede">' + esc(mainCat ? mainCat.name + ' · ' + sub.name : t.blurb) +
+          (sub ? ' · reference code ' + esc(sub.code) : '') + '</p>' +
       '</div><div class="actions">' +
-        (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id + '">' + icon('i-check') + 'Save this report</button>' : '') +
+        (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id +
+          '" data-sub="' + esc(sub ? sub.code : '') + '">' + icon('i-check') + 'Save this report</button>' : '') +
         '<button class="btn" data-action="blank-pdf" data-type="' + t.id + '">' + icon('i-print') + 'Blank form (PDF)</button>' +
         (WORD_READY.indexOf(t.id) >= 0
           ? '<button class="btn btn-ghost" data-action="form-docx" data-type="' + t.id + '">Blank form (Word)</button>' : '') +
@@ -4332,15 +4495,15 @@
   function incState(archive) {
     if (archive) {
       if (!INC_CLOSED) INC_CLOSED = window.SMAO_PAGED.state({
-        table: 'incidents', select: 'reference,type,status,summary,reported_at',
-        order: 'reported_at.desc', search: ['reference', 'summary'], key: 'inc-arch'
+        table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name',
+        order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'], key: 'inc-arch'
       });
       INC_CLOSED.archive = true;
       return INC_CLOSED;
     }
     if (!INC_OPEN) INC_OPEN = window.SMAO_PAGED.state({
-      table: 'incidents', select: 'reference,type,status,summary,reported_at',
-      order: 'reported_at.desc', search: ['reference', 'summary'], key: 'inc-live'
+      table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name',
+      order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'], key: 'inc-live'
     });
     return INC_OPEN;
   }
@@ -4349,11 +4512,12 @@
     if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
     if (!st.rows.length) return '<p class="muted">Nothing in this list' + (INC_YEAR ? ' for ' + esc(INC_YEAR) : '') + '.</p>';
     return '<div class="table-wrap"><table class="data"><thead><tr>' +
-        '<th>Status</th><th>Incident code</th><th>Incident title</th><th>Reported</th><th></th>' +
+        '<th>Status</th><th>Incident code</th><th>Category</th><th>Incident title</th><th>Reported</th><th></th>' +
       '</tr></thead><tbody>' +
       st.rows.map(function (r) {
         return '<tr><td>' + statusChip(r.status) + '</td>' +
           '<td class="mono">' + esc(r.reference) + '</td>' +
+          '<td class="muted">' + esc([r.category_name, r.sub_name].filter(Boolean).join(' · ') || (typeOf(r.type) || {}).name || r.type) + '</td>' +
           '<td>' + esc(r.summary || 'Untitled incident') + '</td>' +
           '<td class="muted">' + esc(fmtStamp(r.reported_at)) + '</td>' +
           '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual"' +
@@ -5387,7 +5551,7 @@
         location.replace('#/');
         route();
         /* The incidents and the permissions live in the database. */
-        Promise.all([DB.load(), DB.loadIncidentCounts(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
+        Promise.all([DB.load(), DB.loadCategories(), DB.loadIncidentCounts(), DB.loadPermissions(), DB.loadTitles(), DB.loadPeople(), DB.loadAttendance(), DB.loadKeys(), DB.loadLocations(), DB.loadRisks(), DB.loadSerials(), DB.loadRoster()])
       .then(function () { return loadAccountsFromDb(); }).then(function () { route(); });
       });
       return;
@@ -5654,6 +5818,8 @@
     }
     if (action === 'incident-save') {
       var st = typeOf(el.getAttribute('data-type'));
+      var chosenSub = subByCode(el.getAttribute('data-sub'));
+      var chosenMain = chosenSub ? catById(chosenSub.parent_id) : null;
       var schema2 = FORM_SCHEMA[st.id] || [];
       /* A report that says nothing is not a report. Every field marked required
          has to carry a value before anything is written, and the ones still
@@ -5680,6 +5846,12 @@
       /* Saved, not sent: a report is written as a draft and only reaches the
          review queue when its author submits it. */
       var payload = { type: st.id, status: 'draft', data: {} };
+      if (chosenSub) {
+        payload.sub_code = chosenSub.code;
+        payload.sub_name = chosenSub.name;
+        payload.category_code = chosenMain ? chosenMain.code : null;
+        payload.category_name = chosenMain ? chosenMain.name : null;
+      }
       schema2.forEach(function (sec) {
         sec.fields.forEach(function (f) {
           if (f.type === 'auto' || f.type === 'files') return;
@@ -5696,7 +5868,11 @@
       payload.summary = payload.data.summary || payload.data.title || (st.name + ' reported');
       var msg = document.getElementById('save-msg');
       if (msg) { msg.textContent = 'Saving the draft…'; msg.hidden = false; }
-      DB.createIncident(payload).then(function () {
+      /* The reference carries the subcategory code: GLF-2027-0007. */
+      DB.nextIncidentReference(chosenSub ? chosenSub.code : (st.code || 'INC')).then(function (ref) {
+        if (ref) payload.reference = ref;
+        return DB.createIncident(payload);
+      }).then(function () {
         return DB.load();
       }).then(function () {
         location.hash = '#/incidents/all';
