@@ -1,10 +1,10 @@
 /* Caches the app shell only. Record data is never cached or served from here:
    every /rest/ and /auth/ request belongs to Supabase on another origin and is
    passed straight through to the network. */
-var SHELL = 'smao-shell-v9';
+var SHELL = 'smao-shell-v10';
 var FILES = ['./', './index.html', './config.js',
   './assets/app.js?v=123', './assets/clock.js?v=1', './assets/paged.js?v=2', './assets/inspections.js?v=2', './assets/annual.js?v=1', './assets/app.css', './assets/roster.css', './assets/stamp.css',
-  './assets/hr.js?v=31', './assets/logbook.js?v=13', './assets/policy.js?v=12',
+  './assets/hr.js?v=32', './assets/logbook.js?v=13', './assets/policy.js?v=12',
   './assets/keys.js?v=14', './assets/accounts.js?v=2', './assets/emergency.js?v=4',
   './assets/due.js?v=3', './assets/monthly.js?v=2', './manifest.webmanifest'];
 

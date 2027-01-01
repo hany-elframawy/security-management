@@ -401,6 +401,78 @@
 
   function fullName(p) { return [p.name, p.middle, p.family].filter(Boolean).join(' '); }
 
+  /* The register and its archive are read a page at a time from the database,
+     with the search, the title and the status done there. A register that has
+     been running for years never loads whole into the browser. */
+  var STAFF_PAGE = null, ARCH_PAGE = null;
+
+  function staffStateFor(archive) {
+    if (archive) {
+      if (!ARCH_PAGE) {
+        ARCH_PAGE = window.SMAO_PAGED.state({
+          table: 'manpower_people',
+          select: 'code,sn,first_name,middle_name,family_name,role,site,status,hire_date,resigned_on,shift_code,contact,original_code,is_sample',
+          order: 'resigned_on.desc', search: ['first_name', 'middle_name', 'family_name', 'code', 'role'],
+          filters: 'status=eq.resigned', key: 'staff-arch'
+        });
+      }
+      return ARCH_PAGE;
+    }
+    if (!STAFF_PAGE) {
+      STAFF_PAGE = window.SMAO_PAGED.state({
+        table: 'manpower_people',
+        select: 'code,sn,first_name,middle_name,family_name,role,site,status,hire_date,resigned_on,shift_code,contact,original_code,is_sample',
+        order: 'sn.asc', search: ['first_name', 'middle_name', 'family_name', 'code', 'role'], key: 'staff'
+      });
+    }
+    return STAFF_PAGE;
+  }
+
+  function staffRowShape(r, i) {
+    return {
+      sn: r.sn || (i + 1),
+      name: r.first_name || '', middle: r.middle_name || '', family: r.family_name || '',
+      role: r.role || '', code: r.code, site: r.site || 'National Sky',
+      shift: r.shift_code || '', hire: r.hire_date || '', contact: r.contact || '', original: r.original_code || '',
+      status: r.status || (r.resigned_on ? 'resigned' : 'active'),
+      resigned: r.resigned_on || null, sample: !!r.is_sample
+    };
+  }
+
+  function paintStaff(archive) {
+    var st = staffStateFor(archive);
+    var box = document.getElementById(archive ? 'm-arch' : 'm-body');
+    if (!box) return Promise.resolve();
+    if (archive) {
+      st.filters = 'status=eq.resigned';
+    } else {
+      var f = [];
+      if (staffState.role) f.push('role=eq.' + encodeURIComponent(staffState.role));
+      if (staffState.status) f.push('status=eq.' + encodeURIComponent(staffState.status));
+      f.push('status=neq.resigned');
+      st.filters = f.join('&');
+      st.q = staffState.q;
+    }
+    box.innerHTML = '<p class="muted">Reading…</p>';
+    return window.SMAO_PAGED.fetch(st).then(function () {
+      var shaped = st.rows.map(staffRowShape);
+      box.innerHTML = (st.error
+        ? '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>'
+        : window.SMAO_PAGED.controls(st, {
+            label: archive ? 'archived' : 'people',
+            placeholder: 'Search name, employee code or title'
+          }) + staffTable(shaped, archive));
+      window.SMAO_PAGED.wire(box, st, function () { paintStaff(archive); });
+    });
+  }
+
+  function loadStaffPages() {
+    if (!window.SMAO_PAGED) return;
+    window.SMAO_PAGED.css();
+    paintStaff(false);
+    paintStaff(true);
+  }
+
   function staffFiltered() {
     var q = staffState.q.trim().toLowerCase();
     return STAFF.filter(function (p) {
@@ -558,6 +630,7 @@
 
   function viewManpower() {
     var list = staffFiltered();
+    window.setTimeout(loadStaffPages, 0);
     var active = list.filter(function (p) { return (p.status || 'active') !== 'resigned'; });
     var archived = list.filter(function (p) { return (p.status || 'active') === 'resigned'; });
     var roles = STAFF.map(function (p) { return p.role; }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort();
@@ -582,7 +655,7 @@
         '<button class="btn btn-ghost" data-kaction="manpower-docx">Blank form (Word)</button>' +
         (liveRegister() ? '<span class="chip ok">Live register</span>' : '<span class="chip pending">Preview records · saving off</span>') + '</div>' +
       '<section class="card"><div class="card-head"><div><h2>Register</h2>' +
-        '<div class="sub">' + list.length + ' of ' + STAFF.length + ' people</div></div></div>' +
+        '<div class="sub">Read from the database a page at a time</div></div></div>' +
         '<div class="k-tools"><input class="inp" id="m-q" type="search" placeholder="Search name, employee code or title" aria-label="Search the staff register" value="' + esc(staffState.q) + '">' +
         '<select class="inp" id="m-role" aria-label="Filter by title"><option value="">All titles</option>' +
         roles.map(function (r) { return '<option value="' + esc(r) + '"' + (staffState.role === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') +
@@ -593,16 +666,12 @@
             return '<option value="' + v + '"' + (staffState.status === v ? ' selected' : '') + '>' + label + '</option>';
           }).join('') +
         '</select></div>' +
-        '<div id="m-body">' + staffTable(active.slice(staffState.page * staffState.size, (staffState.page + 1) * staffState.size), false) + '</div>' +
-        '<div class="att-pager no-print"><button class="btn btn-sm" data-kaction="staff-page" data-dir="-1"' + (staffState.page === 0 ? ' disabled' : '') + '>Previous</button>' +
-          '<span>Showing ' + (active.length ? staffState.page * staffState.size + 1 : 0) + '–' + Math.min(active.length, (staffState.page + 1) * staffState.size) + ' of ' + active.length + ' active</span>' +
-          '<button class="btn btn-sm" data-kaction="staff-page" data-dir="1"' + ((staffState.page + 1) * staffState.size >= active.length ? ' disabled' : '') + '>Next</button></div>' +
+        '<div id="m-body"><p class="muted">Reading the register…</p></div>' +
         '</section>' +
       '<section class="card"><div class="card-head"><div><h2>Archived</h2>' +
-        '<div class="sub">' + archivedStaff().length + ' resigned · still searchable, out of the attendance sheet</div></div>' +
+        '<div class="sub">Resigned · still searchable, out of the attendance sheet</div></div>' +
         '<div class="right"><span class="chip">Archive</span></div></div>' +
-        (archived.length ? staffTable(archived, true)
-          : '<div class="k-empty"><p><strong>Nobody is archived.</strong></p><p class="small muted">Marking a person resigned moves them here, with the date.</p></div>') +
+        '<div id="m-arch"><p class="muted">Reading the archive…</p></div>' +
         '</section>' +
       titlesCard() +
       '<section class="card"><div class="card-head"><div><h2>Bulk import</h2>' +
@@ -745,6 +814,7 @@
     if (booted) return;
     booted = true;
     document.addEventListener('input', function (e) {
+      if (e.target.id === 'm-q') { staffState.q = e.target.value; if (STAFF_PAGE) STAFF_PAGE.page = 0; paintStaff(false); return; }
       if (e.target.id === 'a-q') {
         attState.q = e.target.value; attState.page = 0;
         var pth = (location.hash || '').replace(/^#/, '');
@@ -769,13 +839,13 @@
       }
       if (e.target.id === 'm-role') {
         staffState.role = e.target.value;
-        var body = document.getElementById('m-body');
-        if (body) body.innerHTML = staffRowsHtml(staffFiltered());
+        if (STAFF_PAGE) STAFF_PAGE.page = 0;
+        paintStaff(false);
       }
       if (e.target.id === 'm-status') {
         staffState.status = e.target.value;
-        var hostS2 = document.getElementById('view');
-        if (hostS2) { var outS2 = view(); hostS2.innerHTML = outS2.html; }
+        if (STAFF_PAGE) STAFF_PAGE.page = 0;
+        paintStaff(false);
       }
     });
     document.addEventListener('click', function (e) {
