@@ -8,7 +8,7 @@
 <meta name="description" content="HRE Solutions · Security Management: incident reporting, risk register, live statistics and reports.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M32 12l15 5.5v12.7C47 39.5 40.7 47.5 32 50.7 23.3 47.5 17 39.5 17 30.2V17.5z' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='29' r='4.2' fill='%231d4ed8'/%3E%3Cpath d='M32 33.2v8.5' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/app.css?v=44">
+<link rel="stylesheet" href="assets/app.css?v=45">
 <link rel="stylesheet" href="assets/stamp.css?v=1">
 <link rel="stylesheet" href="assets/roster.css?v=2">
 </head>
@@ -30,23 +30,56 @@
     <nav class="nav" aria-label="Main navigation">
       <p class="nav-label">Workspace</p>
       <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
-      <a href="#/incidents" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>Security incident report</span></a>
-      <a href="#/incidents/all" data-nav="incidents"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incidents</span></a>
+      <div class="nav-group" data-group="incidents">
+        <button class="nav-head" type="button" data-nav-toggle="incidents" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>Security Operation</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/incidents" data-nav="incidents">Security incident report</a>
+          <a href="#/incidents/all" data-nav="incidents">All incidents</a>
+          <a href="#/permissions" data-nav="permissions">Security permissions</a>
+          <a href="#/logbook" data-nav="logbook">Shift logbook</a>
+          <a href="#/handover" data-nav="logbook">Shift handover</a>
+          <a href="#/inspections" data-nav="inspections">Inspections</a>
+          <a href="#/keys" data-nav="keys">Keys Management</a>
+          <a href="#/soon/permits" data-nav="soon">Permits</a>
+        </div>
+      </div>
+      <div class="nav-group" data-group="people">
+        <button class="nav-head" type="button" data-nav-toggle="people" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>People management</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/people" data-nav="people">People and their history</a>
+          <a href="#/manpower" data-nav="manpower">Project staff management</a>
+          <a href="#/hierarchy" data-nav="hierarchy">Hierarchy</a>
+          <a href="#/users" data-nav="users">Users & accounts</a>
+          <a href="#/roster" data-nav="roster">Daily roster</a>
+          <a href="#/attendance" data-nav="attendance">Attendance</a>
+          <a href="#/soon/training" data-nav="soon">Training and certifications</a>
+          <a href="#/soon/compliance" data-nav="soon">Compliance</a>
+          <a href="#/soon/leave" data-nav="soon">Leave and absence</a>
+          <a href="#/soon/emergency-contacts" data-nav="soon">Emergency contacts</a>
+        </div>
+      </div>
+      <div class="nav-group" data-group="risk">
+        <button class="nav-head" type="button" data-nav-toggle="risk" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk Management</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/risk" data-nav="risk">Risk Assessment</a>
+          <a href="#/risk/risk_action" data-nav="risk">Risk Actions</a>
+          <a href="#/risk/near_miss" data-nav="risk">Near Misses</a>
+          <a href="#/risk/method_statement" data-nav="risk">Method Statements</a>
+          <a href="#/risk/hazardous_substance" data-nav="risk">Hazardous Substances</a>
+          <a href="#/risk/fire_risk_assessment" data-nav="risk">Fire Risk Assessment</a>
+          <a href="#/risk/insurance" data-nav="risk">Insurance</a>
+          <a href="#/risk/risk_review" data-nav="risk">Risk Reviews</a>
+        </div>
+      </div>
+      <div class="nav-group" data-group="policy">
+        <button class="nav-head" type="button" data-nav-toggle="policy" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Policy and procedures</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/policy" data-nav="policy">Policy</a>
+          <a href="#/policy" data-nav="policy">Procedures</a>
+        </div>
+      </div>
       <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Zones</span></a>
       <a href="#/emergency" data-nav="emergency"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Emergency plans</span></a>
-      <a href="#/policy" data-nav="policy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Policies and procedures</span></a>
-      <a href="#/keys" data-nav="keys"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Keys Management</span></a>
-      <a href="#/people" data-nav="people"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>People and their history</span></a>
-      <a href="#/inspections" data-nav="inspections"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-check"/></svg><span>Inspections</span></a>
-      <a href="#/permissions" data-nav="permissions"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Security permissions</span></a>
-      <a href="#/risk" data-nav="risk"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk Assessment</span></a>
-      <a href="#/hierarchy" data-nav="hierarchy"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Hierarchy</span></a>
-      <a href="#/users" data-nav="users"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Users &amp; accounts</span></a>
-      <a href="#/manpower" data-nav="manpower"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Project staff management</span></a>
-      <a href="#/roster" data-nav="roster"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Daily roster</span></a>
-      <a href="#/attendance" data-nav="attendance"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Attendance</span></a>
-      <a href="#/logbook" data-nav="logbook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Shift logbook</span></a>
-      <a href="#/handover" data-nav="logbook"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Shift handover</span></a>
       <a href="#/dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span></a>
       <p class="nav-label">Output</p>
       <a href="#/reports/inventory" data-nav="inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>General inventory report</span></a>
@@ -129,7 +162,7 @@
 <script src="assets/people.js?v=5"></script>
 <script src="assets/riskreg.js?v=1"></script>
 <script src="assets/annual.js?v=2"></script>
-<script src="assets/app.js?v=141"></script>
+<script src="assets/app.js?v=142"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {

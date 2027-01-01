@@ -1506,6 +1506,8 @@
       crumb: ['Workspace', 'People and their history'] },
     { re: /^\/risk\/([a-z_]+)$/,     view: viewRiskReg,    nav: 'risk',        title: 'Risk Management',
       crumb: ['Workspace', 'Risk Management'] },
+    { re: /^\/soon\/([a-z-]+)$/,     view: viewSoon,       nav: 'soon',        title: 'In progress',
+      crumb: ['Workspace', 'In progress'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
       crumb: ['Reports', 'General inventory report'] },
     { re: /^\/due$/,              view: viewDue,        nav: 'due',         title: 'The next 60 days',
@@ -3615,8 +3617,24 @@
   /* People and their history live in assets/people.js. */
   /* The risk registers that sit under Risk Management; Risk Assessment itself
      keeps the long-standing risk page. */
+  /* A subcategory that has a place in the navigation and no register yet: it
+     says so plainly instead of opening an empty page or a dead link. */
+  function viewSoon(params) {
+    var slug = String((params && params[1]) || '').replace(/-/g, ' ');
+    var label = slug.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
+    return {
+      title: label,
+      html: '<div class="page-head"><div><p class="eyebrow">In progress</p><h1>' + esc(label) + '</h1>' +
+        '<p class="lede">This register is part of the workspace and its screen is being built. Nothing is recorded here yet.</p></div></div>' +
+        '<section class="card"><div class="card-body"><p class="muted">The fields for ' + esc(label) +
+        ' have not been agreed yet, so the register opens empty rather than with guessed fields.</p></div></section>',
+      actions: ''
+    };
+  }
+
   function viewRiskReg(params) {
     if (!window.SMAO_RISKREG) return { title: 'Risk Management', html: '<section class="card"><div class="card-body"><p>The register could not load.</p></div></section>' };
+    if (params && params[1] === 'assessment') return viewRisks();
     return window.SMAO_RISKREG.view(params && params[1]);
   }
 
@@ -3701,6 +3719,40 @@
     return list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1];
   }
 
+  /* The four main categories. Each one is a tile on the Home screen and a group
+     in the sidebar, and its subcategories are the same list in both places. */
+  var MAIN_CATS = [
+    { title: 'Security Operation', icon: 'i-report',
+      blurb: 'The day-to-day work of the security team: incidents, permissions, the shift logbook and handover, inspections, keys and permits.',
+      items: [
+        ['Security incident report', '#/incidents'], ['All incidents', '#/incidents/all'],
+        ['Security permissions', '#/permissions'], ['Shift logbook', '#/logbook'],
+        ['Shift handover', '#/handover'], ['Inspections', '#/inspections'],
+        ['Keys Management', '#/keys'], ['Permits', '#/soon/permits']
+      ] },
+    { title: 'People management', icon: 'i-grid',
+      blurb: 'Everyone the project deals with: the register and each person history, the staff list, the reporting line, accounts, roster, attendance, training, compliance, leave and emergency contacts.',
+      items: [
+        ['People and their history', '#/people'], ['Project staff management', '#/manpower'],
+        ['Hierarchy', '#/hierarchy'], ['Users & accounts', '#/users'],
+        ['Daily roster', '#/roster'], ['Attendance', '#/attendance'],
+        ['Training and certifications', '#/soon/training'], ['Compliance', '#/soon/compliance'],
+        ['Leave and absence', '#/soon/leave'], ['Emergency contacts', '#/soon/emergency-contacts']
+      ] },
+    { title: 'Risk Management', icon: 'i-alert',
+      blurb: 'The risk register and everything that feeds it: the actions taken, the near misses, the method statements, the substances on site, the fire risk, the insurance and the reviews.',
+      items: [
+        ['Risk Assessment', '#/risk'], ['Risk Actions', '#/risk/risk_action'],
+        ['Near Misses', '#/risk/near_miss'], ['Method Statements', '#/risk/method_statement'],
+        ['Hazardous Substances', '#/risk/hazardous_substance'],
+        ['Fire Risk Assessment', '#/risk/fire_risk_assessment'],
+        ['Insurance', '#/risk/insurance'], ['Risk Reviews', '#/risk/risk_review']
+      ] },
+    { title: 'Policy and procedures', icon: 'i-file',
+      blurb: 'The controlled documents: the policies themselves, and the procedures that name the policy they serve.',
+      items: [['Policy', '#/policy'], ['Procedures', '#/policy']] }
+  ];
+
   function viewHome() {
     var rows = records();
     var s = computeStats(rows);
@@ -3749,7 +3801,23 @@
         desc: 'Pick a year and a month in a dialog box, then the report for that month only, with its own totals.',
         chip: '<span class="chip">Month by month</span>' }
     ];
-    tiles = tiles.filter(function (t) { return canSee(t.nav); });
+    var MOVED = ['#/incidents', '#/permissions', '#/incidents/all', '#/risk', '#/hierarchy', '#/users'];
+    tiles = tiles.filter(function (t) { return canSee(t.nav) && MOVED.indexOf(t.href) < 0; });
+    var mainHtml = MAIN_CATS.map(function (m) {
+      return '<a class="tile" href="' + m.items[0][1] + '">' +
+        '<span class="tile-icon">' + icon(m.icon) + '</span>' +
+        '<div style="min-width:0">' +
+          '<h3>' + esc(m.title) + '</h3>' +
+          '<p>' + esc(m.blurb) + '</p>' +
+          '<div class="cat-sub-list">' + m.items.map(function (it) {
+            return '<span><i></i>' + esc(it[0]) + '</span>';
+          }).join('') + '</div>' +
+          '<div class="tile-foot"><span class="chip sub">1 main category · ' + m.items.length +
+            (m.items.length === 1 ? ' subcategory' : ' subcategories') + '</span></div>' +
+        '</div>' +
+        '<span class="go">' + icon('i-back') + '</span></a>';
+    }).join('');
+
     var tilesHtml = tiles.map(function (t) {
       return '<a class="tile" href="' + t.href + '">' +
         '<span class="tile-icon">' + icon(t.icon) + '</span>' +
@@ -3785,9 +3853,12 @@
               : '<span class="chip">No connection · the saved pages are showing</span>') +
           '</div>' +
         '</section>' +
-        '<div class="page-head"><div><h1>Sections</h1>' +
-          '<p class="lede">Choose a section to begin.</p></div>' +
+        '<div class="page-head"><div><h1>Main categories</h1>' +
+          '<p class="lede">Four main categories, each with its subcategories inside.</p></div>' +
           '<div class="actions">' + previewToggle() + '</div></div>' +
+        '<div class="tiles cat-mains-grid">' + mainHtml + '</div>' +
+        '<div class="page-head"><div><h1>Sections</h1>' +
+          '<p class="lede">Everything else in the workspace.</p></div></div>' +
         '<div class="tiles">' + tilesHtml + '</div>' +
         '<div class="two-col">' +
           '<section class="card">' +
@@ -6308,6 +6379,16 @@
     window.addEventListener('offline', paint);
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', paint); else paint();
   })();
+
+  /* The sidebar groups: a click on the heading folds its subcategories away, and
+     the group that holds the page on screen is always open. */
+  document.addEventListener('click', function (e) {
+    var h = e.target.closest ? e.target.closest('[data-nav-toggle]') : null;
+    if (!h) return;
+    var g = h.parentNode;
+    var collapsed = g.classList.toggle('collapsed');
+    h.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+  });
 
   window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store, db: DB, auth: AUTH,
                   route: route,

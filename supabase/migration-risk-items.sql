@@ -64,3 +64,10 @@ create policy risk_items_delete on public.risk_items for delete to authenticated
 
 grant select, insert, update on public.risk_items to authenticated;
 grant delete on public.risk_items to authenticated;
+alter table public.risk_items add column if not exists person_id uuid references public.people(id) on delete set null;
+alter table public.risk_items add column if not exists person_kind text;
+alter table public.risk_items add column if not exists company_id uuid references public.companies(id) on delete set null;
+alter table public.risk_items add column if not exists priority text;
+alter table public.risk_items add column if not exists attachment_name text;
+create index if not exists risk_items_person_idx on public.risk_items (person_id);
+create index if not exists risk_items_company_idx on public.risk_items (company_id);
