@@ -675,6 +675,7 @@
       st.rows.forEach(function (r) {
         KEYS.push({
           id: r.id, site: r.site || '', usage: r.usage || '', serial: r.serial || '', layout: r.layout || '',
+          location_id: r.location_id || '',
           type: r.key_type || '', sub: r.key_sub || '', users: r.users || ['', '', ''],
           service: r.next_service_date || '',
           total: r.total || 0, delivered: r.delivered || 0, lost: r.lost || 0, broken: r.broken || 0
