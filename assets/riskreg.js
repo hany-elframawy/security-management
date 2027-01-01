@@ -383,7 +383,8 @@
       var el = document.getElementById('f-' + f.id);
       if (!el) return;
       if (f.type === 'file') {
-        if (el.files && el.files[0]) out[f.id] = el.files[0].name;
+        var nm = String(el.value || '').trim();
+        if (nm) out[f.id] = nm;
         return;
       }
       var v = String(el.value || '').trim();
