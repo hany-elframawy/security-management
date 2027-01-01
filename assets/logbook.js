@@ -94,12 +94,17 @@
       Authorization: 'Bearer ' + (s.token || cfg().supabaseAnonKey)
     };
     if (opts.prefer) heads.Prefer = opts.prefer;
+    if (opts.count) heads.Prefer = 'count=exact';
     return window.fetch(cfg().supabaseUrl + '/rest/v1/' + path, {
       method: opts.method || 'GET', headers: heads, body: opts.body ? JSON.stringify(opts.body) : undefined
     }).then(function (r) {
       if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + ' ' + t.slice(0, 200)); });
+      if (opts.count) {
+        var m = /\/(\d+)$/.exec(r.headers.get('content-range') || '');
+        return m ? parseInt(m[1], 10) : 0;
+      }
       return r.text();
-    }).then(function (t) { return t ? JSON.parse(t) : null; });
+    }).then(function (t) { return opts.count ? t : (t ? JSON.parse(t) : null); });
   }
 
   function root() { return document.getElementById('lb-root'); }
@@ -271,18 +276,62 @@
 
   /* ------------------------------------------- the manager and the whole day */
 
+  /* The manager's list is read a page at a time from the database, with the
+     year chosen there: a logbook that has run for years never loads whole. */
+  var LB_LIST = null, LB_YEAR = '';
+
+  function lbListState() {
+    if (!LB_LIST) {
+      LB_LIST = window.SMAO_PAGED.state({
+        table: 'logbooks', select: '*', order: 'day_date.desc,shift_code.asc',
+        search: ['deputy_name'], key: 'lb-manage'
+      });
+    }
+    return LB_LIST;
+  }
+
+  function lbFilters() {
+    return LB_YEAR ? 'day_date=gte.' + LB_YEAR + '-01-01&day_date=lt.' + (Number(LB_YEAR) + 1) + '-01-01' : '';
+  }
+
+  function yearSelect(id) {
+    var now = Number(CLOCK().today().slice(0, 4));
+    var out = ['<select class="inp" id="' + id + '" aria-label="Year" style="max-width:150px"><option value="">Every year</option>'];
+    for (var y = now; y >= now - 5; y--) out.push('<option value="' + y + '">' + y + '</option>');
+    out.push('</select>');
+    return out.join('');
+  }
+
   function loadManager() {
     paint('<section class="card"><div class="card-body"><p>Reading the submitted shifts…</p></div></section>');
-    req('logbooks?select=*&order=day_date.desc,shift_code.asc&limit=60').then(function (rows) {
-      state.manager = rows || []; paint(renderManager());
+    var st = lbListState();
+    st.filters = lbFilters();
+    window.SMAO_PAGED.fetch(st).then(function () {
+      state.manager = st.rows || [];
+      /* how many shifts are waiting for review is a count of the register,
+         not of the page on screen */
+      return req('logbooks?select=id&status=eq.submitted&limit=0&' + (lbFilters() || 'id=not.is.null'), { count: true })
+        .then(function (n) { state.waiting = n; })
+        .catch(function () { state.waiting = null; });
+    }).then(function () {
+      paint(renderManager(st));
+      var box = root();
+      if (box) window.SMAO_PAGED.wire(box, st, loadManager);
+      var y = document.getElementById('lb-year');
+      if (y) {
+        y.value = LB_YEAR;
+        y.addEventListener('change', function () { LB_YEAR = y.value; st.page = 0; loadManager(); });
+      }
     }).catch(function (e) {
       paint('<section class="card"><div class="card-body"><p>The list could not load: ' + esc(e.message) + '</p></div></section>');
     });
   }
 
-  function renderManager() {
+  function renderManager(st) {
+    st = st || lbListState();
     var list = state.manager;
     var sub = list.filter(function (r) { return r.status === 'submitted'; });
+    var waiting = (typeof state.waiting === 'number') ? state.waiting : sub.length;
     var body = list.map(function (r) {
       var chip = r.status === 'submitted' ? 'Submitted · waiting for you' :
         r.status === 'approved' ? 'Reviewed' : r.status === 'returned' ? 'Returned to the deputy' : 'Open · not submitted';
@@ -298,10 +347,13 @@
         (r.reopened_at ? '<p class="ho-stamp"><b>Reopened by the deputy</b> ' + esc(CLOCK().fmtStamp(r.reopened_at)) + '</p>' : '') +
         acts + '</div></div>';
     }).join('');
-    return '<div class="notice info"><div><strong>' + sub.length + ' shift(s) waiting for review</strong>' +
+    return '<div class="notice info"><div><strong>' + waiting + ' shift(s) waiting for review</strong>' +
       '<p>Reading is open to the administrator, the deputy manager, the Security Manager and the supervisors. Only the Security Manager reviews, comments and returns.</p></div></div>' +
-      '<section class="card"><div class="card-head"><div><h2>Shift logbooks</h2><div class="sub">' + list.length + ' shifts</div></div></div>' +
-      '<div class="card-body">' + (body || '<p class="muted">No shifts yet.</p>') + '</div></section>';
+      window.SMAO_PAGED.controls(st, { label: 'shifts', placeholder: 'Search the deputy manager' }) +
+      '<section class="card"><div class="card-head"><div><h2>Shift logbooks</h2>' +
+        '<div class="sub">Read from the database a page at a time</div></div>' +
+        '<div class="right">' + yearSelect('lb-year') + '</div></div>' +
+      '<div class="card-body">' + (body || '<p class="muted">No shifts' + (LB_YEAR ? ' in ' + esc(LB_YEAR) : '') + '.</p>') + '</div></section>';
   }
 
   function reviewShift(id, to) {
@@ -461,17 +513,93 @@
 
   /* --------------------------------------------- the report and the counts */
 
+  /* The handover report reads the register a page at a time and takes its
+     figures from the database: with years of tasks, a report that counted the
+     rows it happened to load would be wrong. */
+  var HO_ALL = null, HO_PEND = null, HO_CLOSED = null, HO_YEAR = '', HO_COUNTS = {};
+
+  function hoState(kind) {
+    var key = kind === 'pending' ? HO_PEND : (kind === 'closed' ? HO_CLOSED : HO_ALL);
+    if (!key) {
+      key = window.SMAO_PAGED.state({
+        table: 'handover_tasks_live', select: '*',
+        order: kind === 'pending' ? 'deadline_date.asc' : 'deadline_date.desc',
+        search: ['task', 'owner_name'], key: 'ho-' + kind
+      });
+      if (kind === 'pending') HO_PEND = key;
+      else if (kind === 'closed') HO_CLOSED = key;
+      else HO_ALL = key;
+    }
+    key.filters = hoFilters(kind);
+    return key;
+  }
+
+  function hoFilters(kind) {
+    var f = [];
+    if (kind === 'pending') f.push('status=eq.pending');
+    if (kind === 'closed') f.push('status=eq.closed');
+    if (HO_YEAR) {
+      f.push('deadline_date=gte.' + HO_YEAR + '-01-01');
+      f.push('deadline_date=lt.' + (Number(HO_YEAR) + 1) + '-01-01');
+    }
+    return f.join('&');
+  }
+
+  function countOf(filter) {
+    return req('handover_tasks_live?select=id&limit=0&' + (filter || 'id=not.is.null'), { count: true })
+      .catch(function () { return 0; });
+  }
+
   function loadHandoverReport() {
     paint('<section class="card"><div class="card-body"><p>Reading the handover tasks…</p></div></section>');
-    /* the period cards read the database clock, not the device clock, so a
-       wrong phone cannot move a month */
     req('app_clock?select=today,this_month,this_year').then(function (c) {
       state.clock = (c && c[0]) || null;
-      return req('handover_tasks_live?select=*&order=deadline_date.asc&limit=2000');
-    }).then(function (rows) {
-      state.tasks = rows || []; paint(renderHandoverReport());
+      var month = (state.clock && state.clock.this_month) || '';
+      var year = (state.clock && state.clock.this_year) || '';
+      return Promise.all([
+        countOf(''), countOf('status=eq.pending'), countOf('status=eq.closed'),
+        countOf('status=eq.pending&overdue_days=gt.0'),
+        countOf(month ? 'cairo_month=eq.' + month : ''), countOf(month ? 'cairo_month=eq.' + month + '&status=eq.pending' : ''),
+        countOf(year ? 'cairo_month=like.' + year + '-*' : ''), countOf(year ? 'cairo_month=like.' + year + '-*&status=eq.pending' : ''),
+        req('handover_tasks_live?select=created_at&status=eq.pending&order=created_at.asc&limit=1')
+      ]);
+    }).then(function (r) {
+      HO_COUNTS = {
+        total: r[0], pending: r[1], closed: r[2], overdue: r[3],
+        monthTotal: r[4], monthPending: r[5], yearTotal: r[6], yearPending: r[7],
+        oldest: (r[8] && r[8][0]) ? r[8][0].created_at : null
+      };
+      return Promise.all([window.SMAO_PAGED.fetch(hoState('all')),
+                           window.SMAO_PAGED.fetch(hoState('pending')),
+                           window.SMAO_PAGED.fetch(hoState('closed'))]);
+    }).then(function () {
+      paint(renderHandoverReport());
+      window.SMAO_PAGED.css();
+      ['all', 'pending', 'closed'].forEach(function (kind) {
+        var box = document.getElementById('ho-' + kind);
+        if (box) window.SMAO_PAGED.wire(box, hoState(kind), function () { repaintHo(kind); });
+      });
+      var box = root();
+      if (box) {
+        var y = document.getElementById('ho-year');
+        if (y) {
+          y.value = HO_YEAR;
+          y.addEventListener('change', function () { HO_YEAR = y.value; loadHandoverReport(); });
+        }
+      }
     }).catch(function (e) {
       paint('<section class="card"><div class="card-body"><p>The report could not load: ' + esc(e.message) + '</p></div></section>');
+    });
+  }
+
+  function repaintHo(kind) {
+    var st = hoState(kind);
+    window.SMAO_PAGED.fetch(st).then(function () {
+      var box = document.getElementById('ho-' + kind);
+      if (box) {
+        box.innerHTML = window.SMAO_PAGED.controls(st, { label: kind === 'closed' ? 'closed tasks' : 'tasks' }) +
+          table(st.rows);
+      }
     });
   }
 
@@ -491,69 +619,42 @@
       }).join('') + '</tbody></table></div>';
   }
 
-  function renderHandoverReport() {
-    var all = state.tasks;
-    var pend = all.filter(function (t) { return t.status === 'pending'; });
-    var clos = all.filter(function (t) { return t.status === 'closed'; });
-    return '<div class="notice info"><div><strong>Handover report</strong><p>Every handover task, in three sections. The counts are read from the rows below, never typed.</p></div></div>' +
-      '<div class="lb-actions" style="margin-bottom:12px"><button class="btn" data-lb="print">Print A4</button></div>' +
-      '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>All tasks</h2><div class="sub">' +
-      all.length + ' tasks · ' + pend.length + ' pending · ' + clos.length + ' closed</div></div></div><div class="card-body">' +
-      table(all) + '</div></section>' +
-      '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Pending</h2><div class="sub">' +
-      pend.length + ' tasks, carried into every shift until somebody closes them</div></div></div><div class="card-body">' +
-      table(pend) + '</div></section>' +
-      '<section class="card"><div class="card-head"><div><h2>Closed</h2><div class="sub">' + clos.length +
-      ' tasks, each with who closed it and when</div></div></div><div class="card-body">' + table(clos) + '</div></section>' +
-      '<h2 style="margin:22px 0 10px;font-size:15px">Counts</h2>' + renderCounts();
-  }
-
-  function countsCard(title, list) {
-    var pend = list.filter(function (t) { return t.status === 'pending'; }).length;
-    var clos = list.filter(function (t) { return t.status === 'closed'; }).length;
+  function figuresCard(title, total, pending, closed) {
     return '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>' + esc(title) +
-      '</h2><div class="sub">Handover tasks raised in this period only — open items outside it are named below and counted in Open now</div></div></div><div class="card-body">' +
+      '</h2><div class="sub">Counted by the database, not by the rows on screen</div></div></div><div class="card-body">' +
       '<div class="lb-day"><div class="cell"><div class="k">Total</div><div class="v" style="font-size:22px;font-weight:700">' +
-      list.length + '</div></div><div class="cell"><div class="k">Pending</div><div class="v" style="font-size:22px;font-weight:700">' +
-      pend + '</div></div><div class="cell"><div class="k">Closed</div><div class="v" style="font-size:22px;font-weight:700">' +
-      clos + '</div></div></div><p class="ho-stamp">Total = pending + closed: ' + list.length + ' = ' + pend + ' + ' + clos + '.</p></div></section>';
+      total + '</div></div><div class="cell"><div class="k">Pending</div><div class="v" style="font-size:22px;font-weight:700">' +
+      pending + '</div></div><div class="cell"><div class="k">Closed</div><div class="v" style="font-size:22px;font-weight:700">' +
+      closed + '</div></div></div></div></section>';
   }
 
-  function openNowCard(list) {
-    var pend = list.filter(function (t) { return t.status === 'pending'; });
-    var late = pend.filter(function (t) { return (t.overdue_days || 0) > 0; });
-    var worst = pend.reduce(function (a, t) { return Math.max(a, t.overdue_days || 0); }, 0);
-    var oldest = pend.slice().sort(function (a, b) { return String(a.created_at).localeCompare(String(b.created_at)); })[0];
-    return '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Open now</h2>' +
-      '<div class="sub">Every task still open, whenever it was raised — not filtered by month or year</div></div></div>' +
+  function renderHandoverReport() {
+    var c = state.clock || {}, k = HO_COUNTS;
+    var monthLabel = c.this_month ? dayName(c.this_month + '-01').replace(/^\w+, /, '') : '';
+    var openNow = '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Open now</h2>' +
+      '<div class="sub">Every task still open, whenever it was raised</div></div></div>' +
       '<div class="card-body"><div class="lb-day">' +
-      '<div class="cell"><div class="k">Open</div><div class="v" style="font-size:22px;font-weight:700">' + pend.length + '</div></div>' +
-      '<div class="cell"><div class="k">Overdue</div><div class="v" style="font-size:22px;font-weight:700">' + late.length + '</div></div>' +
-      '<div class="cell"><div class="k">Longest overdue</div><div class="v" style="font-size:22px;font-weight:700">' + worst +
-      (worst === 1 ? ' day' : ' days') + '</div></div></div>' +
-      '<p class="ho-stamp">' + (oldest ? 'Oldest open task raised ' + esc(CLOCK().fmtStamp(oldest.created_at)) + '.' : 'Nothing is open.') +
-      ' Every open task is listed under Pending above.</p></div></section>';
-  }
-
-  function outsideLine(list, period) {
-    var out = list.filter(function (t) { return t.status === 'pending' && !period.some(function (p) { return p.id === t.id; }); });
-    if (!out.length) return '';
-    return '<p class="ho-stamp" style="color:#9a3412"><b>' + out.length + ' open task' + (out.length === 1 ? '' : 's') +
-      ' from outside this period</b> ' + (out.length === 1 ? 'is' : 'are') + ' still open and counted in Open now and in Pending above.</p>';
-  }
-
-  function renderCounts() {
-    var list = state.tasks;
-    var c = state.clock || {};
-    var monthKey = c.this_month || '', yearKey = c.this_year || '';
-    var label = monthKey ? dayName(monthKey + '-01').replace(/^\w+, /, '') : '';
-    var month = list.filter(function (t) { return t.cairo_month === monthKey; });
-    var year = list.filter(function (t) { return String(t.cairo_month || '').slice(0, 4) === yearKey; });
-    return openNowCard(list) +
-      countsCard('This month · ' + label + ' (raised in this month, by the database clock)', month) +
-      outsideLine(list, month) +
-      countsCard('This year · ' + yearKey + ' (raised in this year, by the database clock)', year) +
-      outsideLine(list, year);
+      '<div class="cell"><div class="k">Open</div><div class="v" style="font-size:22px;font-weight:700">' + k.pending + '</div></div>' +
+      '<div class="cell"><div class="k">Overdue</div><div class="v" style="font-size:22px;font-weight:700">' + k.overdue + '</div></div></div>' +
+      '<p class="ho-stamp">' + (k.oldest ? 'Oldest open task raised ' + esc(CLOCK().fmtStamp(k.oldest)) + '.' : 'Nothing is open.') +
+      '</p></div></section>';
+    var card = function (kind, title, sub) {
+      var st = hoState(kind);
+      return '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>' + esc(title) +
+        '</h2><div class="sub">' + esc(sub) + '</div></div></div><div class="card-body" id="ho-' + kind + '">' +
+        window.SMAO_PAGED.controls(st, { label: kind === 'closed' ? 'closed tasks' : 'tasks' }) + table(st.rows) +
+        '</div></section>';
+    };
+    return '<div class="notice info"><div><strong>Handover report</strong><p>Every handover task, in three sections. ' +
+      'The figures are counted by the database; each list is read a page at a time.</p></div></div>' +
+      '<div class="actions no-print" style="margin-bottom:12px">' + yearSelect('ho-year') +
+      '<button class="btn" data-lb="print">Print A4</button></div>' +
+      openNow +
+      figuresCard('This month · ' + monthLabel, k.monthTotal, k.monthPending, k.monthTotal - k.monthPending) +
+      figuresCard('This year · ' + (c.this_year || ''), k.yearTotal, k.yearPending, k.yearTotal - k.yearPending) +
+      card('all', 'All tasks', k.total + ' tasks · ' + k.pending + ' pending · ' + k.closed + ' closed') +
+      card('pending', 'Pending', k.pending + ' tasks, carried into every shift until somebody closes them') +
+      card('closed', 'Closed', k.closed + ' tasks, each with who closed it and when');
   }
 
   /* ------------------------------------------------------------- the views */
