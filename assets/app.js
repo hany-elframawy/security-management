@@ -1508,6 +1508,8 @@
       crumb: ['Workspace', 'Risk Management'] },
     { re: /^\/supply(\/.*)?$/,      view: viewSupply,     nav: 'supply',      title: 'Supply chain',
       crumb: ['Workspace', 'Supply chain'] },
+    { re: /^\/audits(\/.*)?$/,      view: viewAudits,     nav: 'audits',      title: 'Audits',
+      crumb: ['Workspace', 'Audits'] },
     { re: /^\/soon\/([a-z-]+)$/,     view: viewSoon,       nav: 'soon',        title: 'In progress',
       crumb: ['Workspace', 'In progress'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
@@ -1906,6 +1908,7 @@
     policy: 'Policies and procedures',
     emergency: 'Emergency plans',
     supply: 'Supply chain',
+    audits: 'Audits',
     password: 'My password'
   };
 
@@ -1915,10 +1918,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3664,6 +3667,13 @@
       + '<p>The key register could not load.</p></div></section>' };
   }
 
+  /* Audits live in assets/audits.js. */
+  function viewAudits() {
+    if (window.SMAO_AUDITS) return window.SMAO_AUDITS.view((location.hash || '').replace(/^#/, ''));
+    return { title: 'Audits', html: '<section class="card"><div class="card-body">' +
+      '<p>The audits section could not load.</p></div></section>' };
+  }
+
   /* Supply chain lives in assets/supply.js. */
   function viewSupply() {
     if (window.SMAO_SUPPLY) return window.SMAO_SUPPLY.view((location.hash || '').replace(/^#/, ''));
@@ -3757,6 +3767,13 @@
         ['Hazardous Substances', '#/risk/hazardous_substance'],
         ['Fire Risk Assessment', '#/risk/fire_risk_assessment'],
         ['Insurance', '#/risk/insurance'], ['Risk Reviews', '#/risk/risk_review']
+      ] },
+    { title: 'Audits', band: 'Operations', icon: 'i-check',
+      blurb: 'The audit of every section: the year and month plan, the checklists, the audits themselves, the findings and the corrective actions. The audit reads the records the site already keeps; it does not repeat the inspection.',
+      items: [
+        ['Audit plan', '#/audits/plan'], ['Checklists', '#/audits/checklists'],
+        ['Audits', '#/audits/register'], ['Findings', '#/audits/findings'],
+        ['Corrective actions', '#/audits/actions'], ['My audits', '#/audits/mine']
       ] },
     { title: 'Policy and procedures', band: 'People and governance', icon: 'i-file',
       blurb: 'The controlled documents: the policies themselves, and the procedures that name the policy they serve.',
