@@ -953,8 +953,10 @@
         if (code) {
           db.updatePerson(code, row).then(done).catch(function (err) { window.alert(err.message); });
         } else {
-          row.code = nextEmployeeCode();
-          db.createPerson(row).then(done).catch(function (err) { window.alert(err.message); });
+          /* the code comes from the database, so two people adding a person at
+             the same moment are handed two codes, not the same one */
+          db.nextStaffCode().then(function (made) { row.code = made; return db.createPerson(row); })
+            .then(done).catch(function (err) { window.alert(err.message); });
         }
         return;
       }

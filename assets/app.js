@@ -788,6 +788,26 @@
     },
     /* The reference number of a new incident, taken from the database so two
        officers saving at the same moment cannot land on the same one. */
+    /* The numbers two people can need at the same moment are taken from the
+       database, never worked out in the browser: the key record number and the
+       staff code. Two people saving at once get two numbers. */
+    rpcText: function (name) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to save.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('rpc/' + name), {
+          method: 'POST',
+          headers: (function () { var h = DB.h(s2); h['Content-Type'] = 'application/json'; return h; })(),
+          body: '{}'
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the number (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (v) { return typeof v === 'string' ? v : String(v); });
+    },
+    nextKeyId: function () { return DB.rpcText('smao_next_key_id'); },
+    nextStaffCode: function () { return DB.rpcText('smao_next_staff_code'); },
+
     nextIncidentReference: function (code) {
       var sess = AUTH.session();
       if (!sess || !sess.token) return Promise.resolve(null);

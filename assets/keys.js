@@ -747,11 +747,14 @@
           if (box3) { box3.textContent = trouble; box3.parentNode.classList.add('over'); }
           return;
         }
-        var row = { id: nextKeyId(), site: e3.site, usage: e3.usage, serial: e3.serial, layout: e3.layout,
+        var row = { site: e3.site, usage: e3.usage, serial: e3.serial, layout: e3.layout,
                     key_type: e3.type, key_sub: e3.sub, users: e3.users, issued_on: e3.issued || null,
                     next_service_date: e3.service || null,
                     total: e3.total, delivered: e3.delivered, lost: e3.lost, broken: e3.broken };
-        kdb2.createKey(row).then(function () { return kdb2.loadKeys(); })
+        /* the number comes from the database, so two people adding a key at the
+           same moment are handed two numbers, not the same one */
+        kdb2.nextKeyId().then(function (id) { row.id = id; return kdb2.createKey(row); })
+          .then(function () { return kdb2.loadKeys(); })
           .then(function () {
             syncKeysFromDb();
             state.notice = 'Key record ' + row.id + ' saved. The register now holds ' + KEYS.length +
