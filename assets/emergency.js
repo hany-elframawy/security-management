@@ -35,8 +35,9 @@
       return r.text();
     }).then(function (t) { return t ? JSON.parse(t) : null; });
   }
-  function day(v) { if (!v) return '—'; var d = new Date(v + 'T00:00:00'); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }); }
-  function stamp(v) { if (!v) return '—'; var d = new Date(v); return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }); }
+  /* the site's clock, Africa/Cairo, with the offset stated (assets/clock.js) */
+  function day(v) { return v ? window.SMAO_CLOCK.fmtDate(String(v).slice(0, 10)) : '—'; }
+  function stamp(v) { return window.SMAO_CLOCK.fmtStamp(v); }
   function canEdit() { var r = (sess() || {}).role; return r === 'security_manager' || r === 'administrator' || r === 'deputy_security_manager'; }
 
   function css() {

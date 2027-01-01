@@ -290,9 +290,8 @@
   function viewInventoryReport() {
     var list = filtered();
     var m = inventoryModel(list);
-    var today = new Date();
-    var stamp = today.getDate() + ' ' + ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][today.getMonth()] +
-      ' ' + today.getFullYear();
+    /* the site's clock, Africa/Cairo (assets/clock.js) */
+    var stamp = window.SMAO_CLOCK.fmtDate(window.SMAO_CLOCK.today());
     var filterText = [state.site || 'All zones', state.usage || 'All key usages', state.type || 'Master and Normal',
       state.sub || 'Metal and Card'].join(' · ');
 

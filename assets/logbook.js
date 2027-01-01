@@ -64,22 +64,21 @@
   }
   function cfg() { return window.SMAO_CONFIG.db; }
   function sess() { return window.SMAO.auth ? window.SMAO.auth.session() : null; }
+  /* Every date and every shift on these screens is read on the site's clock,
+     Africa/Cairo, never on the device clock. See assets/clock.js */
+  function CLOCK() { return window.SMAO_CLOCK; }
   function iso(d) {
-    var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
+    if (d instanceof Date) return CLOCK().parts(d).dayKey;
+    if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
+    return CLOCK().today();
   }
-  function dayName(d) {
-    return d.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
+  function dayName(dayKey) {
+    return CLOCK().fmtDayName(typeof dayKey === 'string' ? dayKey : iso(dayKey));
   }
   /* the shift running now, and the day it belongs to */
   function nowShift(now) {
-    now = now || new Date();
-    var h = now.getHours(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (h >= 7 && h < 15) return { shift: SHIFTS[0], day: d };
-    if (h >= 15 && h < 23) return { shift: SHIFTS[1], day: d };
-    if (h >= 23) return { shift: SHIFTS[2], day: d };
-    d.setDate(d.getDate() - 1);
-    return { shift: SHIFTS[2], day: d };
+    var ns = CLOCK().shiftNow(now);
+    return { shift: shiftByCode(ns.shift.code), day: ns.day };
   }
   function shiftByCode(code) {
     for (var i = 0; i < SHIFTS.length; i++) if (SHIFTS[i].code === code) return SHIFTS[i];
@@ -199,7 +198,7 @@
       '<div class="lb-submit"><h3>' + esc(chip) + '</h3><p>This shift is locked. Only the Security Manager can return it with a reason.</p>' +
       '<div class="lb-actions"><button class="btn" data-lb="print">Print this shift</button></div></div>');
 
-    return '<div class="notice info"><div><strong>' + esc(dayName(new Date(lb.day_date + 'T00:00:00'))) + ' · ' +
+    return '<div class="notice info"><div><strong>' + esc(dayName(lb.day_date)) + ' · ' +
       esc(shiftByCode(lb.shift_code).name) + ' shift ' + esc(lb.shift_start) + '–' + esc(lb.shift_end) +
       '</strong><p>Deputy manager on this shift: <strong>' + esc(lb.deputy_name || 'not recorded') +
       '</strong>. The day runs 07:00 to 07:00 the next morning, so the night shift belongs to the day that began this morning.</p></div></div>' +
@@ -292,11 +291,11 @@
         '<button class="btn btn-accent btn-sm" data-lb="review" data-id="' + r.id + '" data-to="approved">Mark as reviewed</button>' +
         '<button class="btn btn-sm" data-lb="review" data-id="' + r.id + '" data-to="returned">Return to the deputy</button></div>' : '';
       return '<div class="lb-shiftblock"><div class="hd"><div><div class="nm">' +
-        esc(dayName(new Date(r.day_date + 'T00:00:00'))) + ' · ' + esc(shiftByCode(r.shift_code).name) + ' ' +
+        esc(dayName(r.day_date)) + ' · ' + esc(shiftByCode(r.shift_code).name) + ' ' +
         esc(r.shift_start) + '–' + esc(r.shift_end) + '</div><div class="dm">Deputy manager: ' +
         esc(r.deputy_name || '—') + '</div></div><span class="chip">' + esc(chip) + '</span></div>' +
         '<div class="bd">' + (r.manager_comment ? '<p class="ho-stamp"><b>Your comment</b> ' + esc(r.manager_comment) + '</p>' : '') +
-        (r.reopened_at ? '<p class="ho-stamp"><b>Reopened by the deputy</b> ' + esc(String(r.reopened_at).slice(0, 16).replace('T', ' ')) + '</p>' : '') +
+        (r.reopened_at ? '<p class="ho-stamp"><b>Reopened by the deputy</b> ' + esc(CLOCK().fmtStamp(r.reopened_at)) + '</p>' : '') +
         acts + '</div></div>';
     }).join('');
     return '<div class="notice info"><div><strong>' + sub.length + ' shift(s) waiting for review</strong>' +
@@ -350,7 +349,7 @@
     }).join('');
     var miss = missing.length ? '<p class="ho-stamp" style="color:#9a3412"><b>Not submitted:</b> ' +
       missing.map(function (s) { return s.name; }).join(', ') + '. A shift that is never submitted is shown here, not left out.</p>' : '';
-    return '<div class="notice info"><div><strong>All day activities logbook · ' + esc(dayName(new Date(day + 'T00:00:00'))) + '</strong>' +
+    return '<div class="notice info"><div><strong>All day activities logbook · ' + esc(dayName(day)) + '</strong>' +
       '<p>Built only from the shifts that were submitted. The day began at 07:00 and ends at 07:00 tomorrow, so the night shift belongs to this same day. This copy cannot be edited.</p>' + miss + '</div></div>' +
       '<div class="lb-actions" style="margin-bottom:12px"><button class="btn" data-lb="print">Print A4</button></div>' + body +
       '<p class="ho-stamp" style="margin-top:16px">Deputy manager sign-off: ____________________________   Date: ____________</p>';
@@ -377,8 +376,8 @@
       '</td><td class="mono">' + esc(t.deadline_date) + '</td><td class="muted">' + esc(t.special_notes || '—') + '</td>' +
       '<td><span class="ho-chip ' + (t.status === 'closed' ? 'closed' : 'pend') + '">' + esc(t.status) + '</span></td>' +
       '<td>' + (late > 0 ? '<span class="ho-chip late">' + late + ' shift' + (late > 1 ? 's' : '') + '</span>' : '<span class="ho-chip zero">0</span>') + '</td>' +
-      '<td class="ho-stamp"><b>Created</b> ' + esc(t.created_by_name) + '<br>' + esc((t.created_at || '').slice(0, 16).replace('T', ' ')) +
-      (t.status === 'closed' ? '<br><b>Closed</b> ' + esc(t.closed_by_name) + '<br>' + esc((t.closed_at || '').slice(0, 16).replace('T', ' ')) : '') +
+      '<td class="ho-stamp"><b>Created</b> ' + esc(t.created_by_name) + '<br>' + esc(CLOCK().fmtStamp(t.created_at)) +
+      (t.status === 'closed' ? '<br><b>Closed</b> ' + esc(t.closed_by_name) + '<br>' + esc(CLOCK().fmtStamp(t.closed_at)) : '') +
       '</td><td>' + (t.status === 'pending' ? '<button class="btn btn-sm" data-lb="close-task" data-id="' + t.id + '">Close</button>' : '') + '</td></tr>';
   }
 
@@ -445,16 +444,15 @@
     var ns = nowShift();
     var i = SHIFTS.map(function (s) { return s.code; }).indexOf(ns.shift.code);
     var next = SHIFTS[(i + 1) % 3];
-    var nextDay = new Date(ns.day);
-    if (next.code === 'AM') nextDay.setDate(nextDay.getDate() + 1);
+    var nextDay = CLOCK().addDays(iso(ns.day), next.code === 'AM' ? 1 : 0);
     var pend = state.tasks.filter(function (t) { return t.status === 'pending'; });
     if (!pend.length) { state.msg = 'Nothing pending to hand over.'; paint(renderHandover()); return; }
     Promise.all(pend.map(function (t) {
       return req('handover_tasks?id=eq.' + t.id, { method: 'PATCH', prefer: 'return=minimal', body: {
-        responsible_day: iso(nextDay), responsible_shift: next.code
+        responsible_day: nextDay, responsible_shift: next.code
       } }).then(function () {
         return req('handover_task_shifts', { method: 'POST', prefer: 'return=minimal', body: [{
-          task_id: t.id, day_date: iso(nextDay), shift_code: next.code, note: 'carried at the handover'
+          task_id: t.id, day_date: nextDay, shift_code: next.code, note: 'carried at the handover'
         }] });
       });
     })).then(function () { state.msg = pend.length + ' task(s) handed to the ' + next.name + ' shift.'; loadHandover(); })
@@ -487,9 +485,9 @@
           '</td><td>' + esc(shiftByCode(t.responsible_shift).name + ', ' + t.responsible_day) + '</td><td class="mono">' +
           esc(t.deadline_date) + '</td><td><span class="ho-chip ' + (t.status === 'closed' ? 'closed' : 'pend') + '">' +
           esc(t.status) + '</span></td><td>' + (late > 0 ? '<span class="ho-chip late">' + late + '</span>' : '0') +
-          '</td><td class="ho-stamp">' + esc(t.created_by_name) + '<br>' + esc((t.created_at || '').slice(0, 16).replace('T', ' ')) +
+          '</td><td class="ho-stamp">' + esc(t.created_by_name) + '<br>' + esc(CLOCK().fmtStamp(t.created_at)) +
           '</td><td class="ho-stamp">' + (t.status === 'closed' ? esc(t.closed_by_name) + '<br>' +
-          esc((t.closed_at || '').slice(0, 16).replace('T', ' ')) : '—') + '</td></tr>';
+          esc(CLOCK().fmtStamp(t.closed_at)) : '—') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -533,7 +531,7 @@
       '<div class="cell"><div class="k">Overdue</div><div class="v" style="font-size:22px;font-weight:700">' + late.length + '</div></div>' +
       '<div class="cell"><div class="k">Longest overdue</div><div class="v" style="font-size:22px;font-weight:700">' + worst +
       (worst === 1 ? ' day' : ' days') + '</div></div></div>' +
-      '<p class="ho-stamp">' + (oldest ? 'Oldest open task raised ' + esc(String(oldest.created_at).slice(0, 10)) + '.' : 'Nothing is open.') +
+      '<p class="ho-stamp">' + (oldest ? 'Oldest open task raised ' + esc(CLOCK().fmtStamp(oldest.created_at)) + '.' : 'Nothing is open.') +
       ' Every open task is listed under Pending above.</p></div></section>';
   }
 
@@ -548,7 +546,7 @@
     var list = state.tasks;
     var c = state.clock || {};
     var monthKey = c.this_month || '', yearKey = c.this_year || '';
-    var label = monthKey ? dayName(new Date(Number(monthKey.slice(0, 4)), Number(monthKey.slice(5, 7)) - 1, 1)).replace(/^\w+, /, '') : '';
+    var label = monthKey ? dayName(monthKey + '-01').replace(/^\w+, /, '') : '';
     var month = list.filter(function (t) { return t.cairo_month === monthKey; });
     var year = list.filter(function (t) { return String(t.cairo_month || '').slice(0, 4) === yearKey; });
     return openNowCard(list) +

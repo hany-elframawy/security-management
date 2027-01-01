@@ -1160,11 +1160,12 @@
       last30: 0
     };
     var now = new Date();
+    var cq = CLOCK().parts(now);
     var monthKeys = [];
     for (var i = 11; i >= 0; i--) {
-      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      monthKeys.push({ key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'),
-                       label: d.toLocaleString('en-US', { month: 'short' }), count: 0 });
+      var d = new Date(Date.UTC(cq.y, cq.m - 1 - i, 1));
+      monthKeys.push({ key: d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'),
+                       label: d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), count: 0 });
     }
     var cutoff = new Date(now.getTime() - 30 * 864e5);
     rows.forEach(function (r) {
@@ -1175,10 +1176,10 @@
       else s.byStatus.pending += 1;
       var d = new Date(r.created_at);
       if (isNaN(d)) return;
-      var k = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+      var k = CLOCK().monthKey(r.created_at);
       var m = monthKeys.filter(function (x) { return x.key === k; })[0];
       if (m) m.count += 1;
-      if (d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth()) s.thisMonth += 1;
+      if (k === cq.dayKey.slice(0, 7)) s.thisMonth += 1;
       if (d >= cutoff) s.last30 += 1;
     });
     s.months = monthKeys;
@@ -1196,17 +1197,11 @@
     return '<svg viewBox="0 0 24 24" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') +
            '><use href="#' + id + '"/></svg>';
   }
-  function fmtDate(iso) {
-    var d = new Date(iso);
-    if (isNaN(d)) return '—';
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
-  function fmtStamp(iso) {
-    var d = new Date(iso);
-    if (isNaN(d)) return '—';
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) +
-           ', ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  }
+  /* One clock for the whole system: every stamp on screen and on paper is the
+     site's own time, Africa/Cairo, with the offset stated. See assets/clock.js */
+  function CLOCK() { return window.SMAO_CLOCK; }
+  function fmtDate(iso) { return CLOCK().fmtDate(iso); }
+  function fmtStamp(iso) { return CLOCK().fmtStamp(iso); }
   function statusChip(st) {
     var m = STATUS[st] || { label: '—', cls: '' };
     return '<span class="chip ' + m.cls + '">' + esc(m.label) + '</span>';
@@ -1788,22 +1783,15 @@
      overnight shift that started yesterday is still on duty, so the roster,
      the logbook and the handover all have to agree on yesterday. */
   function workingDayISO() {
-    var now = new Date();
-    var d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-    if (now.getHours() < 7) d.setDate(d.getDate() - 1);
-    return localISO(d);
+    return CLOCK().shiftNow().day;
   }
   function localISO(d) {
     var t = (d instanceof Date) ? d.getTime() : NaN;
-    if (isNaN(t)) d = new Date();
-    var z = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-    return z.toISOString().slice(0, 10);
+    if (isNaN(t)) return CLOCK().today();
+    return CLOCK().parts(d).dayKey;
   }
   function dayTitle(iso) {
-    var p = String(iso).split('-');
-    var d = new Date(+p[0], +p[1] - 1, +p[2]);
-    if (isNaN(d.getTime())) return '—';
-    return d.toLocaleDateString('en-GB', { weekday: 'long', day: '2-digit', month: 'short', year: 'numeric' });
+    return CLOCK().fmtDayName(String(iso).slice(0, 10));
   }
   function shiftTeamRow(code, role) {
     var hit = null;
@@ -3184,7 +3172,7 @@
     var set = riskSet();
     var all = set.rows;
     var current = all.filter(function (r) { return r.status !== 'Resolved'; });
-    var today = new Date().toISOString().slice(0, 10);
+    var today = CLOCK().today();
 
     var byBand = { low: 0, medium: 0, high: 0, critical: 0 };
     current.forEach(function (r) { byBand[riskBand(riskScore(r)).id] += 1; });
@@ -3225,11 +3213,11 @@
     }
 
     /* Trends: risks raised per month over the last 12 months. */
-    var now = new Date(), months = [];
+    var cnow = CLOCK().parts(new Date()), months = [];
     for (var i = 11; i >= 0; i--) {
-      var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-      months.push({ key: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'),
-        label: d.toLocaleString('en-US', { month: 'short' }), count: 0 });
+      var d = new Date(Date.UTC(cnow.y, cnow.m - 1 - i, 1));
+      months.push({ key: d.getUTCFullYear() + '-' + String(d.getUTCMonth() + 1).padStart(2, '0'),
+        label: d.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }), count: 0 });
     }
     all.forEach(function (r) {
       var m = months.filter(function (x) { return x.key === String(r.raised).slice(0, 7); })[0];
@@ -4249,14 +4237,9 @@
     var hr = window.SMAO_HR;
     var db = window.SMAO && window.SMAO.db;
     if (!hr || !hr.codes) return null;
-    var now = new Date();
-    /* Today means today on this device: the sheet may be showing another year,
-       but "marked today" must follow the calendar. */
-    var year = now.getFullYear();
-    var sameYear = now.getFullYear() === year;
-    var month = sameYear ? now.getMonth() : 11;
-    var day = sameYear ? now.getDate() : new Date(year, 11, 31).getDate();
-    var stamp = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0');
+    /* Today means today on the site's clock, Africa/Cairo: the sheet may be
+       showing another year, but "marked today" must follow the calendar. */
+    var stamp = CLOCK().today();
     var counts = {};
     hr.codes.forEach(function (c) { counts[c.code] = 0; });
     /* Only what is written in the database for today counts. Nothing is
@@ -4273,7 +4256,7 @@
       counts: counts,
       onRoll: onRoll,
       marked: Object.keys(att).filter(function (k) { return k.slice(-stamp.length) === stamp; }).length,
-      label: new Date(year, month, day).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })
+      label: fmtDate(String(year) + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0'))
     };
   }
 
@@ -4848,10 +4831,10 @@
     rows.forEach(function (r) {
       var d = new Date(r.created_at);
       if (isNaN(d)) return;
-      var y = String(d.getFullYear());
-      if (years.indexOf(y) === -1) years.push(y);
+      var y = CLOCK().yearOf(d);
+      if (y && years.indexOf(y) === -1) years.push(y);
     });
-    if (!years.length) years.push(String(new Date().getFullYear()));
+    if (!years.length) years.push(CLOCK().today().slice(0, 4));
     return years.sort().reverse();
   }
 
@@ -4935,7 +4918,7 @@
     var monthLabel = chosen ? MONTH_NAMES[monthIdx] + ' ' + monthPick.year : '';
     var rows = chosen ? all.filter(function (r) {
       var d = new Date(r.created_at);
-      return !isNaN(d) && String(d.getFullYear()) === monthPick.year && d.getMonth() === monthIdx;
+      return !isNaN(d) && CLOCK().monthKey(d) === monthPick.year + '-' + String(monthIdx + 1).padStart(2, '0');
     }) : [];
 
     var report = '';
@@ -5699,6 +5682,8 @@
 
   window.SMAO = { config: CONFIG, types: INCIDENT_TYPES, formSchema: FORM_SCHEMA, store: Store, db: DB, auth: AUTH,
                   route: route,
+                  /* one clock for every screen: Africa/Cairo, offset stated */
+                  fmtDate: fmtDate, fmtStamp: fmtStamp,
                   /* the accounts, so a person's page can say whether they have a login */
                   accounts: function () { return ACCOUNTS; },
                   /* The live zone list, so other sections (emergency plans) show

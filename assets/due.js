@@ -35,24 +35,13 @@
     }).then(function (t) { return t ? JSON.parse(t) : []; });
   }
 
-  /* dates are plain calendar days, so they are compared as text in ISO form */
-  function iso(d) {
-    var p = function (n) { return (n < 10 ? '0' : '') + n; };
-    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate());
-  }
-  function addDays(isoDay, n) {
-    var d = new Date(isoDay + 'T00:00:00');
-    d.setDate(d.getDate() + n);
-    return iso(d);
-  }
-  function daysBetween(from, to) {
-    var a = new Date(from + 'T00:00:00'), b = new Date(to + 'T00:00:00');
-    return Math.round((b - a) / 86400000);
-  }
-  function nice(isoDay) {
-    if (!isoDay) return '—';
-    return new Date(isoDay + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
+  /* dates are plain calendar days on the site's clock, so they are compared as
+     text in ISO form and never shifted by a timezone. See assets/clock.js */
+  function CLOCK() { return window.SMAO_CLOCK; }
+  function iso(d) { return (d instanceof Date) ? CLOCK().parts(d).dayKey : CLOCK().today(); }
+  function addDays(isoDay, n) { return CLOCK().addDays(isoDay, n); }
+  function daysBetween(from, to) { return CLOCK().dayDiff(from, to); }
+  function nice(isoDay) { return isoDay ? CLOCK().fmtDate(isoDay) : '—'; }
   function when(days) {
     if (days < 0) return 'overdue ' + (-days) + (days === -1 ? ' day' : ' days');
     if (days === 0) return 'today';

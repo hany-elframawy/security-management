@@ -46,7 +46,7 @@
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   /* The year the attendance sheet is showing. It follows the calendar unless
      the route names another year, so the sheet does not stop at 2026. */
-  var YEAR = new Date().getFullYear();
+  var YEAR = Number(window.SMAO_CLOCK.today().slice(0, 4));
   var attState = { q: '', role: '', site: '', page: 0, size: 25 };
   var HOURS_PER_DAY = 8;
 

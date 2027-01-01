@@ -33,16 +33,9 @@
       return r.text();
     }).then(function (t) { return t ? JSON.parse(t) : null; });
   }
-  function stamp(iso) {
-    if (!iso) return '—';
-    var d = new Date(iso);
-    return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' }) + ' ' +
-      d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-  }
-  function day(iso) {
-    if (!iso) return '—';
-    return new Date(iso + 'T00:00:00').toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
-  }
+  /* the site's clock, Africa/Cairo, with the offset stated (assets/clock.js) */
+  function stamp(iso) { return window.SMAO_CLOCK.fmtStamp(iso); }
+  function day(iso) { return iso ? window.SMAO_CLOCK.fmtDate(String(iso).slice(0, 10)) : '—'; }
   /* The database keeps the approval workflow; the screen says it in his words. */
   function statusInfo(st) {
     if (st === 'effective') return { label: 'Approved', cls: 'ok' };

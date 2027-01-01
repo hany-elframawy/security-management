@@ -42,16 +42,22 @@
     var n = Number(v) || 0;
     return (cur || 'EGP') + ' ' + n.toLocaleString('en-GB', { maximumFractionDigits: 0 });
   }
+  /* The month a record falls in is read on the site's clock, Africa/Cairo,
+     never on the device clock (assets/clock.js). */
   function dateOf(r) {
     var d = new Date(r.created_at || r.occurred_at || r.reported_at);
     return isNaN(d) ? null : d;
   }
-  function sameMonth(d, y, m) { return d && d.getFullYear() === y && d.getMonth() === m; }
+  function sameMonth(d, y, m) {
+    if (!d) return false;
+    var k = window.SMAO_CLOCK.monthKey(d);
+    return k === y + '-' + (m < 9 ? '0' + (m + 1) : (m + 1));
+  }
   function roleLabel(role) {
     return { security_manager: 'Security Manager', deputy_security_manager: 'Deputy Security Manager',
       administrator: 'Administrator', admin: 'Administrator' }[role] || role || '';
   }
-  function stamp() { return A.fmtStamp ? A.fmtStamp(new Date().toISOString()) : new Date().toISOString(); }
+  function stamp() { return window.SMAO_CLOCK.fmtStamp(new Date()); }
 
   /* Which month the report is for. It lives in the URL so a month can be
      bookmarked and the back button works: #/reports/monthly-security?m=2026-12 */
@@ -198,7 +204,7 @@
     g.risk.example = !!rs.example;
     var bands = A.riskBands || [];
     bands.forEach(function (b) { g.risk.bands[b.id] = 0; });
-    var today = new Date().toISOString().slice(0, 10);
+    var today = window.SMAO_CLOCK.today();
     (rs.rows || []).forEach(function (r) {
       if (r.status === 'Resolved') return;
       g.risk.open += 1;
