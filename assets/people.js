@@ -1,0 +1,320 @@
+/* HRE Solutions · Security Management
+   People: one registry, and one history per person.
+
+   A person is registered once, by name and badge number. Every incident and
+   every log entry is recorded against that row, so a person's history is one
+   list rather than a search through two registers.
+
+   The name field searches the registry as it is typed: the match shows the
+   person's badge, kind and how many events they already have, and a click
+   fills the record with that person. A name that is not there yet registers
+   once, and is offered to every later record. */
+(function () {
+  'use strict';
+
+  var state = { list: null, q: '', person: null, events: null, err: '' };
+
+  function esc(s) { return window.SMAO_PAGED.esc(s); }
+  /* The badge box that belongs to a name box. The badge is optional: a person
+     can be recorded by name alone, and nothing about it blocks a save. */
+  function badgeBox(input) {
+    var id = input && input.getAttribute('data-person-badge-target');
+    return document.getElementById(id || 'f-person_badge');
+  }
+  function CLOCK() { return window.SMAO_CLOCK; }
+  function cfg() { return window.SMAO_CONFIG.db; }
+  function sess() { return window.SMAO.auth ? window.SMAO.auth.session() : null; }
+  function root() { return document.getElementById('pp-root'); }
+  function paint(html) { var el = root(); if (el) el.innerHTML = html; }
+
+  function req(path, opts) {
+    opts = opts || {};
+    var s = sess() || {};
+    var heads = {
+      'Content-Type': 'application/json',
+      apikey: cfg().supabaseAnonKey,
+      Authorization: 'Bearer ' + (s.token || cfg().supabaseAnonKey)
+    };
+    if (opts.prefer) heads.Prefer = opts.prefer;
+    return window.fetch(cfg().supabaseUrl + '/rest/v1/' + path, {
+      method: opts.method || 'GET', headers: heads,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + ' ' + t.slice(0, 160)); });
+      return r.text();
+    }).then(function (t) { return t ? JSON.parse(t) : null; });
+  }
+
+  function rpc(name, body) {
+    return req('rpc/' + name, { method: 'POST', body: body || {} });
+  }
+
+  /* ------------------------------------------------------------- the search */
+
+  var timers = {};
+
+  function attach(input) {
+    if (!input || input.getAttribute('data-person-attached')) return;
+    input.setAttribute('data-person-attached', '1');
+    input.setAttribute('autocomplete', 'off');
+    input.setAttribute('role', 'combobox');
+    input.setAttribute('aria-expanded', 'false');
+
+    var box = document.createElement('div');
+    box.className = 'pp-drop';
+    box.hidden = true;
+    input.parentNode.style.position = 'relative';
+    input.parentNode.appendChild(box);
+
+    input.addEventListener('input', function () {
+      input.removeAttribute('data-person-id');
+      var q = input.value.trim();
+      window.clearTimeout(timers[input.id]);
+      if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
+      timers[input.id] = window.setTimeout(function () { search(input, box, q); }, 220);
+    });
+
+    input.addEventListener('blur', function () {
+      window.setTimeout(function () { box.hidden = true; }, 180);
+    });
+  }
+
+  function search(input, box, q) {
+    rpc('smao_find_people', { p_q: q, p_limit: 8 }).then(function (rows) {
+      var list = rows || [];
+      if (!list.length) {
+        box.innerHTML = '<div class="pp-row pp-none">No one registered as “' + esc(q) + '”. ' +
+          '<button class="btn btn-sm btn-accent" data-pp-new="' + esc(q) + '">Register this person</button></div>';
+        box.hidden = false;
+        return;
+      }
+      box.innerHTML = list.map(function (p) {
+        return '<div class="pp-row" data-pp-pick="' + esc(p.id) + '" data-pp-name="' + esc(p.full_name) +
+          '" data-pp-badge="' + esc(p.badge_no || '') + '">' +
+          '<span class="pp-name">' + esc(p.full_name) + '</span>' +
+          '<span class="pp-meta">' + esc(p.badge_no ? 'Badge ' + p.badge_no : 'no badge') + ' · ' + esc(p.kind) +
+          ' · ' + (p.events || 0) + (p.events === 1 ? ' event' : ' events') +
+          (p.last_event ? ' · last ' + esc(CLOCK().fmtDate(p.last_event)) : '') + '</span>' +
+          '</div>';
+      }).join('') +
+        (list.length === 8 ? '' : '<div class="pp-row pp-none"><button class="btn btn-sm" data-pp-new="' + esc(q) + '">Register a new person</button></div>');
+      box.hidden = false;
+    }).catch(function () { box.hidden = true; });
+  }
+
+  document.addEventListener('click', function (e) {
+    var pick = e.target.closest ? e.target.closest('[data-pp-pick]') : null;
+    if (pick) {
+      var input = pick.closest('.fld') ? pick.closest('.fld').querySelector('[data-person-attached]') : null;
+      if (input) {
+        input.value = pick.getAttribute('data-pp-name');
+        input.setAttribute('data-person-id', pick.getAttribute('data-pp-pick'));
+        var badgeField = badgeBox(input);
+        if (badgeField && pick.getAttribute('data-pp-badge')) badgeField.value = pick.getAttribute('data-pp-badge');
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      var box = pick.parentNode;
+      if (box) box.hidden = true;
+      return;
+    }
+    var fresh = e.target.closest ? e.target.closest('[data-pp-new]') : null;
+    if (fresh) {
+      var name = fresh.getAttribute('data-pp-new');
+      var badge = window.prompt('Badge or ID number for ' + name + ' (leave empty if there is none)', '');
+      register(name, badge).then(function (row) {
+        var fld = fresh.closest('.fld');
+        var input = fld ? fld.querySelector('[data-person-attached]') : null;
+        if (input && row) {
+          input.value = row.full_name;
+          input.setAttribute('data-person-id', row.id);
+          var bf = badgeBox(input);
+          if (bf) bf.value = row.badge_no || '';
+        }
+        var b = fresh.closest('.pp-drop');
+        if (b) b.hidden = true;
+      }).catch(function (err) { window.alert(err.message); });
+    }
+  });
+
+  function register(name, badge) {
+    var s = sess() || {};
+    return req('people', {
+      method: 'POST', prefer: 'return=representation',
+      body: [{
+        full_name: name, badge_no: (badge || '').trim() || null,
+        kind: 'staff', created_by_name: s.name || ''
+      }]
+    }).then(function (rows) { return rows && rows[0]; })
+      .catch(function (err) {
+        /* A badge already on the register belongs to that person: reuse it
+           rather than fail the save. */
+        if (!/40[9]|duplicate|unique/i.test(err.message)) throw err;
+        return rpc('smao_find_people', { p_q: name, p_limit: 20 }).then(function (rows) {
+          var hit = (rows || []).filter(function (p) {
+            return String(p.full_name).toLowerCase() === name.toLowerCase() ||
+              (badge && String(p.badge_no || '').toLowerCase() === String(badge).toLowerCase());
+          })[0];
+          if (hit) return hit;
+          return req('people', { method: 'POST', prefer: 'return=representation',
+            body: [{ full_name: name, badge_no: null, kind: 'staff', created_by_name: s.name || '' }] })
+            .then(function (r2) { return r2 && r2[0]; });
+        });
+      });
+  }
+
+  /* The person a record is being filed against: the one picked, or one found
+     by the name typed, or a new row if the name is new. */
+  function resolve(input) {
+    if (!input) return Promise.resolve(null);
+    var id = input.getAttribute('data-person-id');
+    if (id) return Promise.resolve(id);
+    var name = String(input.value || '').trim();
+    if (!name) return Promise.resolve(null);
+    return rpc('smao_find_people', { p_q: name, p_limit: 20 }).then(function (rows) {
+      var exact = (rows || []).filter(function (p) {
+        return String(p.full_name).toLowerCase() === name.toLowerCase();
+      })[0];
+      if (exact) return exact.id;
+      var bb = badgeBox(input);
+      return register(name, bb ? bb.value : '')
+        .then(function (row) { return row ? row.id : null; });
+    });
+  }
+
+  function attachAll() {
+    Array.prototype.slice.call(document.querySelectorAll('[data-person-picker]')).forEach(attach);
+  }
+
+  /* One event on a person's history. */
+  function record(personId, ev) {
+    if (!personId) return Promise.resolve(null);
+    return req('person_events', {
+      method: 'POST', prefer: 'return=minimal',
+      body: [Object.assign({ person_id: personId }, ev)]
+    }).catch(function () { return null; });
+  }
+
+  /* ------------------------------------------------------------ the screens */
+
+  function loadList() {
+    if (!state.list) {
+      state.list = window.SMAO_PAGED.state({
+        table: 'people', select: 'id,full_name,badge_no,kind,employer,active,created_at',
+        order: 'full_name.asc', search: ['full_name', 'badge_no', 'employer'], key: 'ppl'
+      });
+    }
+    return window.SMAO_PAGED.fetch(state.list);
+  }
+
+  function listHtml() {
+    var st = state.list;
+    if (!st) return '<p class="muted">Reading…</p>';
+    if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
+    if (!st.rows.length) return '<p class="muted">Nobody is registered yet. A person registers the first time they are named in an incident or a log entry.</p>';
+    return window.SMAO_PAGED.controls(st, { label: 'people', placeholder: 'Search name, badge or employer' }) +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Badge</th><th>Kind</th><th>Employer</th><th></th></tr></thead><tbody>' +
+      st.rows.map(function (p) {
+        return '<tr><td><strong>' + esc(p.full_name) + '</strong></td>' +
+          '<td class="mono">' + esc(p.badge_no || '—') + '</td>' +
+          '<td class="muted">' + esc(p.kind || '—') + '</td>' +
+          '<td class="muted">' + esc(p.employer || '—') + '</td>' +
+          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/people/' + esc(p.id) + '">History</a></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function viewList() {
+    window.SMAO_PAGED.css();
+    window.setTimeout(function () {
+      loadList().then(function () {
+        paint(listHtml());
+        var el = root();
+        if (el) window.SMAO_PAGED.wire(el, state.list, function () { loadList().then(function () { paint(listHtml()); }); });
+      });
+    }, 0);
+    return {
+      title: 'People and their history',
+      html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>People and their history</h1>' +
+        '<p class="lede">Everyone the system has a record for, with the badge number they are known by and the history behind them.</p></div></div>' +
+        '<div id="pp-root"><section class="card"><div class="card-body"><p>Reading the register…</p></div></section></div>',
+      actions: ''
+    };
+  }
+
+  /* The whole history, in pages: a person's record never stops at a row count. */
+  function allEvents(id) {
+    var out = [], page = 0;
+    var go = function () {
+      return req('person_events?select=*&person_id=eq.' + encodeURIComponent(id) +
+        '&order=occurred_at.desc,id.asc&limit=500&offset=' + (page * 500)).then(function (rows) {
+        rows = rows || [];
+        out = out.concat(rows);
+        if (rows.length === 500) { page += 1; return go(); }
+        return out;
+      });
+    };
+    return go();
+  }
+
+  function viewPerson(id) {
+    window.setTimeout(function () {
+      Promise.all([
+        req('people?select=*&id=eq.' + encodeURIComponent(id)).then(function (r) { return (r || [])[0] || null; }),
+        allEvents(id)
+      ]).then(function (out) {
+        state.person = out[0]; state.events = out[1] || [];
+        paint(personHtml());
+      }).catch(function (e) {
+        paint('<section class="card"><div class="card-body"><p>The history could not be read: ' + esc(e.message) + '</p></div></section>');
+      });
+    }, 0);
+    return {
+      title: 'Person history',
+      html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Person history</h1>' +
+        '<p class="lede">Every incident and every log entry recorded against this person, newest first.</p></div>' +
+        '<div class="actions"><a class="btn btn-ghost" href="#/people">Everyone</a></div></div>' +
+        '<div id="pp-root"><section class="card"><div class="card-body"><p>Reading the history…</p></div></section></div>',
+      actions: ''
+    };
+  }
+
+  function personHtml() {
+    var p = state.person;
+    if (!p) return '<section class="card"><div class="card-body"><p>That person is not in the register.</p></div></section>';
+    var evs = state.events || [];
+    var incidents = evs.filter(function (e) { return e.kind === 'incident'; });
+    var logs = evs.filter(function (e) { return e.kind === 'log'; });
+    var repeat = incidents.length > 1;
+    return '<section class="card"><div class="card-head"><div><h2>' + esc(p.full_name) + '</h2>' +
+      '<div class="sub">' + esc(p.badge_no ? 'Badge ' + p.badge_no : 'No badge recorded') + ' · ' + esc(p.kind || '—') +
+      (p.employer ? ' · ' + esc(p.employer) : '') + '</div></div>' +
+      '<div class="right"><span class="chip ' + (repeat ? 'late' : 'ok') + '">' +
+      (repeat ? 'Repeat: ' + incidents.length + ' incidents' : incidents.length + ' incident') + '</span></div></div>' +
+      '<div class="card-body"><div class="lb-day">' +
+      '<div class="cell"><div class="k">Incidents</div><div class="v" style="font-size:22px;font-weight:700">' + incidents.length + '</div></div>' +
+      '<div class="cell"><div class="k">Log entries</div><div class="v" style="font-size:22px;font-weight:700">' + logs.length + '</div></div>' +
+      '<div class="cell"><div class="k">Last event</div><div class="v">' + (evs.length ? esc(CLOCK().fmtStamp(evs[0].occurred_at)) : '—') + '</div></div>' +
+      '</div></div></section>' +
+      '<section class="card"><div class="card-head"><div><h2>The history</h2>' +
+      '<div class="sub">' + evs.length + (evs.length === 1 ? ' event' : ' events') + ', newest first</div></div></div>' +
+      '<div class="card-body">' + (evs.length
+        ? '<div class="table-wrap"><table class="data"><thead><tr><th>When</th><th>Kind</th><th>Category</th><th>What</th><th>Area</th><th>Status</th><th></th></tr></thead><tbody>' +
+          evs.map(function (e) {
+            return '<tr><td class="mono">' + esc(CLOCK().fmtStamp(e.occurred_at)) + '</td>' +
+              '<td>' + (e.kind === 'incident' ? '<span class="chip pend">Incident</span>' : '<span class="chip">Log</span>') + '</td>' +
+              '<td class="muted">' + esc([e.category_name, e.sub_name].filter(Boolean).join(' · ') || '—') + '</td>' +
+              '<td>' + esc(e.title || e.detail || '—') + '</td>' +
+              '<td class="muted">' + esc(e.area || e.site || '—') + '</td>' +
+              '<td class="muted">' + esc(e.status || '—') + '</td>' +
+              '<td class="right">' + (e.kind === 'incident' && e.reference
+                ? '<a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(e.reference) + '">Open report</a>' : '') +
+              '</td></tr>';
+          }).join('') + '</tbody></table></div>'
+        : '<p class="muted">Nothing recorded against this person yet.</p>') +
+      '</div></section>';
+  }
+
+  window.SMAO_PEOPLE = {
+    attachAll: attachAll, resolve: resolve, record: record, register: register,
+    viewList: viewList, viewPerson: viewPerson
+  };
+})();

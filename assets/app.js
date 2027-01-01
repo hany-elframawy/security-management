@@ -66,6 +66,11 @@
         { id: 'reported_by_role', label: 'Reported by (role)', type: 'text', required: true },
         { id: 'reported_by_contact', label: 'Reported by (contact)', type: 'text', required: true }
       ] },
+      { id: 'person', title: 'Person involved', fields: [
+        { id: 'person_name', label: 'Name', type: 'text', picker: 'person', wide: true,
+          hint: 'Type two letters: the registry searches as you type and fills the badge from the person you pick' },
+        { id: 'person_badge', label: 'Badge or ID number', type: 'text' }
+      ] },
       { id: 'narrative', title: 'Incident narrative', fields: [
         { id: 'narrative', label: 'What happened', type: 'textarea', rows: 9, required: true, wide: true,
           counter: true, max: 6000, tall: true,
@@ -558,6 +563,11 @@
         { id: 'reported_by_role', label: 'Reported by (role)', type: 'text', required: true },
         { id: 'reported_by_contact', label: 'Reported by (contact)', type: 'text', required: true }
       ] },
+      { id: 'person', title: 'Person involved', fields: [
+        { id: 'person_name', label: 'Name', type: 'text', picker: 'person', wide: true,
+          hint: 'Type two letters: the registry searches as you type and fills the badge from the person you pick' },
+        { id: 'person_badge', label: 'Badge or ID number', type: 'text' }
+      ] },
       { id: 'narrative', title: 'Incident narrative', fields: [
         { id: 'narrative', label: 'What happened', type: 'textarea', rows: 10, required: true, wide: true,
           counter: true, max: 6000, tall: true,
@@ -723,15 +733,36 @@
       };
     },
     url: function (path) { return CONFIG.db.supabaseUrl + '/rest/v1/' + path; },
+    /* A register is read in full, page after page, until the table runs out.
+       A fixed row count would hide the oldest records, so no read here has one. */
+    paged: function (path, size) {
+      var sess = AUTH.session();
+      if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
+      var step = size || 1000, out = [], page = 0;
+      var go = function () {
+        return AUTH.fresh().then(function (s2) {
+          return window.fetch(DB.url(path + '&limit=' + step + '&offset=' + (page * step)), { headers: DB.h(s2) });
+        }).then(function (r) {
+          if (!r.ok) throw new Error('refused ' + r.status);
+          return r.json();
+        }).then(function (rows) {
+          out = out.concat(rows || []);
+          if (rows && rows.length === step) { page += 1; return go(); }
+          return out;
+        });
+      };
+      return go();
+    },
     load: function () {
       var sess = AUTH.session();
       if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) { DB.loaded = true; return Promise.resolve([]); }
       return AUTH.fresh().then(function (s2) {
-        return window.fetch(DB.url('incidents?select=*&order=reported_at.desc&limit=1000'), { headers: DB.h(s2) });
+        return window.fetch(DB.url('incidents?select=*&order=reported_at.desc,id.asc&limit=1000'), { headers: DB.h(s2) });
       }).then(function (r) {
         if (!r.ok) throw new Error('refused ' + r.status);
         return r.json();
       }).then(function (rows) {
+        if (rows && rows.length === 1000) return DB.paged('incidents?select=*&order=reported_at.desc,id.asc');
         DB.rows = rows.map(DB.toRecord);
         DB.loaded = true;
         return DB.rows;
@@ -757,8 +788,11 @@
       if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
       return AUTH.fresh().then(function (s2) {
         return window.fetch(DB.url('incident_categories?select=id,code,name,parent_id,template,sort_order,active' +
-          '&active=is.true&order=sort_order.asc&limit=1000'), { headers: DB.h(s2) });
+          '&active=is.true&order=sort_order.asc,code.asc&limit=1000'), { headers: DB.h(s2) });
       }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        if (rows && rows.length === 1000) return DB.paged('incident_categories?select=id,code,name,parent_id,template,sort_order,active&active=is.true&order=sort_order.asc,code.asc');
+        return rows;
+      }).then(function (rows) {
         DB.categories = rows || []; return DB.categories;
       }).catch(function () { DB.categories = []; return []; });
     },
@@ -796,6 +830,9 @@
       return AUTH.fresh().then(function (s2) {
         return window.fetch(DB.url('risks?select=*&order=id.asc&limit=1000'), { headers: DB.h(s2) });
       }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        if (rows && rows.length === 1000) return DB.paged('risks?select=*&order=id.asc');
+        return rows;
+      }).then(function (rows) {
         DB.risks = rows; return rows;
       }).catch(function () { DB.risks = []; return []; });
     },
@@ -818,8 +855,11 @@
       var sess = AUTH.session();
       if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
       return AUTH.fresh().then(function (s2) {
-        return window.fetch(DB.url('locations?select=*&order=name.asc&limit=500'), { headers: DB.h(s2) });
+        return window.fetch(DB.url('locations?select=*&order=name.asc,id.asc&limit=500'), { headers: DB.h(s2) });
       }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        if (rows && rows.length === 500) return DB.paged('locations?select=*&order=name.asc,id.asc');
+        return rows;
+      }).then(function (rows) {
         DB.locs = rows; return rows;
       }).catch(function () { DB.locs = []; return []; });
     },
@@ -856,8 +896,11 @@
       var sess = AUTH.session();
       if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
       return AUTH.fresh().then(function (s2) {
-        return window.fetch(DB.url('keys_register?select=*&order=id.asc&limit=2000'), { headers: DB.h(s2) });
+        return window.fetch(DB.url('keys_register?select=*&order=id.asc&limit=1000'), { headers: DB.h(s2) });
       }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        if (rows && rows.length === 1000) return DB.paged('keys_register?select=*&order=id.asc');
+        return rows;
+      }).then(function (rows) {
         DB.keys = rows; return rows;
       }).catch(function () { DB.keys = []; return []; });
     },
@@ -896,8 +939,11 @@
       if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve({});
       var y = year || new Date().getFullYear();
       return AUTH.fresh().then(function (s2) {
-        return window.fetch(DB.url('attendance_days?select=person_code,day,code,source,shift_code,stale,roster_status&day=gte.' + y + '-01-01&day=lte.' + y + '-12-31&limit=50000'), { headers: DB.h(s2) });
+        return window.fetch(DB.url('attendance_days?select=person_code,day,code,source,shift_code,stale,roster_status&day=gte.' + y + '-01-01&day=lte.' + y + '-12-31&order=day.asc,person_code.asc&limit=1000'), { headers: DB.h(s2) });
       }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        if (rows && rows.length === 1000) return DB.paged('attendance_days?select=person_code,day,code,source,shift_code,stale,roster_status&day=gte.' + y + '-01-01&day=lte.' + y + '-12-31&order=day.asc,person_code.asc');
+        return rows;
+      }).then(function (rows) {
         var map = {}, meta = {};
         rows.forEach(function (r) {
           map[r.person_code + '|' + r.day] = r.code;
@@ -1120,8 +1166,11 @@
       var sess = AUTH.session();
       if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve([]);
       return AUTH.fresh().then(function (s2) {
-        return window.fetch(DB.url('permissions?select=*&order=serial.desc&limit=500'), { headers: DB.h(s2) });
+        return window.fetch(DB.url('permissions?select=*&order=serial.desc,id.asc&limit=1000'), { headers: DB.h(s2) });
       }).then(function (r) { return r.ok ? r.json() : []; }).then(function (rows) {
+        if (rows && rows.length === 1000) return DB.paged('permissions?select=*&order=serial.desc,id.asc');
+        return rows;
+      }).then(function (rows) {
         DB.perms = rows; return rows;
       }).catch(function () { DB.perms = []; return []; });
     },
@@ -1463,6 +1512,8 @@
       crumb: ['Workspace', 'Keys Management'] },
     { re: /^\/inspections$/,        view: viewInspections, nav: 'inspections', title: 'Inspections',
       crumb: ['Workspace', 'Inspections'] },
+    { re: /^\/people(\/.*)?$/,      view: viewPeople,     nav: 'people',      title: 'People and their history',
+      crumb: ['Workspace', 'People and their history'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
       crumb: ['Reports', 'General inventory report'] },
     { re: /^\/due$/,              view: viewDue,        nav: 'due',         title: 'The next 60 days',
@@ -1846,7 +1897,7 @@
      hold, so typing the URL does not get round it. */
   var SECTION_LABEL = {
     home: 'Home', incidents: 'Security incident report', locations: 'Zones', keys: 'Keys Management',
-    inspections: 'Inspections', export: 'Yearly export',
+    inspections: 'Inspections', people: 'People and their history', export: 'Yearly export',
     roster: 'Daily roster',
     permissions: 'Security permissions', risk: 'Risk Assessment', hierarchy: 'Hierarchy',
     users: 'Users & accounts', manpower: 'Project staff management', attendance: 'Attendance', dashboard: 'Dashboard',
@@ -1864,10 +1915,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3566,6 +3617,12 @@
   /* The 60-day list lives in its own file: assets/due.js. */
   function viewDue() { return window.SMAO_DUE.view(); }
 
+  /* People and their history live in assets/people.js. */
+  function viewPeople(params) {
+    if (!window.SMAO_PEOPLE) return { title: 'People', html: '<section class="card"><div class="card-body"><p>The register could not load.</p></div></section>' };
+    return params && params[1] ? window.SMAO_PEOPLE.viewPerson(params[1]) : window.SMAO_PEOPLE.viewList();
+  }
+
   /* The yearly export lives in assets/annual.js. */
   function viewExport() {
     if (window.SMAO_EXPORT) return window.SMAO_EXPORT.view();
@@ -3802,7 +3859,7 @@
             '<button class="btn btn-ghost" data-inc-clear="1">Choose another type</button>' +
           '</div>' +
           '<div id="save-msg" class="small" style="margin-bottom:8px" hidden></div>' +
-          renderForm(tt, schema, chosenSub.code)
+          renderForm(tt, schema, chosenSub.code) + '<script>window.setTimeout(function(){ if (window.SMAO_PEOPLE) window.SMAO_PEOPLE.attachAll(); }, 0);<\/script>'
         : '<div class="notice warn"><div><strong>This subcategory has no form yet</strong>' +
             '<p>Its template is ' + esc(tplId) + '. Set a template on the category row and the form appears here.</p></div></div>';
     }
@@ -4196,6 +4253,7 @@
       title: t.name,
       html: head +
         '<div class="form-body" data-form="' + t.id + '">' + renderForm(t, schema, sub ? sub.code : null) + '</div>' +
+        '<script>window.setTimeout(function(){ if (window.SMAO_PEOPLE) window.SMAO_PEOPLE.attachAll(); }, 0);<\/script>' +
         '<div class="form-actions">' +
           '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id + '">' + icon('i-report') + 'Save incident</button>' +
           '<button class="btn" data-action="validate">Review fields</button>' +
@@ -4247,6 +4305,7 @@
     var attrs = ' id="' + id + '" name="' + f.id + '" data-field="' + f.id + '"';
     var req = f.required ? '<span class="req" aria-hidden="true">*</span>' : '';
     var when = f.when ? ' data-when="' + f.when.field + ':' + f.when.is + '"' : '';
+    if (f.picker === 'person') attrs += ' data-person-picker="1"';
     var control = '', group = false;
     switch (f.type) {
       case 'auto':
@@ -5994,6 +6053,29 @@
       DB.nextIncidentReference(chosenSub ? chosenSub.code : (st.code || 'INC')).then(function (ref) {
         if (ref) payload.reference = ref;
         return DB.createIncident(payload);
+      }).then(function (row) {
+        /* the person this record is filed against: picked, matched by name, or
+           registered once if the name is new */
+        if (!window.SMAO_PEOPLE || !row) return row;
+        var pin = document.getElementById('f-person_name');
+        return window.SMAO_PEOPLE.resolve(pin).then(function (pid) {
+          if (!pid) return row;
+          return window.SMAO_PEOPLE.record(pid, {
+            kind: 'incident', ref_id: row.id, reference: row.reference,
+            occurred_at: payload.occurred_at || new Date().toISOString(),
+            category_code: payload.category_code || null, category_name: payload.category_name || null,
+            sub_code: payload.sub_code || null, sub_name: payload.sub_name || null,
+            title: payload.summary || null, detail: (payload.data.narrative || payload.data.description || '').slice(0, 600),
+            area: payload.location || null, site: payload.site || null,
+            status: payload.status || null, severity: payload.data.severity || null
+          }).then(function () {
+            return AUTH.fresh().then(function (s3) {
+              return window.fetch(DB.url('incidents?id=eq.' + row.id), {
+                method: 'PATCH', headers: DB.h(s3), body: JSON.stringify({ person_id: pid })
+              });
+            });
+          }).then(function () { return row; });
+        });
       }).then(function () {
         return DB.load();
       }).then(function () {

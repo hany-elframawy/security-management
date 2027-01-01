@@ -38,6 +38,19 @@
     }).then(function (t) { return t ? JSON.parse(t) : []; });
   }
 
+  /* A register is read in full: pages until it runs out, never a fixed cap. */
+  function fetchAll(path, size) {
+    var step = size || 1000, out = [], page = 0;
+    var go = function () {
+      return req(path + '&limit=' + step + '&offset=' + (page * step)).then(function (rows) {
+        out = out.concat(rows || []);
+        if (rows && rows.length === step) { page += 1; return go(); }
+        return out;
+      });
+    };
+    return go();
+  }
+
   /* How many rows in a register carry no date at all: read as a count, never
      by loading the rows. */
   function countWhere(table, filter) {
@@ -88,15 +101,15 @@
       state.today = (c && c[0] && c[0].today) ? String(c[0].today).slice(0, 10) : iso(new Date());
       var until = addDays(state.today, WINDOW_DAYS);
       return Promise.all([
-        req('policy_documents?select=id,number,title,kind,status,review_due,owner_name&review_due=not.is.null&order=review_due.asc&limit=500'),
-        req('staff_training?select=person_code,course,provider,expires_on&expires_on=not.is.null&order=expires_on.asc&limit=1000'),
-        req('staff_documents?select=person_code,kind,reference,expires_on&expires_on=not.is.null&order=expires_on.asc&limit=1000'),
-        req('staff_certificates?select=person_code,name,issuer,expires_on&expires_on=not.is.null&order=expires_on.asc&limit=1000'),
-        req('handover_tasks?select=id,task,owner_name,status,deadline_date&status=eq.pending&order=deadline_date.asc&limit=1000'),
-        req('manpower_people?select=code,first_name,middle_name,family_name&limit=2000'),
-        req('permissions?select=id,prefix,serial,kind,holder,expiry_date&expiry_date=not.is.null&order=expiry_date.asc&limit=1000'),
-        req('keys_register?select=id,serial,layout,site,next_service_date&next_service_date=not.is.null&order=next_service_date.asc&limit=1000'),
-        req('inspections?select=id,subject,area,inspector,result,next_due&next_due=not.is.null&order=next_due.asc&limit=1000'),
+        fetchAll('policy_documents?select=id,number,title,kind,status,review_due,owner_name&review_due=not.is.null&order=review_due.asc,id.asc'),
+        fetchAll('staff_training?select=person_code,course,provider,expires_on&expires_on=not.is.null&order=expires_on.asc,person_code.asc'),
+        fetchAll('staff_documents?select=person_code,kind,reference,expires_on&expires_on=not.is.null&order=expires_on.asc,person_code.asc'),
+        fetchAll('staff_certificates?select=person_code,name,issuer,expires_on&expires_on=not.is.null&order=expires_on.asc,person_code.asc'),
+        fetchAll('handover_tasks?select=id,task,owner_name,status,deadline_date&status=eq.pending&order=deadline_date.asc,id.asc'),
+        fetchAll('manpower_people?select=code,first_name,middle_name,family_name&order=code.asc'),
+        fetchAll('permissions?select=id,prefix,serial,kind,holder,expiry_date&expiry_date=not.is.null&order=expiry_date.asc,id.asc'),
+        fetchAll('keys_register?select=id,serial,layout,site,next_service_date&next_service_date=not.is.null&order=next_service_date.asc,id.asc'),
+        fetchAll('inspections?select=id,subject,area,inspector,result,next_due&next_due=not.is.null&order=next_due.asc,id.asc'),
         countWhere('permissions', 'expiry_date=is.null'),
         countWhere('keys_register', 'next_service_date=is.null'),
         countWhere('inspections', 'next_due=is.null')

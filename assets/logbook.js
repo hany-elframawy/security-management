@@ -112,6 +112,7 @@
   function paint(html) {
     var el = root();
     if (el) el.innerHTML = html;
+    if (window.SMAO_PEOPLE) window.SMAO_PEOPLE.attachAll();
   }
   function rerender() {
     var path = (location.hash || '').replace(/^#/, '');
@@ -193,7 +194,9 @@
       '<div><label>End time (24 hour)</label><input class="inp" id="lb-end" placeholder="07:40"></div>' +
       '<div class="full"><label>Description</label><textarea class="inp" id="lb-desc" rows="2"></textarea></div>' +
       '<div><label>Reported by</label><input class="inp" id="lb-by" value="' + esc((sess() || {}).name || '') + '"></div>' +
-      '<div><label>Remarks</label><input class="inp" id="lb-rem"></div></div>' +
+      '<div><label>Remarks</label><input class="inp" id="lb-rem"></div>' +
+      '<div><label>Person involved: name</label><input class="inp" id="lb-person" autocomplete="off" data-person-picker="1" data-person-badge-target="lb-badge" placeholder="Start typing a name"></div>' +
+      '<div><label>Badge or ID number (optional)</label><input class="inp" id="lb-badge" placeholder="Leave empty if there is none"></div></div>' +
       '<div class="lb-actions"><button class="btn btn-accent" data-lb="add-entry">Save entry</button>' +
       '<button class="btn" data-lb="submit">Submit this shift to the Security Manager</button>' +
       '<button class="btn" data-lb="print">Print this shift</button></div>' +
@@ -229,11 +232,30 @@
       state.err = 'The times must be 24-hour, like 07:15.'; paint(renderShift()); return;
     }
     if (!desc) { state.err = 'A description is needed.'; paint(renderShift()); return; }
-    req('logbook_entries', { method: 'POST', prefer: 'return=minimal', body: [{
-      logbook_id: state.logbook.id, start_time: start, end_time: end, action: action,
+    var who = document.getElementById('lb-person');
+    var lb = state.logbook || {};
+    req('logbook_entries', { method: 'POST', prefer: 'return=representation', body: [{
+      logbook_id: lb.id, start_time: start, end_time: end, action: action,
       description: desc, reported_by: g('lb-by'), remarks: g('lb-rem'),
       created_by_name: (sess() || {}).name || ''
-    }] }).then(function () { state.msg = 'Entry saved.'; loadShift(); })
+    }] }).then(function (rows) {
+      var entry = (rows || [])[0];
+      if (!window.SMAO_PEOPLE || !who || !who.value.trim() || !entry) return null;
+      return window.SMAO_PEOPLE.resolve(who).then(function (pid) {
+        if (!pid) return null;
+        var at = new Date();
+        if (lb.day_date) at = new Date(lb.day_date + 'T' + (start || '00:00') + ':00+02:00');
+        return window.SMAO_PEOPLE.record(pid, {
+          kind: 'log', ref_id: entry.id, reference: null, occurred_at: at.toISOString(),
+          title: action || null, detail: (desc || '').slice(0, 600),
+          area: lb.shift_code || null, site: null, status: 'logged'
+        }).then(function () {
+          return req('logbook_entries?id=eq.' + entry.id, {
+            method: 'PATCH', prefer: 'return=minimal', body: { person_id: pid }
+          });
+        });
+      });
+    }).then(function () { state.msg = 'Entry saved.'; loadShift(); })
       .catch(function (e) { state.err = e.message; paint(renderShift()); });
   }
 
@@ -411,7 +433,15 @@
 
   function loadHandover() {
     paint('<section class="card"><div class="card-body"><p>Reading the handover list…</p></div></section>');
-    req('handover_tasks_live?select=*&order=status.asc,deadline_date.asc&limit=500').then(function (rows) {
+    var all = function (page) {
+      return req('handover_tasks_live?select=*&order=status.asc,deadline_date.asc,id.asc&limit=500&offset=' + (page * 500))
+        .then(function (rows) {
+          rows = rows || [];
+          if (rows.length < 500) return rows;
+          return all(page + 1).then(function (more) { return rows.concat(more); });
+        });
+    };
+    all(0).then(function (rows) {
       state.tasks = rows || []; paint(renderHandover());
     }).catch(function (e) {
       paint('<section class="card"><div class="card-body"><p>The list could not load: ' + esc(e.message) + '</p></div></section>');

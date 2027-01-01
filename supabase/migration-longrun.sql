@@ -316,3 +316,9 @@ from (values
 ) as v(code, name, parent_code, template, sort_order)
 join public.incident_categories p on p.code = v.parent_code
 where not exists (select 1 from public.incident_categories x where x.code = v.code);
+
+
+-- ---------------------------------------------------------------- people
+-- One registry of people, and one history per person: every incident and
+-- every log entry is recorded against a person so a repeat is visible.
+-- See supabase/migration-people.sql
