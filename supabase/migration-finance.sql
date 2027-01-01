@@ -223,3 +223,13 @@ grant usage, select on sequence public.business_case_seq to authenticated;
 grant usage, select on sequence public.budget_line_seq to authenticated;
 grant usage, select on sequence public.equipment_seq to authenticated;
 grant execute on function public.budget_line_code(text) to authenticated;
+
+/* The section is closed by the sign-in and the role menu, not by row level
+   security: the same posture as the rest of the workspace tables. */
+alter table public.business_cases disable row level security;
+alter table public.business_case_options disable row level security;
+alter table public.business_case_risks disable row level security;
+alter table public.equipment_planned disable row level security;
+alter table public.equipment disable row level security;
+alter table public.equipment_moves disable row level security;
+alter table public.budget_lines disable row level security;
