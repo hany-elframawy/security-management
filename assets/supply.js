@@ -75,7 +75,7 @@
   }
 
   function root() { return document.getElementById('view'); }
-  function paint(html) { var el = root(); if (el) { el.innerHTML = html; wire(); } }
+  function paint(html) { var el = root(); if (el) { el.innerHTML = html; bindAll(); } }
 
   /* ---------------------------------------------------------------- print */
   function printCss() {
@@ -974,97 +974,96 @@
     recalcTotals();
   }
 
-  /* One set of listeners on the document, attached once: the app paints the
-     view itself, so a listener bound to the view element would be thrown away
-     with the markup on the next paint. */
-  function wire() {
-    if (wire.done) return;
-    wire.done = true;
-    window.__scWire = 'attached';
-    var el = document;
-    el.addEventListener('input', function (e) {
-      var t = e.target;
-      if (t && (t.getAttribute('data-l') === 'qty' || t.getAttribute('data-l') === 'price' ||
-        t.getAttribute('data-r') === 'received' || t.getAttribute('data-r') === 'damaged')) recalcTotals();
+  /* Every button is bound to the element the page actually shows. The app
+     paints the view itself, so binding is done again after each paint: a
+     listener left on the old markup would be thrown away with it. */
+  function act(b) {
+    if (!b) return;
+    var what = b.getAttribute('data-sc');
+    var id = b.getAttribute('data-id');
+    if (what === 'print') { window.print(); return; }
+    if (what === 'item-new') { state.edit = null; state.showItem = true; paint(viewCatalogue().html); return; }
+    if (what === 'item-edit') {
+      state.edit = itemById(id); state.showItem = true; paint(viewCatalogue().html); return;
+    }
+    if (what === 'item-cancel') { state.edit = null; state.showItem = false; paint(viewCatalogue().html); return; }
+    if (what === 'item-save') { saveItem(); return; }
+    if (what === 'line-add') {
+      var body = document.getElementById('sc-lines');
+      if (body) { body.insertAdjacentHTML('beforeend', lineRow({}, body.children.length)); recalcTotals(); }
+      return;
+    }
+    if (what === 'line-del') {
+      var tr = b.closest('tr'); if (tr) tr.parentNode.removeChild(tr); recalcTotals(); return;
+    }
+    if (what === 'req-save') { saveRequest(false); return; }
+    if (what === 'req-submit') { saveRequest(true); return; }
+    if (what === 'req-cancel') { location.hash = '#/supply/requests'; return; }
+    if (what === 'req-submit-one') {
+      var r1 = requestById(id);
+      if (r1) setStatus(r1, 'submitted').then(load).then(function () { paint(viewRequest(id).html); });
+      return;
+    }
+    if (what === 'req-approve') {
+      var r2 = requestById(id);
+      if (!r2) return;
+      setStatus(r2, 'approved', { approved_by: me(), approved_at: new Date().toISOString(), committed: itemTotal(r2) })
+        .then(function () { return commitBudget(r2, 1); })
+        .then(load).then(function () { paint(viewRequest(id).html); })
+        .catch(function (err) { window.alert(err.message); });
+      return;
+    }
+    if (what === 'req-reject') {
+      var r3 = requestById(id);
+      if (!r3) return;
+      var why = window.prompt('Why is this request rejected? The reason stays on the record.');
+      if (why == null) return;
+      var wasApproved = r3.status === 'approved' || r3.status === 'sent_to_hq';
+      setStatus(r3, 'rejected', { rejected_by: me(), rejected_at: new Date().toISOString(), rejected_reason: why || 'No reason given' })
+        .then(function () { return wasApproved ? commitBudget(r3, -1) : null; })
+        .then(load).then(function () { paint(viewRequest(id).html); })
+        .catch(function (err) { window.alert(err.message); });
+      return;
+    }
+    if (what === 'req-send') {
+      var r4 = requestById(id);
+      if (r4) setStatus(r4, 'sent_to_hq', { sent_at: new Date().toISOString() }).then(load).then(function () { paint(viewRequest(id).html); });
+      return;
+    }
+    if (what === 'req-close') {
+      var r5 = requestById(id);
+      if (!r5) return;
+      var note = window.prompt('Closing the request. Anything still outstanding is written here, so the record says why.');
+      if (note == null) return;
+      setStatus(r5, 'closed', { closed_at: new Date().toISOString(), close_note: note || null })
+        .then(load).then(function () { paint(viewRequest(id).html); });
+      return;
+    }
+    if (what === 'rcpt-save') { saveReceipt(id); return; }
+    if (what === 'issue-save') { saveIssue(); return; }
+    if (what === 'return-new') {
+      location.hash = '#/supply/returns';
+      window.setTimeout(function () {
+        var sel = document.getElementById('sc-rt-issue');
+        if (sel) { sel.value = b.getAttribute('data-issue'); sel.focus(); }
+      }, 400);
+      return;
+    }
+    if (what === 'return-save') { saveReturn(); return; }
+  }
+
+  function bindAll() {
+    var v = root();
+    if (!v) return;
+    Array.prototype.forEach.call(v.querySelectorAll('[data-sc]'), function (el) {
+      el.onclick = function (e) { e.preventDefault(); act(el); };
     });
-    el.addEventListener('change', function (e) {
-      var t = e.target;
-      if (t && t.getAttribute('data-l') === 'item') itemPicked(t);
-    });
-    el.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('[data-sc]') : null;
-      if (!b) return;
-      var what = b.getAttribute('data-sc');
-      var id = b.getAttribute('data-id');
-      if (what === 'print') { window.print(); return; }
-      if (what === 'item-new') { state.edit = null; state.showItem = true; paint(viewCatalogue().html); return; }
-      if (what === 'item-edit') {
-        state.edit = itemById(id); state.showItem = true; paint(viewCatalogue().html); return;
-      }
-      if (what === 'item-cancel') { state.edit = null; state.showItem = false; paint(viewCatalogue().html); return; }
-      if (what === 'item-save') { saveItem(); return; }
-      if (what === 'line-add') {
-        var body = document.getElementById('sc-lines');
-        if (body) { body.insertAdjacentHTML('beforeend', lineRow({}, body.children.length)); recalcTotals(); }
-        return;
-      }
-      if (what === 'line-del') {
-        var tr = b.closest('tr'); if (tr) tr.parentNode.removeChild(tr); recalcTotals(); return;
-      }
-      if (what === 'req-save') { saveRequest(false); return; }
-      if (what === 'req-submit') { saveRequest(true); return; }
-      if (what === 'req-cancel') { location.hash = '#/supply/requests'; return; }
-      if (what === 'req-submit-one') {
-        var r1 = requestById(id);
-        if (r1) setStatus(r1, 'submitted').then(load).then(function () { paint(viewRequest(id).html); });
-        return;
-      }
-      if (what === 'req-approve') {
-        var r2 = requestById(id);
-        if (!r2) return;
-        setStatus(r2, 'approved', { approved_by: me(), approved_at: new Date().toISOString(), committed: itemTotal(r2) })
-          .then(function () { return commitBudget(r2, 1); })
-          .then(load).then(function () { paint(viewRequest(id).html); })
-          .catch(function (err) { window.alert(err.message); });
-        return;
-      }
-      if (what === 'req-reject') {
-        var r3 = requestById(id);
-        if (!r3) return;
-        var why = window.prompt('Why is this request rejected? The reason stays on the record.');
-        if (why == null) return;
-        var wasApproved = r3.status === 'approved' || r3.status === 'sent_to_hq';
-        setStatus(r3, 'rejected', { rejected_by: me(), rejected_at: new Date().toISOString(), rejected_reason: why || 'No reason given' })
-          .then(function () { return wasApproved ? commitBudget(r3, -1) : null; })
-          .then(load).then(function () { paint(viewRequest(id).html); })
-          .catch(function (err) { window.alert(err.message); });
-        return;
-      }
-      if (what === 'req-send') {
-        var r4 = requestById(id);
-        if (r4) setStatus(r4, 'sent_to_hq', { sent_at: new Date().toISOString() }).then(load).then(function () { paint(viewRequest(id).html); });
-        return;
-      }
-      if (what === 'req-close') {
-        var r5 = requestById(id);
-        if (!r5) return;
-        var note = window.prompt('Closing the request. Anything still outstanding is written here, so the record says why.');
-        if (note == null) return;
-        setStatus(r5, 'closed', { closed_at: new Date().toISOString(), close_note: note || null })
-          .then(load).then(function () { paint(viewRequest(id).html); });
-        return;
-      }
-      if (what === 'rcpt-save') { saveReceipt(id); return; }
-      if (what === 'issue-save') { saveIssue(); return; }
-      if (what === 'return-new') {
-        location.hash = '#/supply/returns';
-        window.setTimeout(function () {
-          var sel = document.getElementById('sc-rt-issue');
-          if (sel) { sel.value = b.getAttribute('data-issue'); sel.focus(); }
-        }, 400);
-        return;
-      }
-      if (what === 'return-save') { saveReturn(); return; }
+    Array.prototype.forEach.call(v.querySelectorAll('input,select,textarea'), function (el) {
+      el.oninput = recalcTotals;
+      el.onchange = function () {
+        if (this.getAttribute('data-l') === 'item') itemPicked(this);
+        recalcTotals();
+      };
     });
   }
 
@@ -1092,9 +1091,13 @@
   }
 
   /* ------------------------------------------------------------- routing */
+  function done(out) {
+    out.after = bindAll;
+    return out;
+  }
+
   function view(hash) {
     printCss();
-    wire();
     var path = String(hash || '').replace(/^#/, '');
     var m;
     if (!state.loaded) {
@@ -1116,23 +1119,22 @@
           '<section class="card"><div class="card-body"><p>The section could not load: ' + esc(state.err) + '</p></div></section>'
       };
     }
-    if ((m = path.match(/^\/supply\/requests\/([^\/]+)\/receive$/))) return viewReceive(m[1]);
+    if ((m = path.match(/^\/supply\/requests\/([^\/]+)\/receive$/))) return done(viewReceive(m[1]));
     if ((m = path.match(/^\/supply\/requests\/([^\/]+)\/edit$/))) {
       state.edit = requestById(m[1]);
-      return viewRequestForm();
+      return done(viewRequestForm());
     }
-    if (path === '/supply/requests/new') { state.edit = null; return viewRequestForm(); }
-    if ((m = path.match(/^\/supply\/requests\/([^\/]+)$/))) return viewRequest(m[1]);
-    if (path === '/supply/requests') return viewRequests();
-    if ((m = path.match(/^\/supply\/receipts\/([^\/]+)$/))) return viewReceipt(m[1]);
-    if (path === '/supply/receipts') return viewReceipts();
-    if (path === '/supply/stock') return viewStock();
-    if (path === '/supply/issued') return viewIssued();
-    if (path === '/supply/returns') return viewReturns();
-    if (path === '/supply/catalogue') return viewCatalogue();
-    return viewHub();
+    if (path === '/supply/requests/new') { state.edit = null; return done(viewRequestForm()); }
+    if ((m = path.match(/^\/supply\/requests\/([^\/]+)$/))) return done(viewRequest(m[1]));
+    if (path === '/supply/requests') return done(viewRequests());
+    if ((m = path.match(/^\/supply\/receipts\/([^\/]+)$/))) return done(viewReceipt(m[1]));
+    if (path === '/supply/receipts') return done(viewReceipts());
+    if (path === '/supply/stock') return done(viewStock());
+    if (path === '/supply/issued') return done(viewIssued());
+    if (path === '/supply/returns') return done(viewReturns());
+    if (path === '/supply/catalogue') return done(viewCatalogue());
+    return done(viewHub());
   }
 
   window.SMAO_SUPPLY = { view: view, reload: load };
-  try { wire(); } catch (e) { window.__scWireErr = String(e); }
 })();
