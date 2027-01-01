@@ -780,8 +780,54 @@
         '<div class="card-foot"><span class="chip">Stock moved by this receipt, not by the request</span></div></div></div>' +
         '<div class="sc-sign"><div><span>Received by</span>Name, signature and date</div>' +
         '<div><span>Checked against the delivery note</span>Name, signature and date</div>' +
-        '<div><span>Entered in store stock</span>Name, signature and date</div></div>'
+        '<div><span>Entered in store stock</span>Name, signature and date</div></div>' +
+        receiptSheet(rc, rq, rls, outstanding)
     };
+  }
+
+  /* The paper copy of a receipt: what was asked for against what arrived, the
+     short and the damaged quantities, and three blocks to sign. */
+  function receiptSheet(rc, rq, rls, outstanding) {
+    var stampNow = (function () { try { return CLOCK().fmtStamp(new Date().toISOString()); } catch (e) { return ''; } })();
+    var rows = rls.map(function (l, i) {
+      var line = state.lines.filter(function (x) { return x.id === l.line_id; })[0] || {};
+      var short = Number(line.qty || 0) - Number(l.received_qty || 0);
+      var toStock = Number(l.received_qty || 0) - Number(l.damaged_qty || 0);
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(line.item_name || '—') +
+        ' <span class="mono">' + esc(line.item_code || '') + '</span></td>' +
+        '<td>' + esc(line.size || '—') + '</td>' +
+        '<td class="num">' + num(line.qty) + '</td><td class="num">' + num(l.received_qty) + '</td>' +
+        '<td class="num">' + (short > 0 ? num(short) : '—') + '</td>' +
+        '<td class="num">' + (Number(l.damaged_qty || 0) ? num(l.damaged_qty) : '—') + '</td>' +
+        '<td class="num">' + num(toStock) + '</td>' +
+        '<td>' + esc(l.condition_note || '') + '</td></tr>';
+    }).join('');
+    var meta = [['Request', rq.number || '—'], ['Delivery note', rc.delivery_note || '—'],
+      ['Received on', day(rc.received_on)], ['Received by', rc.received_by || '—'],
+      ['Lines', String(rls.length)], ['Outstanding', outstanding ? num(outstanding) + ' still due' : 'nothing']];
+    var metaHtml = '';
+    for (var i = 0; i < meta.length; i += 2) {
+      metaHtml += '<tr><td class="k">' + esc(meta[i][0]) + '</td><td>' + esc(meta[i][1]) + '</td>' +
+        '<td class="k">' + esc(meta[i + 1][0]) + '</td><td>' + esc(meta[i + 1][1]) + '</td></tr>';
+    }
+    return '<div class="sc-sheet">' +
+      '<div class="sh-head"><div class="sh-co"><b>HRE Solutions</b>' +
+      '<div>Security and Risk Management System</div>' +
+      '<div>Project National Sky · Service provider Musanda Security Services</div></div>' +
+      '<div class="sh-t"><h1>Receiving from HQ</h1><div>' + esc(rq.number || '') + '</div>' +
+      '<div>Printed ' + esc(stampNow) + '</div></div></div>' +
+      '<table class="sh-meta"><tbody>' + metaHtml + '</tbody></table>' +
+      '<div class="sh-sec">Requested against received</div>' +
+      '<table><thead><tr><th style="width:28px">#</th><th>Item</th><th>Size</th><th class="num">Requested</th>' +
+      '<th class="num">Received</th><th class="num">Short</th><th class="num">Damaged</th>' +
+      '<th class="num">To stock</th><th>Condition note</th></tr></thead><tbody>' + rows + '</tbody></table>' +
+      '<div class="sh-foot"><span><b>To stock</b> received minus damaged</span>' +
+      '<span><b>Stock moves on the receipt</b>, not on the request</span>' +
+      '<span><b>Outstanding</b> ' + (outstanding ? num(outstanding) : '0') + '</span></div>' +
+      '<div class="sc-sign"><div><span>Received by</span>Name, signature and date</div>' +
+      '<div><span>Checked against the delivery note</span>Name, signature and date</div>' +
+      '<div><span>Entered in store stock</span>Name, signature and date</div></div>' +
+      '</div>';
   }
 
   /* ------------------------------------------------------------- stock */
