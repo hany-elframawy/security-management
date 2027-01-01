@@ -107,7 +107,24 @@
       '.sc-sign{display:none;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:14px}',
       '@media print{.sc-sign{display:grid}}',
       '.sc-sign div{border-top:1px solid #000;padding-top:4px;font-size:9pt}',
-      '.sc-sign div span{display:block;margin-bottom:22px;font-size:8.5pt;color:#333}'
+      '.sc-sign div span{display:block;margin-bottom:22px;font-size:8.5pt;color:#333}',
+      '.sc-sheet{display:none;color:#000}',
+      '@media print{body.sheet-print #view>*:not(.sc-sheet){display:none!important}',
+      '  .sc-sheet{display:block!important}}',
+      '.sc-sheet .sh-head{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid #000;padding-bottom:6px;margin-bottom:10px}',
+      '.sc-sheet .sh-co b{font-size:11pt}',
+      '.sc-sheet .sh-co div{font-size:8.5pt}',
+      '.sc-sheet .sh-t{text-align:right}',
+      '.sc-sheet .sh-t h1{font-size:15pt;margin:0 0 2px}',
+      '.sc-sheet .sh-t div{font-size:8.5pt}',
+      '.sc-sheet table{width:100%;border-collapse:collapse;font-size:9pt}',
+      '.sc-sheet th,.sc-sheet td{border:1px solid #000;padding:4px 6px;vertical-align:top;text-align:left}',
+      '.sc-sheet th{background:#eee;font-size:8.5pt;text-transform:uppercase;letter-spacing:.03em}',
+      '.sc-sheet .num{text-align:right}',
+      '.sc-sheet .sh-meta .k{width:140px;background:#eee;font-weight:600}',
+      '.sc-sheet .sh-sec{margin:12px 0 4px;font-size:9pt;font-weight:700;text-transform:uppercase;letter-spacing:.04em}',
+      '.sc-sheet .sh-reason{border:1px solid #000;min-height:46px;padding:6px;font-size:9pt}',
+      '.sc-sheet .sh-foot{margin-top:8px;font-size:8.5pt;display:flex;justify-content:space-between;gap:20px}'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -551,8 +568,49 @@
         '<div class="small muted">The request prints as an A4 sheet in black and white: the project and provider at the top, the lines as a table, ' +
         'the reason in its own box, the budget commitment, and three signature blocks — requested by, approved by, received by the store.</div>' +
         '<div class="sc-sign"><div><span>Requested by</span>Name and signature</div><div><span>Approved by</span>Name and signature</div><div><span>Received by the store</span>Name and signature</div></div>' +
-        '</div></div></div></div>'
+        '</div></div></div></div>' + requisitionSheet(r, ls, total, bl)
     };
+  }
+
+  /* The paper copy: one A4 sheet, black and white, the lines as a table, the
+     reason in its own box, the commitment, and three blocks to sign. */
+  function requisitionSheet(r, ls, total, bl) {
+    var stampNow = (function () { try { return CLOCK().fmtStamp(new Date().toISOString()); } catch (e) { return ''; } })();
+    var meta = [['Request number', r.number], ['Requester', r.requester_name || '—'],
+      ['Zone', r.zone || '—'], ['Needed by', day(r.needed_by)],
+      ['Status', (r.status || '').replace(/_/g, ' ')], ['Budget line', (bl && bl.code) || r.budget_code || 'BUD-SUP'],
+      ['Raised', stamp(r.created_at)], ['Approved', r.approved_at ? stamp(r.approved_at) : '—']];
+    var metaHtml = '';
+    for (var i = 0; i < meta.length; i += 2) {
+      metaHtml += '<tr><td class="k">' + esc(meta[i][0]) + '</td><td>' + esc(meta[i][1]) + '</td>' +
+        '<td class="k">' + esc(meta[i + 1][0]) + '</td><td>' + esc(meta[i + 1][1]) + '</td></tr>';
+    }
+    var rows = ls.map(function (l, i) {
+      return '<tr><td>' + (i + 1) + '</td><td>' + esc(l.item_name) + ' <span class="mono">' + esc(l.item_code || '') + '</span></td>' +
+        '<td>' + esc(l.size || '—') + '</td><td class="num">' + num(l.qty) + '</td><td>' + esc(l.unit || '') + '</td>' +
+        '<td class="num">' + money(l.unit_price) + '</td><td class="num">' + money(l.line_total) + '</td></tr>';
+    }).join('');
+    return '<div class="sc-sheet">' +
+      '<div class="sh-head"><div class="sh-co"><b>HRE Solutions</b>' +
+      '<div>Security and Risk Management System</div>' +
+      '<div>Project National Sky · Service provider Musanda Security Services</div></div>' +
+      '<div class="sh-t"><h1>Supply requisition</h1><div>' + esc(r.number || '') + '</div>' +
+      '<div>Printed ' + esc(stampNow) + '</div></div></div>' +
+      '<table class="sh-meta"><tbody>' + metaHtml + '</tbody></table>' +
+      '<div class="sh-sec">Items requested</div>' +
+      '<table><thead><tr><th style="width:28px">#</th><th>Item</th><th>Size</th><th class="num">Qty</th>' +
+      '<th>Unit</th><th class="num">Unit price</th><th class="num">Line total</th></tr></thead><tbody>' + rows +
+      '<tr><td colspan="6" style="text-align:right;font-weight:700">Total, EGP</td>' +
+      '<td class="num" style="font-weight:700">' + money(total) + '</td></tr></tbody></table>' +
+      '<div class="sh-sec">Reason for the request</div>' +
+      '<div class="sh-reason">' + esc(r.reason || '') + '</div>' +
+      '<div class="sh-foot"><span><b>Budget line</b> ' + esc((bl && bl.code) || r.budget_code || 'BUD-SUP') + '</span>' +
+      '<span><b>Recorded as a commitment</b> EGP ' + money(r.committed || total) + '</span>' +
+      '<span><b>Lines</b> ' + ls.length + '</span></div>' +
+      '<div class="sc-sign"><div><span>Requested by</span>Name and signature</div>' +
+      '<div><span>Approved by</span>Name and signature</div>' +
+      '<div><span>Received by the store</span>Name and signature</div></div>' +
+      '</div>';
   }
 
   /* ---------------------------------------------------------- receiving */
@@ -986,7 +1044,17 @@
     if (!b) return;
     var what = b.getAttribute('data-sc');
     var id = b.getAttribute('data-id');
-    if (what === 'print') { window.print(); return; }
+    if (what === 'print') {
+      var sheet = document.querySelector('.sc-sheet');
+      if (sheet) {
+        document.body.classList.add('sheet-print');
+        var clear = function () { document.body.classList.remove('sheet-print'); window.removeEventListener('afterprint', clear); };
+        window.addEventListener('afterprint', clear);
+        window.print();
+        setTimeout(clear, 1500);
+      } else { window.print(); }
+      return;
+    }
     if (what === 'item-new') { state.edit = null; state.showItem = true; paint(viewCatalogue().html); return; }
     if (what === 'item-edit') {
       state.edit = itemById(id); state.showItem = true; paint(viewCatalogue().html); return;

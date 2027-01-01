@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Supply request and receiving · print design · HRE Solutions</title>
+<style>
+  @page { size: A4 portrait; margin: 12mm 13mm 12mm 13mm; }
+  * { box-sizing: border-box; }
+  html,body { margin:0; padding:0; }
+  body { font-family: "Inter", "Helvetica Neue", Arial, sans-serif; color:#0f172a; font-size:10.4pt; line-height:1.42;
+         background:#fff; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  .sheet { padding:0 0 0 0; }
+  .sheet + .sheet { page-break-before:always; }
+
+  .head { display:flex; align-items:flex-start; gap:14px; border-bottom:2px solid #0b1a33; padding-bottom:10px; }
+  .mark { width:38px; height:38px; flex:none; color:#0b1a33; }
+  .brand { flex:1; min-width:0; }
+  .brand b { display:block; font-size:14pt; letter-spacing:-.01em; }
+  .brand span { display:block; font-size:8.6pt; color:#475569; margin-top:2px; }
+  .brand .doc { display:block; font-size:12.4pt; font-weight:700; margin-top:7px; letter-spacing:-.01em; }
+  .stampbox { text-align:right; font-size:8.4pt; color:#334155; flex:none; }
+  .stampbox .code { font-family:ui-monospace,Menlo,monospace; font-size:8.6pt; border:1px solid #94a3b8; border-radius:4px;
+                    padding:1px 6px; display:inline-block; margin-bottom:5px; color:#0b1a33; }
+  .stampbox .no { font-size:11pt; font-weight:700; color:#0b1a33; }
+  .stampbox .when { margin-top:4px; }
+
+  .meta { display:grid; grid-template-columns:repeat(3,1fr); gap:8px 16px; margin:11px 0 0; font-size:9.2pt; }
+  .meta div { border-bottom:1px solid #cbd5e1; padding-bottom:3px; }
+  .meta b { font-weight:650; color:#0b1a33; }
+
+  .sec { margin-top:13px; }
+  .sec-h { font-size:8.6pt; letter-spacing:.12em; text-transform:uppercase; color:#475569; font-weight:700; margin-bottom:6px; }
+
+  .fields { display:grid; grid-template-columns:repeat(2,1fr); gap:9px 18px; }
+  .fl { min-width:0; }
+  .fl span { display:block; font-size:8.6pt; color:#475569; margin-bottom:9px; }
+  .fl .v { border-bottom:1px dotted #64748b; padding-bottom:3px; font-size:10pt; min-height:17px; }
+  .fl.wide { grid-column:1 / -1; }
+  .fl.wide .v { min-height:30px; }
+
+  table { width:100%; border-collapse:collapse; font-size:9.4pt; }
+  table.fix { table-layout:fixed; }
+  th, td { border:1px solid #94a3b8; padding:4px 6px; text-align:left; vertical-align:top; }
+  th { white-space:normal; background:#eef2f8; font-size:8.4pt; letter-spacing:.03em; text-transform:uppercase; color:#334155; font-weight:700; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  td.num { white-space:nowrap; }
+  tr.blank td { height:20px; }
+  tfoot td { font-weight:700; background:#f8fafc; }
+  .small { font-size:8.2pt; color:#64748b; }
+
+  .callout { border:1px solid #94a3b8; border-left:4px solid #0b1a33; padding:7px 10px; font-size:9.2pt; margin-top:9px; }
+  .callout b { color:#0b1a33; }
+
+  .sigs { display:grid; grid-template-columns:repeat(4,1fr); gap:12px; margin-top:18px; }
+  .sig { font-size:8.4pt; color:#334155; }
+  .sig b { display:block; font-size:9pt; color:#0b1a33; margin-bottom:6px; white-space:nowrap; }
+  .sig .cap { font-size:7.8pt; color:#64748b; margin-bottom:20px; }
+  .sig .l { border-top:1px solid #475569; padding-top:3px; }
+  .sig .d { border-top:1px dotted #64748b; margin-top:9px; padding-top:2px; font-size:8pt; color:#64748b; }
+
+  .foot span:first-child{white-space:nowrap}
+  .foot { margin-top:14px; border-top:1px solid #cbd5e1; padding-top:6px; font-size:8pt; color:#64748b;
+          display:flex; justify-content:space-between; gap:12px; }
+</style>
+</head>
+<body>
+
+<!-- ============================ page 1: requisition ============================ -->
+<section class="sheet">
+  <div class="head">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="currentColor"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>
+    <div class="brand">
+      <b>HRE Solutions</b>
+      <span>Security and Risk Management System · Security, made simple and powerful.</span>
+      <span class="doc">Supply request (requisition)</span>
+    </div>
+    <div class="stampbox">
+      <span class="code">SUP-REQ-01</span>
+      <div class="no">SRQ-2027-014</div>
+      <div class="when">Project National Sky<br>Service provider Musanda Security Services<br>Printed 1 January 2027 · 06:00 (Africa/Cairo, UTC+2)</div>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div><b>Requester</b> Hany Elframawy · Security Manager</div>
+    <div><b>Zone</b> Zone 3 · Warehouse</div>
+    <div><b>Needed by</b> 15 January 2027</div>
+    <div><b>Raised</b> 1 January 2027 · 06:12</div>
+    <div><b>Approved</b> 1 January 2027 · 06:40</div>
+    <div><b>Status</b> Approved · waiting to be sent to HQ</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h">Reason for the request</div>
+    <div class="fl wide"><div class="v">Winter uniform issue for six new guards joining Zone 3 on 16 January, and the logbooks in the gate house are down to the last book.</div></div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h">Items requested</div>
+    <table class="fix">
+      <thead><tr><th style="width:22px">#</th><th style="width:74px">Code</th><th>Item</th><th style="width:34px">Size</th><th class="num" style="width:38px">Qty</th><th style="width:44px">Unit</th><th class="num" style="width:62px">Unit price</th><th class="num" style="width:80px">Total</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>CAT-011</td><td>Security uniform shirt</td><td>L</td><td class="num">12</td><td>piece</td><td class="num">240.00</td><td class="num">2,880.00</td></tr>
+        <tr><td>2</td><td>CAT-012</td><td>Security uniform trousers</td><td>34</td><td class="num">12</td><td>piece</td><td class="num">260.00</td><td class="num">3,120.00</td></tr>
+        <tr><td>3</td><td>CAT-031</td><td>Logbook, A4, 200 pages</td><td>—</td><td class="num">6</td><td>book</td><td class="num">180.00</td><td class="num">1,080.00</td></tr>
+        <tr><td>4</td><td>CAT-045</td><td>Paper, A4, 80 g</td><td>—</td><td class="num">10</td><td>ream</td><td class="num">150.00</td><td class="num">1,500.00</td></tr>
+        <tr><td>5</td><td>CAT-052</td><td>Pen, blue</td><td>—</td><td class="num">50</td><td>piece</td><td class="num">18.00</td><td class="num">900.00</td></tr>
+        <tr class="blank"><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+        <tr class="blank"><td>7</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+      <tfoot><tr><td colspan="6">Total requested</td><td class="num">EGP</td><td class="num">9,480.00</td></tr></tfoot>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>Budget.</b> Approved requests are recorded as a commitment in the project budget when they are approved.
+    This request: business case <b>BC-2027-014</b>, budget line <b>Uniforms and consumables</b>,
+    committed <b>EGP 9,480.00</b>, budget remaining after it <b>EGP 5,520.00</b>.
+  </div>
+
+  <div class="sigs">
+    <div class="sig"><b>Requested by</b><div class="l">Name and signature</div><div class="d">Date</div></div>
+    <div class="sig"><b>Zone supervisor</b><div class="l">Name and signature</div><div class="d">Date</div></div>
+    <div class="sig"><b>Approved by</b><div class="l">Name and signature</div><div class="d">Date</div></div>
+    <div class="sig"><b>Received by the store</b><div class="l">Name and signature</div><div class="d">Date</div></div>
+  </div>
+
+  <div class="foot">
+    <span>SRQ-2027-014 · Supply request · HRE Solutions · page 1 of 2</span>
+    <span>Every line carries its catalogue code, so the receipt is compared to the line that asked for it.</span>
+  </div>
+</section>
+
+<!-- ============================ page 2: receiving comparison ============================ -->
+<section class="sheet">
+  <div class="head">
+    <svg class="mark" viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="currentColor"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"/></svg>
+    <div class="brand">
+      <b>HRE Solutions</b>
+      <span>Security and Risk Management System · Security, made simple and powerful.</span>
+      <span class="doc">Receiving from HQ · comparison sheet</span>
+    </div>
+    <div class="stampbox">
+      <span class="code">SUP-RCP-01</span>
+      <div class="no">SRQ-2027-014</div>
+      <div class="when">Project National Sky<br>Delivery note HQ-DN-4471<br>Printed 8 January 2027 · 09:35 (Africa/Cairo, UTC+2)</div>
+    </div>
+  </div>
+
+  <div class="meta">
+    <div><b>Received on</b> 8 January 2027 · 09:20</div>
+    <div><b>Zone</b> Zone 3 · Warehouse</div>
+    <div><b>Received by</b> Hany Elframawy</div>
+    <div><b>Delivery note</b> HQ-DN-4471</div>
+    <div><b>Lines</b> 5 · 3 short or damaged</div>
+    <div><b>Request status after this</b> Received — with shortage</div>
+  </div>
+
+  <div class="sec">
+    <div class="sec-h">Requested against received</div>
+    <table>
+      <thead><tr>
+        <th style="width:20px">#</th><th style="width:66px">Code</th><th>Item</th><th style="width:30px">Size</th>
+        <th class="num" style="width:44px">Requested</th><th class="num" style="width:44px">Received</th>
+        <th class="num" style="width:34px">Short</th><th class="num" style="width:44px">Damaged</th>
+        <th class="num" style="width:44px">To stock</th><th style="width:150px">Condition note</th>
+      </tr></thead>
+      <tbody>
+        <tr><td>1</td><td>CAT-011</td><td>Security uniform shirt</td><td>L</td><td class="num">12</td><td class="num">10</td><td class="num">2</td><td class="num">1</td><td class="num">9</td><td>Two missing from the carton; one torn at the seam, put aside.</td></tr>
+        <tr><td>2</td><td>CAT-012</td><td>Security uniform trousers</td><td>34</td><td class="num">12</td><td class="num">12</td><td class="num">—</td><td class="num">—</td><td class="num">12</td><td>—</td></tr>
+        <tr><td>3</td><td>CAT-031</td><td>Logbook, A4, 200 pages</td><td>—</td><td class="num">6</td><td class="num">6</td><td class="num">—</td><td class="num">—</td><td class="num">6</td><td>—</td></tr>
+        <tr><td>4</td><td>CAT-045</td><td>Paper, A4, 80 g</td><td>—</td><td class="num">10</td><td class="num">10</td><td class="num">—</td><td class="num">—</td><td class="num">10</td><td>—</td></tr>
+        <tr><td>5</td><td>CAT-052</td><td>Pen, blue</td><td>—</td><td class="num">50</td><td class="num">48</td><td class="num">2</td><td class="num">—</td><td class="num">48</td><td>Two boxes short against the delivery note.</td></tr>
+        <tr class="blank"><td>6</td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr>
+      </tbody>
+      <tfoot>
+        <tr><td colspan="4">Totals</td><td class="num">90</td><td class="num">86</td><td class="num">4</td><td class="num">1</td><td class="num">85</td><td>EGP 8,166.00 to stock</td></tr>
+      </tfoot>
+    </table>
+  </div>
+
+  <div class="callout">
+    <b>The receipt updates stock, not the request.</b> The short and damaged quantities are recorded against their own lines,
+    so the request stays open with 2 shirts and 2 pens outstanding, and the damaged shirt is held for return.
+    Stock now reads 9 shirts, 48 pens, 6 logbooks and 10 reams. The request is not closed until it is complete or closed with a written reason.
+  </div>
+
+  <div class="sec">
+    <div class="sec-h">Short delivery and damage, by line</div>
+    <table>
+      <thead><tr><th style="width:20px">#</th><th>Line</th><th class="num" style="width:70px">Short</th><th class="num" style="width:70px">Damaged</th><th>Action recorded</th></tr></thead>
+      <tbody>
+        <tr><td>1</td><td>CAT-011 · Security uniform shirt · L</td><td class="num">2</td><td class="num">1</td><td>Chase HQ for 2 · damaged unit to Returns and replacements</td></tr>
+        <tr><td>5</td><td>CAT-052 · Pen, blue</td><td class="num">2</td><td class="num">—</td><td>Chase HQ for 2</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="sigs">
+    <div class="sig"><b>Received by</b><div class="l">Name and signature</div><div class="d">Date and time</div></div>
+    <div class="sig"><b>Checked against the note</b><div class="l">Name and signature</div><div class="d">Date</div></div>
+    <div class="sig"><b>Entered in store stock</b><div class="l">Name and signature</div><div class="d">Date</div></div>
+    <div class="sig"><b>Shortage reported to HQ</b><div class="l">Name and signature</div><div class="d">Date</div></div>
+  </div>
+
+  <div class="foot">
+    <span>SRQ-2027-014 · Receiving from HQ · HRE Solutions · page 2 of 2</span>
+    <span>Stock is fact, not intention: the figures above changed on this receipt, not when the request was approved.</span>
+  </div>
+</section>
+
+</body>
+</html>

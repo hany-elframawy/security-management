@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catalogue · Supply chain design · HRE Solutions</title>
+<meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
+<link rel="stylesheet" href="../assets/app.css?v=46">
+<link rel="stylesheet" href="../assets/stamp.css?v=1">
+<link rel="stylesheet" href="../assets/roster.css?v=2">
+<style>
+/* ---- design mockup only: nothing here is in the app yet ---- */
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.steps{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--muted);border:1px solid var(--line);
+  background:#fff;border-radius:999px;padding:5px 11px;line-height:1}
+.step b{font-weight:650}
+.step.done{background:#f0fdf9;border-color:#cdeee4;color:#0f766e}
+.step.now{background:#eef4ff;border-color:#c9d9f7;color:#1d4ed8;box-shadow:0 0 0 3px rgba(29,78,216,.10)}
+.step.rej{background:#fef2f2;border-color:#fbd5d5;color:#b91c1c}
+.step-arrow{color:#c3cddb;font-size:11px;line-height:1}
+table.data th.num, table.data td.num{text-align:right;white-space:nowrap}
+table.data .nw{white-space:nowrap}
+.person b{white-space:nowrap}
+.money{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.flag{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:650;border-radius:999px;
+  padding:3px 9px;border:1px solid;white-space:nowrap}
+.flag.low{background:#fef2f2;color:#b91c1c;border-color:#fbd5d5}
+.flag.ok{background:#f0fdf9;color:#0f766e;border-color:#cdeee4}
+.flag.warn{background:#fffbeb;color:#b45309;border-color:#f3e2b6}
+.flag.info{background:#eef4ff;color:#1d4ed8;border-color:#c9d9f7}
+.line-tbl td{vertical-align:top}
+.line-tbl .ln-item{font-weight:600;color:var(--ink)}
+.ln-sub{display:block;color:var(--muted);font-size:11.5px;margin-top:2px;font-weight:400}
+.two-col{display:grid;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr);gap:16px;align-items:start}
+.two-col-even{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
+.rule-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.rule-list li{display:flex;gap:10px;font-size:13px;line-height:1.45;color:var(--ink-2)}
+.rule-list .n{flex:none;width:20px;height:20px;border-radius:6px;background:#fdf0fe;border:1px solid #f0d5f5;
+  color:#86198f;font-size:11px;font-weight:700;display:grid;place-items:center;margin-top:1px}
+.bar{height:6px;border-radius:3px;background:#eef2f7;overflow:hidden;min-width:64px}
+.bar span{display:block;height:100%;border-radius:3px;background:#0f766e}
+.bar.low span{background:#dc2626}
+.person{display:flex;flex-direction:column;gap:1px}
+.person b{font-weight:600}
+.person span{font-size:11.5px;color:var(--muted)}
+.lnk{color:#1d4ed8;text-decoration:none;border-bottom:1px dotted #9db8e8}
+.note-line{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--ink-2);line-height:1.5}
+.note-line svg{width:15px;height:15px;flex:none;margin-top:2px;color:#1d4ed8}
+.tbl-scroll{border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar" id="sidebar" aria-label="Sections">
+    <div class="brand">
+      <span class="brand-text"><strong>HRE Solutions</strong><em>Security, made simple and powerful.</em></span>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.4" fill="#1d4ed8"/><path d="M32 33.4v9" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+    </div>
+
+    <div class="who">
+      <span><b>Project</b> National Sky</span>
+      <span><b>Service provider</b> Musanda Security Services</span>
+    </div>
+
+    <nav class="nav" aria-label="Main navigation">
+      <p class="nav-label">Workspace</p>
+      <a href="#/" data-nav="home"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Home</span></a>
+      <div class="nav-group collapsed" data-group="incidents">
+        <button class="nav-head" type="button" data-nav-toggle="incidents" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>Security Operation</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/incidents" data-nav="incidents">Security incident report</a>
+          <a href="#/incidents/all" data-nav="incidents">All incidents</a>
+          <a href="#/permissions" data-nav="permissions">Security permissions</a>
+          <a href="#/logbook" data-nav="logbook">Shift logbook</a>
+          <a href="#/handover" data-nav="logbook">Shift handover</a>
+          <a href="#/inspections" data-nav="inspections">Inspections</a>
+          <a href="#/keys" data-nav="keys">Keys Management</a>
+          <a href="#/soon/permits" data-nav="soon">Permits</a>
+        </div>
+      </div>
+      <div class="nav-group collapsed" data-group="people">
+        <button class="nav-head" type="button" data-nav-toggle="people" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>People management</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/people" data-nav="people">People and their history</a>
+          <a href="#/manpower" data-nav="manpower">Project staff management</a>
+          <a href="#/hierarchy" data-nav="hierarchy">Hierarchy</a>
+          <a href="#/users" data-nav="users">Users & accounts</a>
+          <a href="#/roster" data-nav="roster">Daily roster</a>
+          <a href="#/attendance" data-nav="attendance">Attendance</a>
+          <a href="#/soon/training" data-nav="soon">Training and certifications</a>
+          <a href="#/soon/compliance" data-nav="soon">Compliance</a>
+          <a href="#/soon/leave" data-nav="soon">Leave and absence</a>
+          <a href="#/soon/emergency-contacts" data-nav="soon">Emergency contacts</a>
+        </div>
+      </div>
+      <div class="nav-group collapsed" data-group="risk">
+        <button class="nav-head" type="button" data-nav-toggle="risk" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk Management</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/risk" data-nav="risk">Risk Assessment</a>
+          <a href="#/risk/risk_action" data-nav="risk">Risk Actions</a>
+          <a href="#/risk/near_miss" data-nav="risk">Near Misses</a>
+          <a href="#/risk/method_statement" data-nav="risk">Method Statements</a>
+          <a href="#/risk/hazardous_substance" data-nav="risk">Hazardous Substances</a>
+          <a href="#/risk/fire_risk_assessment" data-nav="risk">Fire Risk Assessment</a>
+          <a href="#/risk/insurance" data-nav="risk">Insurance</a>
+          <a href="#/risk/risk_review" data-nav="risk">Risk Reviews</a>
+        </div>
+      </div>
+      <div class="nav-group collapsed" data-group="policy">
+        <button class="nav-head" type="button" data-nav-toggle="policy" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Policy and procedures</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/policy" data-nav="policy">Policy</a>
+          <a href="#/policy/procedures" data-nav="policy">Procedures</a>
+        </div>
+      </div>
+      <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Zones</span></a>
+      <a href="#/emergency" data-nav="emergency"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Emergency plans</span></a>
+      <a href="#/dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span></a>
+      <div class="nav-group collapsed" data-group="outputs">
+              <button class="nav-head" type="button" data-nav-toggle="outputs" aria-expanded="false"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Outputs</span><i class="nav-caret" aria-hidden="true"></i></button>
+              <div class="nav-sub">
+                <div class="nav-sub-title">Security Operation</div>
+                <a href="#/reports/all-incidents" data-nav="allreports">All incident reports</a>
+                <a href="#/reports/monthly" data-nav="monthly">Monthly incidents</a>
+                <a href="#/reports/inventory" data-nav="inventory">General inventory report</a>
+                <a href="#/reports/statistical" data-nav="statistical">Statistical report</a>
+                <div class="nav-sub-title">People management</div>
+                <a href="#/reports/turnover" data-nav="turnover">Monthly turnover</a>
+                <a href="#/due" data-nav="due">The next 60 days</a>
+                <a href="#/reports/individual" data-nav="individual">Individual report</a>
+                <div class="nav-sub-title">Risk Management</div>
+                <a href="#/reports/risk" data-nav="riskreport">Risk report</a>
+                <div class="nav-sub-title">General</div>
+                <a href="#/export" data-nav="export">Yearly export</a>
+              </div>
+            </div>
+      <div class="nav-group" data-group="supply">
+        <button class="nav-head" type="button" data-nav-toggle="supply" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Supply chain</span><i class="nav-caret" aria-hidden="true"></i></button>
+        <div class="nav-sub">
+          <a href="#/supply/catalogue" data-nav="supply" aria-current="page">Catalogue</a>
+          <a href="#/supply/requests" data-nav="supply">Requests</a>
+          <a href="#/supply/receipts" data-nav="supply">Receipts</a>
+          <a href="#/supply/stock" data-nav="supply">Store stock</a>
+          <a href="#/supply/issued" data-nav="supply">Issued to staff</a>
+          <a href="#/supply/returns" data-nav="supply">Returns and replacements</a>
+        </div>
+      </div>
+    </nav>
+
+    <div class="env">
+      <div class="env-head"><span class="dot" aria-hidden="true"></span>Database ready · Frankfurt</div>
+      <p>Reports you save are stored in the database and shared with the team.</p>
+      <p class="rights">© All rights reserved to HRE Solutions · Hany Elframawy</p>
+      <div class="client-stamp" title="Project zone"><span class="cs-lbl">Project</span><span class="cs-name">National Sky</span></div>
+    </div>
+  </aside>
+  <div class="client-stamp client-stamp-fixed"><span class="cs-lbl">Project</span><span class="cs-name">National Sky</span></div>
+  <div class="main">
+<header class="topbar">
+      <button class="icon-btn menu-btn" id="menu-btn" aria-label="Open sections" aria-expanded="false" aria-controls="sidebar">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <div class="tb-brand">
+        <div class="tb-top">
+          <span class="tb-mark" aria-hidden="true"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 8l18 6.6v15.2C50 41 42.4 50.6 32 54.4 21.6 50.6 14 41 14 29.8V14.6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><circle cx="32" cy="29" r="4.6" fill="currentColor"/><path d="M32 33.6v9" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></span>
+          <strong class="tb-name">HRE Solutions</strong>
+          <span class="tb-slogan">Security, made simple and powerful.</span>
+        </div>
+        <div class="tb-sub">Security and Risk Management System</div>
+      </div>
+      <div class="tb-right">
+        <div class="tb-who">
+          <span class="tb-client">Project: National Sky</span>
+          <span class="tb-provider">Service provider: Musanda Security Services</span>
+        </div>
+        <nav class="crumbs" id="crumbs" aria-label="Breadcrumb"><span>Supply chain › Catalogue</span></nav>
+        <div class="topbar-actions" id="topbar-actions"></div>
+      </div>
+    </header>
+    <main id="view" tabindex="-1">
+      <div class="sub-band">
+        <span class="sub-k">Main category</span><span class="sub-v">Supply chain</span>
+        <span class="sub-code">SUP-CAT-01</span>
+        <span class="sub-k">Subcategory</span><span class="sub-v">Catalogue</span>
+        <span class="sub-main">The items that can be requested, with unit, sizes and minimum level</span>
+      </div>
+      <div class="page-head">
+        <div>
+          <h1>Catalogue</h1>
+          <div class="page-sub">What HQ can be asked for · 42 items · stocked items carry a minimum level for this zone</div>
+        </div>
+        <div class="actions"><button class="btn btn-sm"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><use href="#i-print"/></svg>Print</button><button class="btn btn-primary btn-sm">Add an item</button></div>
+      </div>
+
+      <div class="card" style="margin-bottom:16px">
+          <div class="card-head"><h2>Items</h2><div class="right"><span class="chip">Showing every row — no cap</span></div></div>
+          <div class="card-body" style="padding:0">
+            <div class="table-wrap">
+              <table class="data">
+                <thead><tr><th>Catalogue</th><th>Item</th><th>Unit</th><th>Sizes</th><th class="num">Minimum on site</th><th>Stocked</th><th class="num">Last price</th></tr></thead>
+                <tbody>
+                  <tr><td class="mono">CAT-011</td><td>Security uniform shirt<span class="ln-sub">Winter, long sleeve</span></td><td>piece</td><td class="nw">S · M · L · XL · XXL</td><td class="num">20</td><td><span class="flag ok">Stocked</span></td><td class="num">240.00</td></tr>
+                  <tr><td class="mono">CAT-012</td><td>Security uniform trousers<span class="ln-sub">Winter</span></td><td>piece</td><td class="nw">30 · 32 · 34 · 36 · 38</td><td class="num">20</td><td><span class="flag ok">Stocked</span></td><td class="num">260.00</td></tr>
+                  <tr><td class="mono">CAT-031</td><td>Logbook, A4, 200 pages</td><td>book</td><td>—</td><td class="num">6</td><td><span class="flag ok">Stocked</span></td><td class="num">180.00</td></tr>
+                  <tr><td class="mono">CAT-045</td><td>Paper, A4, 80 g</td><td>ream</td><td>—</td><td class="num">10</td><td><span class="flag ok">Stocked</span></td><td class="num">150.00</td></tr>
+                  <tr><td class="mono">CAT-052</td><td>Pen, blue</td><td>piece</td><td>—</td><td class="num">30</td><td><span class="flag ok">Stocked</span></td><td class="num">18.00</td></tr>
+                  <tr><td class="mono">CAT-061</td><td>Torch, rechargeable</td><td>piece</td><td>—</td><td class="num">12</td><td><span class="flag ok">Stocked</span></td><td class="num">420.00</td></tr>
+                  <tr><td class="mono">CAT-072</td><td>Hi-vis vest</td><td>piece</td><td class="nw">M · L · XL</td><td class="num">6</td><td><span class="flag ok">Stocked</span></td><td class="num">130.00</td></tr>
+                  <tr><td class="mono">CAT-081</td><td>Security cap</td><td>piece</td><td class="nw">S · M · L</td><td class="num">10</td><td><span class="flag ok">Stocked</span></td><td class="num">75.00</td></tr>
+                  <tr><td class="mono">CAT-094</td><td>Printed incident form pad<span class="ln-sub">Pre-printed, 50 sheets</span></td><td>pad</td><td>—</td><td class="num">4</td><td><span class="flag info">Printed to order</span></td><td class="num">95.00</td></tr>
+                  <tr><td class="mono">CAT-102</td><td>Radio, handheld</td><td>piece</td><td>—</td><td class="num">—</td><td><span class="flag warn">Not stocked</span></td><td class="num">—</td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="card-foot"><span class="chip">Sizes belong to the item, so a request and a receipt always name the same size</span></div>
+      </div>
+
+      <div class="two-col-even">
+          <div class="card">
+            <div class="card-head"><h2>Add or change an item</h2></div>
+            <div class="card-body">
+              <div class="f-grid">
+                <div class="fld"><label class="f-lbl">Catalogue code<span class="req">*</span></label><div class="inp auto">CAT-011</div></div>
+                <div class="fld"><label class="f-lbl">Unit<span class="req">*</span></label><div class="inp auto">piece</div></div>
+                <div class="fld wide"><label class="f-lbl">Item name<span class="req">*</span></label><div class="inp auto">Security uniform shirt</div></div>
+                <div class="fld wide"><label class="f-lbl">Sizes this item comes in</label><div class="inp auto">S · M · L · XL · XXL</div></div>
+                <div class="fld"><label class="f-lbl">Minimum level on site</label><div class="inp auto">20</div></div>
+                <div class="fld"><label class="f-lbl">Stocked on site</label><div class="inp auto">Yes</div></div>
+              </div>
+              <div class="note-line" style="margin-top:14px"><svg viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round"><use href="#i-alert"/></svg><span>The minimum level is what makes an item surface for reorder on its own. An item that is not stocked can still be requested, but it carries no minimum and never appears in the reorder queue.</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head"><h2>Where the catalogue comes from</h2></div>
+            <div class="card-body">
+              <ul class="rule-list">
+                <li><span class="n">1</span><span>The catalogue is HQ's price list as the site uses it: the code, the unit and the sizes.</span></li>
+                <li><span class="n">2</span><span>A request names a catalogue line and a size. It cannot name an item that is not in the catalogue.</span></li>
+                <li><span class="n">3</span><span>Changing an item never rewrites an old request: the old request keeps the code, the size and the price it was approved with.</span></li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+</div>
+<svg class="sprite" aria-hidden="true" focusable="false">
+  <defs>
+    <g id="i-home"><path d="M4 10.5L12 4l8 6.5V20a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1v-9.5z"/></g>
+    <g id="i-report"><path d="M8 4h8l4 4v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3z"/><path d="M9 11h6M9 15h6M9 7h2"/></g>
+    <g id="i-grid"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></g>
+    <g id="i-file"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5M10 13h6M10 17h4"/></g>
+    <g id="i-chart"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></g>
+    <g id="i-theft"><path d="M3 8l9-5 9 5v8l-9 5-9-5V8z"/><path d="M3 8l9 5 9-5M12 13v8"/></g>
+    <g id="i-sabotage"><path d="M12 3.2l2.3 4.7 5.2-.8-3.7 3.7 2.7 4.5-5-1.1L12 18.9l-1.5-4.7-5 1.1 2.7-4.5L4.5 7.1l5.2.8L12 3.2z"/><path d="M12 8.6v3.2M12 14.4h.01"/></g>
+    <g id="i-fire"><path d="M12 3s5 4.5 5 9a5 5 0 0 1-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3 1-5 1-7.5z"/></g>
+    <g id="i-print"><path d="M7 9V4h10v5"/><path d="M5 9h14a1 1 0 0 1 1 1v6h-4v4H8v-4H4v-6a1 1 0 0 1 1-1z"/></g>
+    <g id="i-back"><path d="M15 6l-6 6 6 6"/></g>
+    <g id="i-alert"><path d="M12 4l9 16H3l9-16z"/><path d="M12 10v4M12 17h.01"/></g>
+    <g id="i-db"><ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v12c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12c0 1.7 3.1 3 7 3s7-1.3 7-3"/></g>
+  </defs>
+</svg>
+</body>
+</html>
