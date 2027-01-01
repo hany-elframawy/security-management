@@ -6,12 +6,14 @@ create sequence if not exists keys_register_seq start 1;
 create sequence if not exists manpower_code_seq start 1001;
 
 -- carry the sequences past what the registers already hold
+-- is_called = false, so the next number handed out is the one after what the
+-- register holds: an empty register starts at KEY-0001 and EMP-1001.
 select setval('keys_register_seq',
-  greatest(coalesce((select max((regexp_match(id, '([0-9]+)$'))[1]::int)
-                     from keys_register where id ~ '[0-9]+$'), 0), 1), true);
+  coalesce((select max((regexp_match(id, '([0-9]+)$'))[1]::int)
+            from keys_register where id ~ '[0-9]+$'), 0), false);
 select setval('manpower_code_seq',
-  greatest(coalesce((select max((regexp_match(code, '([0-9]+)$'))[1]::int)
-                     from manpower_people where code ~ '[0-9]+$'), 1000), 1001), true);
+  coalesce((select max((regexp_match(code, '([0-9]+)$'))[1]::int)
+            from manpower_people where code ~ '[0-9]+$'), 1000), false);
 
 create or replace function smao_next_key_id() returns text
 language sql security definer set search_path = public as $$
