@@ -66,11 +66,6 @@
         { id: 'reported_by_role', label: 'Reported by (role)', type: 'text', required: true },
         { id: 'reported_by_contact', label: 'Reported by (contact)', type: 'text', required: true }
       ] },
-      { id: 'person', title: 'Person involved', fields: [
-        { id: 'person_name', label: 'Name', type: 'text', picker: 'person', wide: true,
-          hint: 'Type two letters: the registry searches as you type and fills the badge from the person you pick' },
-        { id: 'person_badge', label: 'Badge or ID number', type: 'text' }
-      ] },
       { id: 'narrative', title: 'Incident narrative', fields: [
         { id: 'narrative', label: 'What happened', type: 'textarea', rows: 9, required: true, wide: true,
           counter: true, max: 6000, tall: true,
@@ -562,11 +557,6 @@
         { id: 'reported_by_name', label: 'Reported by (name)', type: 'text', required: true },
         { id: 'reported_by_role', label: 'Reported by (role)', type: 'text', required: true },
         { id: 'reported_by_contact', label: 'Reported by (contact)', type: 'text', required: true }
-      ] },
-      { id: 'person', title: 'Person involved', fields: [
-        { id: 'person_name', label: 'Name', type: 'text', picker: 'person', wide: true,
-          hint: 'Type two letters: the registry searches as you type and fills the badge from the person you pick' },
-        { id: 'person_badge', label: 'Badge or ID number', type: 'text' }
       ] },
       { id: 'narrative', title: 'Incident narrative', fields: [
         { id: 'narrative', label: 'What happened', type: 'textarea', rows: 10, required: true, wide: true,
@@ -4207,7 +4197,7 @@
     var t = typeOf(templateId) || { id: templateId, name: (sub ? sub.name : templateId), blurb: '' };
     var mainCat = sub ? catById(sub.parent_id) : null;
     crumbsFor(['Security incident report', sub ? sub.name : t.name]);
-    var schema = FORM_SCHEMA[t.id];
+    var schema = withPerson(FORM_SCHEMA[t.id]) || [];
     var head = '<div class="page-head"><div>' +
         '<p class="eyebrow">Security incident report</p>' +
         '<h1>' + esc(sub ? sub.name : t.name) + '</h1>' +
@@ -4281,8 +4271,26 @@
     return schema.reduce(function (n, sec) { return n + sec.fields.length; }, 0);
   }
 
+  /* Every incident form carries the person it is about: name, then the badge or
+     ID number, which is optional and never blocks a save. The section is added
+     once, whatever the template. */
+  var PERSON_SECTION = { id: 'person', title: 'Person involved', fields: [
+    { id: 'person_name', label: 'Name', type: 'text', picker: 'person', wide: true,
+      hint: 'Type two letters: the registry searches as you type and fills the badge from the person you pick' },
+    { id: 'person_badge', label: 'Badge or ID number (optional)', type: 'text',
+      hint: 'Leave it empty if the person has no badge' }
+  ] };
+
+  function withPerson(schema) {
+    if (!schema || !schema.length) return schema;
+    if (schema[0].id !== 'incident') return schema;
+    if (schema.some(function (sec) { return sec.id === 'person'; })) return schema;
+    return [schema[0], PERSON_SECTION].concat(schema.slice(1));
+  }
+
   function renderForm(t, schema, refCode) {
     touchedFields = {};
+    schema = withPerson(schema) || [];
     /* The preview carries the code the save will actually use: the
        subcategory's code when a subcategory was chosen. */
     var ref = (refCode || t.code) + '-' + CLOCK().today().slice(0, 4) + '-0001';
@@ -5115,7 +5123,7 @@
   /* The detail of a saved report is printed from its own template: every field
      that carries a value, under its section heading. Nothing is typed twice. */
   function detailBlock(rec) {
-    var schema = FORM_SCHEMA[rec.type];
+    var schema = withPerson(FORM_SCHEMA[rec.type]);
     var data = rec.fields || {};
     if (!schema) {
       var keys = Object.keys(data).filter(function (k) { return data[k] !== '' && data[k] !== null; });
@@ -6001,7 +6009,7 @@
       var st = typeOf(el.getAttribute('data-type'));
       var chosenSub = subByCode(el.getAttribute('data-sub'));
       var chosenMain = chosenSub ? catById(chosenSub.parent_id) : null;
-      var schema2 = FORM_SCHEMA[st.id] || [];
+      var schema2 = withPerson(FORM_SCHEMA[st.id]) || [];
       /* A report that says nothing is not a report. Every field marked required
          has to carry a value before anything is written, and the ones still
          empty are named on the screen. */
