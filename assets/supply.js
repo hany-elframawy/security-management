@@ -856,19 +856,24 @@
       qty: qty, issued_on: on, replacement_due: due, person_name: person.value.trim(),
       person_id: person.getAttribute('data-person-id') || null, created_by_name: me()
     };
-    if (!row.person_id && window.SMAO_PEOPLE) {
-      window.SMAO_PEOPLE.resolve(person).then(function (pid) {
-        row.person_id = pid || null;
-        postIssue(row);
-      });
-      return;
-    }
-    postIssue(row);
+    /* The name is saved first, so a search that fails never swallows the issue;
+       the link to the register is added after it, when the name resolves. */
+    postIssue(row, person);
   }
 
-  function postIssue(row) {
+  function postIssue(row, input) {
     state.busy = true;
     req('supply_issues', { method: 'POST', prefer: 'return=representation', body: row })
+      .then(function (rows) {
+        var made = rows && rows[0];
+        if (!made || row.person_id || !input || !window.SMAO_PEOPLE) return made;
+        return window.SMAO_PEOPLE.resolve(input).then(function (pid) {
+          if (!pid) return made;
+          return req('supply_issues?id=eq.' + encodeURIComponent(made.id), {
+            method: 'PATCH', body: { person_id: pid }
+          }).then(function () { return made; });
+        }).catch(function () { return made; });
+      })
       .then(function () { state.busy = false; return load(); })
       .then(function () { location.hash = '#/supply/issued'; })
       .catch(function (e) { state.busy = false; window.alert(e.message); });
