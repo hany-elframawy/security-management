@@ -2,14 +2,17 @@
    The next 60 days: everything the register already carries a date for, that
    comes due inside the window or is already past it.
 
-   What it reads, and only what exists:
+   What it reads:
      policies and procedures   review_due
      staff training            expires_on
      staff documents           expires_on
      staff certificates        expires_on
      handover tasks            deadline_date, while still pending
-   Permits, keys and inspections carry no expiry date in this system yet, so the
-   page says so at the foot instead of inventing a date for them. */
+     permissions (permits)     expiry_date
+     key records               next_service_date
+     inspections               next_due
+   A row that carries no date cannot fall due, so the page counts those rows
+   and says how many there are rather than inventing a date for them. */
 (function () {
   'use strict';
 
@@ -35,6 +38,23 @@
     }).then(function (t) { return t ? JSON.parse(t) : []; });
   }
 
+  /* How many rows in a register carry no date at all: read as a count, never
+     by loading the rows. */
+  function countWhere(table, filter) {
+    var s = sess() || {};
+    return window.fetch(cfg().supabaseUrl + '/rest/v1/' + table + '?select=id&limit=0&' + filter, {
+      headers: {
+        'Content-Type': 'application/json', apikey: cfg().supabaseAnonKey,
+        Authorization: 'Bearer ' + (s.token || cfg().supabaseAnonKey),
+        Prefer: 'count=exact'
+      }
+    }).then(function (r) {
+      var range = r.headers.get('content-range') || '';
+      var m = /\/(\d+)$/.exec(range);
+      return m ? parseInt(m[1], 10) : 0;
+    }).catch(function () { return 0; });
+  }
+
   /* dates are plain calendar days on the site's clock, so they are compared as
      text in ISO form and never shifted by a timezone. See assets/clock.js */
   function CLOCK() { return window.SMAO_CLOCK; }
@@ -54,7 +74,7 @@
     return '';
   }
 
-  var state = { rows: [], today: '', err: '', loaded: false };
+  var state = { rows: [], today: '', err: '', loaded: false, undated: null };
 
   function row(kind, title, ref, owner, date, link) {
     var days = daysBetween(state.today, date);
@@ -73,7 +93,13 @@
         req('staff_documents?select=person_code,kind,reference,expires_on&expires_on=not.is.null&order=expires_on.asc&limit=1000'),
         req('staff_certificates?select=person_code,name,issuer,expires_on&expires_on=not.is.null&order=expires_on.asc&limit=1000'),
         req('handover_tasks?select=id,task,owner_name,status,deadline_date&status=eq.pending&order=deadline_date.asc&limit=1000'),
-        req('manpower_people?select=code,first_name,middle_name,family_name&limit=2000')
+        req('manpower_people?select=code,first_name,middle_name,family_name&limit=2000'),
+        req('permissions?select=id,prefix,serial,kind,holder,expiry_date&expiry_date=not.is.null&order=expiry_date.asc&limit=1000'),
+        req('keys_register?select=id,serial,layout,site,next_service_date&next_service_date=not.is.null&order=next_service_date.asc&limit=1000'),
+        req('inspections?select=id,subject,area,inspector,result,next_due&next_due=not.is.null&order=next_due.asc&limit=1000'),
+        countWhere('permissions', 'expiry_date=is.null'),
+        countWhere('keys_register', 'next_service_date=is.null'),
+        countWhere('inspections', 'next_due=is.null')
       ]).then(function (r) {
         var people = {};
         (r[5] || []).forEach(function (p) {
@@ -108,6 +134,22 @@
           rows.push(row('Handover tasks', t.task, 'Task', t.owner_name || '',
             String(t.deadline_date).slice(0, 10), '#/handover'));
         });
+        (r[6] || []).forEach(function (p) {
+          if (!inWindow(p.expiry_date)) return;
+          rows.push(row('Permits', 'Permission ' + (p.prefix || '') + '-' + ('000' + p.serial).slice(-4),
+            p.kind || '', p.holder || '', String(p.expiry_date).slice(0, 10), '#/permissions'));
+        });
+        (r[7] || []).forEach(function (k) {
+          if (!inWindow(k.next_service_date)) return;
+          rows.push(row('Key records', k.layout || k.serial || k.id, k.serial || '', k.site || '',
+            String(k.next_service_date).slice(0, 10), '#/keys/' + encodeURIComponent(k.id)));
+        });
+        (r[8] || []).forEach(function (i) {
+          if (!inWindow(i.next_due)) return;
+          rows.push(row('Inspections', i.subject, i.area || '', i.inspector || '',
+            String(i.next_due).slice(0, 10), '#/inspections'));
+        });
+        state.undated = { permits: r[9] || 0, keys: r[10] || 0, inspections: r[11] || 0 };
 
         rows.sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
         state.rows = rows;
@@ -159,11 +201,28 @@
       section('Documents', 'Documents', 'expiry of a document held for a person') +
       section('Certificates', 'Certificates', 'expiry of a certificate held for a person') +
       section('Handover tasks', 'Handover tasks', 'deadline of a task still open') +
-      '<section class="card"><div class="card-head"><div><h2>What this list cannot show yet</h2></div></div>' +
-      '<div class="card-body"><p class="small muted">Security permissions carry the date they were issued and signed, ' +
-      'but no expiry date, so a permit cannot fall due here. Key records carry the counts of a layout, not a date. ' +
-      'Inspections have no register in the system yet. Each of those needs a date field before it can appear on this list, ' +
-      'and the list says so rather than guessing one.</p></div></section>';
+      section('Permits', 'Permits', 'the date a permission expires') +
+      section('Key records', 'Key records', 'next inspection or service of the layout') +
+      section('Inspections', 'Inspections', 'the date the next inspection is due') +
+      undatedCard();
+  }
+
+  /* A row with no date cannot fall due. Rather than leave it out quietly, the
+     page counts those rows and says so. */
+  function undatedCard() {
+    var u = state.undated || { permits: 0, keys: 0, inspections: 0 };
+    var total = u.permits + u.keys + u.inspections;
+    var line = function (label, n, link) {
+      return '<tr><td>' + esc(label) + '</td><td class="num mono">' + n + '</td>' +
+        '<td class="muted">' + (n ? '<a href="' + esc(link) + '">record the date there</a>' : 'every row carries a date') + '</td></tr>';
+    };
+    return '<section class="card"><div class="card-head"><div><h2>Rows with no date</h2>' +
+      '<div class="sub">' + total + (total === 1 ? ' row carries' : ' rows carry') + ' no date, so it cannot come due here</div></div></div>' +
+      '<div class="card-body"><div class="table-wrap"><table class="data"><thead><tr><th>Register</th><th>Rows with no date</th><th></th></tr></thead><tbody>' +
+      line('Permits (expiry)', u.permits, '#/permissions') +
+      line('Key records (next inspection or service)', u.keys, '#/keys') +
+      line('Inspections (next due)', u.inspections, '#/inspections') +
+      '</tbody></table></div></div></section>';
   }
 
   function paint(html) {

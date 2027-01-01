@@ -1252,6 +1252,8 @@
       crumb: ['Settings', 'Zones'] },
     { re: /^\/keys(\/.*)?$/,       view: viewKeys,        nav: 'keys',        title: 'Keys Management',
       crumb: ['Workspace', 'Keys Management'] },
+    { re: /^\/inspections$/,        view: viewInspections, nav: 'inspections', title: 'Inspections',
+      crumb: ['Workspace', 'Inspections'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
       crumb: ['Reports', 'General inventory report'] },
     { re: /^\/due$/,              view: viewDue,        nav: 'due',         title: 'The next 60 days',
@@ -1633,6 +1635,7 @@
      hold, so typing the URL does not get round it. */
   var SECTION_LABEL = {
     home: 'Home', incidents: 'Security incident report', locations: 'Zones', keys: 'Keys Management',
+    inspections: 'Inspections',
     roster: 'Daily roster',
     permissions: 'Security permissions', risk: 'Risk Assessment', hierarchy: 'Hierarchy',
     users: 'Users & accounts', manpower: 'Project staff management', attendance: 'Attendance', dashboard: 'Dashboard',
@@ -1650,10 +1653,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'due', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3321,6 +3324,12 @@
   /* The 60-day list lives in its own file: assets/due.js. */
   function viewDue() { return window.SMAO_DUE.view(); }
 
+  /* The inspection register lives in assets/inspections.js. */
+  function viewInspections() {
+    if (window.SMAO_INSPECTIONS) return window.SMAO_INSPECTIONS.view();
+    return { title: 'Inspections', html: '<section class="card"><div class="card-body"><p>The register could not load.</p></div></section>' };
+  }
+
   function viewKeys() {
     if (window.SMAO_KEYS) return window.SMAO_KEYS.view();
     return { title: 'Keys Management', html: '<section class="card"><div class="card-body">'
@@ -3649,10 +3658,13 @@
     var head = p.cols.map(function (c) {
       return '<th' + (c[1] ? ' class="' + c[1] + '"' : '') + '>' + esc(c[0]) + '</th>';
     }).join('');
-    var people = [['Name', 'p-name'], ['Title', 'p-title'], ['Department', 'p-dept'], ['Mobile', 'p-mobile']]
+    var people = [['Name', 'p-name'], ['Title', 'p-title'], ['Department', 'p-dept'], ['Mobile', 'p-mobile'],
+                  ['Expiry date', 'p-expiry']]
       .map(function (f) {
+        var isDate = f[1] === 'p-expiry';
         return '<div class="fld"><label class="f-lbl" for="' + f[1] + '">' + f[0] + '</label>' +
-          '<input class="inp" id="' + f[1] + '" type="text" autocomplete="off"></div>';
+          '<input class="inp" id="' + f[1] + '" type="' + (isDate ? 'date' : 'text') + '"' +
+          (isDate ? ' placeholder="2027-01-31"' : '') + ' autocomplete="off"></div>';
       }).join('');
     var signs = ['Requester', 'HOD', 'Security Manager'].map(function (role) {
       return '<div class="perm-sign">' +
@@ -3729,11 +3741,12 @@
     return '<section class="card"><div class="card-head"><div><h2>Issued permissions</h2>' +
       '<div class="sub">' + DB.perms.length + (DB.perms.length === 1 ? ' permission' : ' permissions') + ' in the register</div></div>' +
       '<div class="right"><span class="chip ok">From the database</span></div></div>' +
-      '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
+      '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Expires</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
       DB.perms.slice(0, 40).map(function (r) {
         return '<tr><td class="mono">' + esc((r.prefix || '') + '-' + ('000' + r.serial).slice(-4)) + '</td>' +
           '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
           '<td>' + esc(r.holder || '—') + '</td>' +
+          '<td class="mono">' + (r.expiry_date ? esc(fmtDate(r.expiry_date)) : '<span class="muted">no date</span>') + '</td>' +
           '<td>' + esc(r.signed_by || '—') + '</td>' +
           '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td></tr>';
       }).join('') + '</tbody></table></div></section>';
@@ -5378,6 +5391,7 @@
         holder: val('p-name'),
         purpose: [val('p-title'), val('p-dept')].filter(Boolean).join(' · '),
         status: 'signed',
+        expiry_date: val('p-expiry') || null,
         signed_by: (sess2 && sess2.name) || '',
         signed_at: new Date().toISOString(),
         data: { title: val('p-title'), department: val('p-dept'), mobile: val('p-mobile'),
