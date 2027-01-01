@@ -86,10 +86,26 @@
     });
   }
 
-  /* only the newest revision of each number is "the" document */
+  /* The revision shown for a number is the one in force. A draft revision never
+     displaces it: the draft is named on the row instead. Where nothing is in
+     force yet, the newest revision is the one shown. */
   function current(list) {
-    var seen = {}, out = [];
-    list.forEach(function (d) { if (!seen[d.number]) { seen[d.number] = 1; out.push(d); } });
+    var by = {};
+    list.forEach(function (d) { (by[d.number] = by[d.number] || []).push(d); });
+    return Object.keys(by).map(function (n) {
+      var revs = by[n];
+      for (var i = 0; i < revs.length; i++) { if (revs[i].status === 'effective') return revs[i]; }
+      return revs[0];
+    });
+  }
+  /* a revision written after the one on screen, not yet in force */
+  function draftAfter(d) {
+    var out = null;
+    state.docs.forEach(function (x) {
+      if (x.number === d.number && x.revision > d.revision && x.status !== 'superseded') {
+        if (!out || x.revision > out.revision) out = x;
+      }
+    });
     return out;
   }
   function owners() {
@@ -136,17 +152,18 @@
     var shown = docs.filter(matches);
     var pol = docs.filter(function (d) { return d.kind === 'policy'; });
     var pro = docs.filter(function (d) { return d.kind === 'procedure'; });
-    var drafts = docs.filter(function (d) { return d.status === 'draft'; });
+    var drafts = state.docs.filter(function (d) { return d.status === 'draft'; });
     var approved = docs.filter(function (d) { return d.status === 'effective'; });
 
     function row(d) {
       var parent = d.parent_id ? docs.filter(function (x) { return x.id === d.parent_id; })[0] : null;
+      var later = draftAfter(d);
       return '<tr><td class="mono">' + esc(d.number) + '</td>' +
         '<td><a href="#/policy/' + esc(d.id) + '"><strong>' + esc(d.title) + '</strong></a>' +
           (parent ? '<div class="small muted">serves ' + esc(parent.number) + ' ' + esc(parent.title) + '</div>' : '') + '</td>' +
         '<td>' + esc(d.owner_name || '—') + '</td>' +
         '<td class="muted">' + esc(d.review_due ? day(d.review_due) : (d.last_reviewed ? day(d.last_reviewed) : '—')) + '</td>' +
-        '<td>Rev ' + d.revision + '</td>' +
+        '<td>Rev ' + d.revision + (later ? '<div class="small muted">Rev ' + later.revision + ' draft in progress</div>' : '') + '</td>' +
         '<td>' + chip(d.status) + '</td>' +
         '<td class="num">' + ackCount(d) + '</td></tr>';
     }
@@ -545,14 +562,16 @@
     }).catch(function (err) { el.disabled = false; window.alert(err.message); });
   }
 
-  /* Amending never overwrites an approved document. It opens a new revision as a
-     draft, and the revision it came from stays readable, marked superseded. */
+  /* Amending never overwrites a document. It opens a new revision as a draft and
+     leaves the current revision exactly as it was: still readable, still in
+     force. The old revision is marked superseded only when the new revision is
+     approved and in force, which the database does (migration-policy-supersede). */
   function amend(el) {
     var id = el.getAttribute('data-id');
     var d = state.docs.filter(function (x) { return x.id === id; })[0];
     if (!d) return;
     var ok = window.confirm('Start revision ' + (d.revision + 1) + ' of ' + d.number +
-      '? The current revision stays readable and is marked superseded when the new one is in force.');
+      '? The current revision stays readable and stays in force until the new revision is approved.');
     if (!ok) return;
     el.disabled = true;
     var row = {
@@ -567,15 +586,11 @@
         var steps = (d.steps || []).map(function (st) {
           return { document_id: made.id, position: st.position, text: st.text };
         });
-        /* the revision this one came from points at it, so the history reads
-           forwards as well as backwards */
-        return P.req('policy_documents?id=eq.' + encodeURIComponent(d.id), {
-          method: 'PATCH', headers: { Prefer: 'return=representation' }, body: { superseded_by: made.id }
-        }).then(function () {
-          if (!steps.length) return made;
-          return P.req('policy_steps', { method: 'POST', headers: { Prefer: 'return=representation' }, body: steps })
-            .then(function () { return made; });
-        });
+        /* Nothing is written back to the revision this came from. It stays in
+           force, unmarked, until the new revision is approved. */
+        if (!steps.length) return made;
+        return P.req('policy_steps', { method: 'POST', headers: { Prefer: 'return=representation' }, body: steps })
+          .then(function () { return made; });
       })
       .then(function (made) {
         return P.load().then(function () {
