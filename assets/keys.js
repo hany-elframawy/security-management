@@ -56,7 +56,7 @@
       .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
       .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); });
   }
-  function num(v) { var x = parseInt(digits(v), 10); return isNaN(x) || x < 0 ? 0 : x; }
+  function toCount(v) { var x = parseInt(digits(v), 10); return isNaN(x) || x < 0 ? 0 : x; }
 
   function stockOf(r) {
     var left = (r.total || 0) - (r.delivered || 0) - (r.lost || 0) - (r.broken || 0);
@@ -159,6 +159,15 @@
   }
 
   function viewRegister() {
+    /* Offline the register cannot be read. The example rows are not the
+       register, so they are not shown as if they were: a counter of 174 keys
+       that do not exist is worse than no counter. */
+    if (window.SMAO && window.SMAO.config && window.SMAO.config.db.mode === 'supabase' && !navigator.onLine) {
+      return head('Workspace', 'Keys Management', 'The key register, read from the database.') +
+        '<div class="notice info"><div><strong>There is no connection.</strong>' +
+        '<p>The key register is read from the database, so nothing is shown here until the connection comes back. ' +
+        'Nothing you type is stored while the app is offline.</p></div></div>';
+    }
     var list = filtered();
     var saved = state.notice ? '<div class="notice info"><div><strong>' + esc(state.notice) + '</strong></div></div>' : '';
     return head('Workspace', 'Keys Management',
@@ -348,8 +357,8 @@
     }
     function fld(fid, label, value, hint, type) {
       return '<div class="fld"><label class="f-lbl" for="' + fid + '">' + esc(label) + '</label>' +
-        '<input class="inp" id="' + fid + '" type="' + (type || 'text') + '" value="' + esc(value == null ? '' : value) + '"' +
-        (type === 'number' ? ' min="0" step="1" placeholder="0"' : '') + '>' +
+        '<input class="inp" id="' + fid + '" type="' + (type === 'number' ? 'text' : (type || 'text')) + '" value="' + esc(value == null ? '' : value) + '"' +
+        (type === 'number' ? ' inputmode="numeric" pattern="[0-9\u0660-\u0669\u06F0-\u06F9]*" placeholder="0"' : '') + '>' +
         (hint ? '<p class="f-hint">' + esc(hint) + '</p>' : '') + '</div>';
     }
     return head('Keys Management', 'Update ' + r.usage + ' · ' + r.id,
@@ -387,7 +396,7 @@
 
   function readEdit() {
     function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
-    function n(id) { return num(v(id)); }
+    function n(id) { return toCount(v(id)); }
     return {
       usage: v('ke-usage'), site: v('ke-site'), serial: v('ke-serial'), layout: v('ke-layout'),
       type: v('ke-type'), sub: v('ke-sub'),
@@ -399,7 +408,7 @@
   /* The new-record form uses its own field ids (kf-*). */
   function readNew() {
     function v(id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
-    function n(id) { return num(v(id)); }
+    function n(id) { return toCount(v(id)); }
     return {
       usage: v('kf-usage'), site: v('kf-site'), serial: v('kf-serial'), layout: v('kf-layout'),
       type: v('kf-type'), sub: v('kf-sub'),
@@ -556,8 +565,8 @@
   function viewNew() {
     function fld(id, label, value, hint, type) {
       return '<div class="fld"><label class="f-lbl" for="' + id + '">' + esc(label) + '</label>' +
-        '<input class="inp" id="' + id + '" type="' + (type || 'text') + '" value="' + esc(value == null ? '' : value) + '"' +
-        (type === 'number' ? ' min="0" step="1"' : '') + '>' +
+        '<input class="inp" id="' + id + '" type="' + (type === 'number' ? 'text' : (type || 'text')) + '" value="' + esc(value == null ? '' : value) + '"' +
+        (type === 'number' ? ' inputmode="numeric" pattern="[0-9\u0660-\u0669\u06F0-\u06F9]*"' : '') + '>' +
         (hint ? '<p class="f-hint">' + esc(hint) + '</p>' : '') + '</div>';
     }
     function sel(id, label, values, hint) {
@@ -605,7 +614,7 @@
   function refreshMath() {
     var line = document.getElementById('kf-math-line');
     if (!line) return;
-    function n(id) { return num((document.getElementById(id) || {}).value); }
+    function n(id) { return toCount((document.getElementById(id) || {}).value); }
     var t = n('kf-total'), d = n('kf-delivered'), l = n('kf-lost'), b = n('kf-broken');
     var left = t - d - l - b;
     if (left < 0) left = 0;

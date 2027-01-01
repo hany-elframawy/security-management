@@ -1694,7 +1694,15 @@
     };
   }
 
+  /* Offline the registers cannot be read. What is on screen must not be the
+     example rows wearing the register's clothes: an empty register and the red
+     strip are the truth, eight example keys are not. */
+  function dbUnreadable() {
+    return !!(CONFIG.db && CONFIG.db.mode === 'supabase' && !navigator.onLine);
+  }
+
   function team() {
+    if (dbUnreadable()) return { people: [], example: false };
     var real = Store.listTeam();
     if (real && real.length) return { people: real, example: false };
     return { people: TEAM_EXAMPLES, example: true };
@@ -2645,6 +2653,7 @@
   var locationsState = null;
 
   function locations() {
+    if (dbUnreadable()) return [];
     /* The list lives in the database once it has sites in it. */
     if (DB.locs && DB.locs.length) {
       return DB.locs.map(function (r) {
@@ -2731,6 +2740,7 @@
   }
 
   function riskSet() {
+    if (dbUnreadable()) return { rows: [], example: false };
     /* The register lives in the database once it has risks in it. */
     if (DB.risks && DB.risks.length) {
       return { example: false, rows: DB.risks.map(function (r) {
@@ -3467,7 +3477,8 @@
           'Every section of the workspace opens from a button below.</p>' +
           '<div class="hero-meta">' +
             '<span class="chip ok"><span class="dot"></span>' + INCIDENT_TYPES.length + ' incident forms ready</span>' +
-            '<span class="chip ok">Database ready · Frankfurt</span>' +
+            (navigator.onLine ? '<span class="chip ok">Database ready · Frankfurt</span>'
+              : '<span class="chip">No connection · the saved pages are showing</span>') +
           '</div>' +
         '</section>' +
         '<div class="page-head"><div><h1>Sections</h1>' +
@@ -5675,6 +5686,11 @@
       }
       strip.textContent = 'There is no connection. The app is showing the saved pages only, and nothing you save will be stored.';
       strip.style.display = navigator.onLine ? 'none' : 'block';
+      /* The sidebar foot said "Database ready" while the app was offline, which
+         is a header that lies. It says what is true in each state. */
+      var envHead = document.querySelector('.env-head');
+      if (envHead) envHead.innerHTML = '<span class="dot" aria-hidden="true"></span> ' +
+        (navigator.onLine ? 'Database ready · Frankfurt' : 'No connection · saved pages only');
     }
     window.addEventListener('online', paint);
     window.addEventListener('offline', paint);
