@@ -985,8 +985,13 @@
         return Promise.all([
           window.fetch(DB.url('shifts?select=*&order=sort.asc'), { headers: DB.h(s2) }),
           window.fetch(DB.url('shift_team?select=*'), { headers: DB.h(s2) }),
-          window.fetch(DB.url('roster_entries?select=*&order=roster_date.desc&limit=800'), { headers: DB.h(s2) }),
-          window.fetch(DB.url('roster_days?select=*&order=roster_date.desc&limit=400'), { headers: DB.h(s2) })
+          /* The daily roster is a window around today, on the site's clock. Any
+             other day is read when it is opened, so a roster that has run for
+             years never loads whole and never falls out of a fixed block. */
+          window.fetch(DB.url('roster_entries?select=*&roster_date=gte.' + CLOCK().addDays(CLOCK().today(), -30) +
+            '&roster_date=lte.' + CLOCK().addDays(CLOCK().today(), 60) + '&order=roster_date.asc'), { headers: DB.h(s2) }),
+          window.fetch(DB.url('roster_days?select=*&roster_date=gte.' + CLOCK().addDays(CLOCK().today(), -30) +
+            '&roster_date=lte.' + CLOCK().addDays(CLOCK().today(), 60) + '&order=roster_date.asc'), { headers: DB.h(s2) })
         ]);
       }).then(function (rs) {
         return Promise.all(rs.map(function (r) { return r.ok ? r.json() : []; }));
@@ -2007,6 +2012,32 @@
     (DB.shiftTeam || []).forEach(function (r) { if (r.shift_code === code && r.role === role) hit = r; });
     return hit;
   }
+  /* One roster day, read from the database when it is not in the window the
+     app holds. Nothing is capped: any day can be opened, however old. */
+  DB.dayLoaded = DB.dayLoaded || {};
+  function loadRosterDay(iso, then) {
+    if (DB.dayLoaded[iso]) { if (then) then(); return Promise.resolve(); }
+    DB.dayLoaded[iso] = true;
+    var sess = AUTH.session();
+    if (CONFIG.db.mode !== 'supabase' || !sess || !sess.token) return Promise.resolve();
+    return AUTH.fresh().then(function (s2) {
+      return Promise.all([
+        window.fetch(DB.url('roster_entries?select=*&roster_date=eq.' + iso), { headers: DB.h(s2) }),
+        window.fetch(DB.url('roster_days?select=*&roster_date=eq.' + iso), { headers: DB.h(s2) })
+      ]);
+    }).then(function (rs) {
+      return Promise.all(rs.map(function (r) { return r.ok ? r.json() : []; }));
+    }).then(function (out) {
+      var have = {};
+      (DB.roster || []).forEach(function (r) { have[r.id] = 1; });
+      (out[0] || []).forEach(function (r) { if (!have[r.id]) DB.roster.push(r); });
+      var haveDay = {};
+      (DB.rosterDays || []).forEach(function (r) { haveDay[r.roster_date + r.shift_code] = 1; });
+      (out[1] || []).forEach(function (r) { if (!haveDay[r.roster_date + r.shift_code]) DB.rosterDays.push(r); });
+      if (then) then();
+    }).catch(function () { if (then) then(); });
+  }
+
   function dayOfficers(iso, code) {
     return (DB.roster || []).filter(function (r) {
       return r.roster_date === iso && r.shift_code === code && (r.role || 'officer') === 'officer';
@@ -2082,6 +2113,11 @@
     var next = localISO(new Date(day.getTime() + 86400000));
     var today = workingDayISO();
     crumbsFor(['Workspace', 'Daily roster']);
+    /* A day outside the window the app holds is read from the database, then
+       the screen is painted again with it. */
+    if (!DB.dayLoaded[iso] && !(DB.roster || []).some(function (r) { return r.roster_date === iso; })) {
+      window.setTimeout(function () { loadRosterDay(iso, function () { route(); }); }, 0);
+    }
 
     var cards = shifts.map(function (sh) {
       var officers = dayOfficers(iso, sh.code);
