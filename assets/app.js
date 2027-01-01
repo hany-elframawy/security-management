@@ -1624,8 +1624,11 @@
           .replace('return=minimal', 'return=representation');
         if (!o.headers.Prefer) o.headers.Prefer = 'return=representation';
       }
+      var method = (o.method || 'GET').toUpperCase();
       return native(u, o).then(function (r) {
-        if (!isDb || !write || !r.ok) return r;
+        /* A delete that matched nothing is not a refusal: there was nothing to
+           remove. Only an insert or an update that changed no row is reported. */
+        if (!isDb || !write || !r.ok || method === 'DELETE') return r;
         return r.clone().text().then(function (t) {
           var rows = null;
           try { rows = t ? JSON.parse(t) : []; } catch (e) { rows = null; }
