@@ -5013,10 +5013,40 @@
     return '<div class="narrative">' + paras + '</div>';
   }
 
+  /* The detail of a saved report is printed from its own template: every field
+     that carries a value, under its section heading. Nothing is typed twice. */
+  function detailBlock(rec) {
+    var schema = FORM_SCHEMA[rec.type];
+    var data = rec.fields || {};
+    if (!schema) {
+      var keys = Object.keys(data).filter(function (k) { return data[k] !== '' && data[k] !== null; });
+      if (!keys.length) return '<div class="sheet-placeholder">No detail was recorded with this report.</div>';
+      return '<div class="table-wrap"><table class="data"><tbody>' + keys.map(function (k) {
+        var v = data[k]; if (Array.isArray(v)) v = v.join(', ');
+        return '<tr><th scope="row">' + esc(k.replace(/_/g, ' ')) + '</th><td>' + esc(v) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    }
+    var out = schema.map(function (sec) {
+      var rows = sec.fields.filter(function (f) {
+        if (f.type === 'auto' || f.type === 'files') return false;
+        var v = data[f.id];
+        return v !== undefined && v !== null && v !== '' && !(Array.isArray(v) && !v.length);
+      }).map(function (f) {
+        var v = data[f.id];
+        if (Array.isArray(v)) v = v.join(', ');
+        return '<tr><th scope="row">' + esc(f.label) + '</th><td>' + esc(v) + '</td></tr>';
+      }).join('');
+      if (!rows) return '';
+      return '<h3 class="sheet-sec">' + esc(sec.title) + '</h3>' +
+        '<div class="table-wrap"><table class="data"><tbody>' + rows + '</tbody></table></div>';
+    }).join('');
+    return out || '<div class="sheet-placeholder">No detail was recorded with this report.</div>';
+  }
+
   function reportSheet(rec, docType) {
     var t = rec ? typeOf(rec.type) : null;
     var body = rec
-      ? '<div class="sheet-placeholder">Incident detail is written here from the form fields once the incident template is analysed and its fields are agreed.</div>'
+      ? detailBlock(rec)
       : '<div class="sheet-placeholder">Select an incident to populate this report. The layout is shown with placeholder values.</div>' +
         '<div class="preview-flag"><span>Layout preview</span></div>';
     return '<article class="report-sheet">' +
@@ -5031,6 +5061,7 @@
         '<div class="sheet-meta">' +
           sm('Reference', rec ? '<span class="mono">' + esc(rec.id) + '</span>' : '—') +
           sm('Incident type', t ? esc(t.name) : '—') +
+          sm('Category', rec ? esc([rec.fields && rec.fields.__cat, rec.category_name, rec.sub_name].filter(Boolean).join(' · ') || '—') : '—') +
           sm('Status', rec ? esc((STATUS[rec.status] || {}).label || '—') : '—') +
           sm('Recorded', rec ? esc(fmtStamp(rec.created_at)) : '—') +
           sm('Report generated', esc(fmtStamp(new Date().toISOString()))) +
