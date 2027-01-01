@@ -637,7 +637,7 @@
     if (!auditId) return;
     var ev = (document.querySelector('[data-ev="' + itemId + '"]') || {}).value || null;
     state.busy = true;
-    req('audit_results', {
+    req('audit_results?on_conflict=audit_id,item_id', {
       method: 'POST', prefer: 'resolution=merge-duplicates,return=representation',
       body: { audit_id: auditId, item_id: itemId, result: val, evidence: ev }
     }).then(function () { state.busy = false; return load(); })
