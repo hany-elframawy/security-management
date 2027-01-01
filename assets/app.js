@@ -6079,6 +6079,7 @@
            registered once if the name is new */
         if (!window.SMAO_PEOPLE || !row) return row;
         var pin = document.getElementById('f-person_name');
+        if (pin && pin.offsetParent === null) return row;
         return window.SMAO_PEOPLE.resolve(pin).then(function (pid) {
           if (!pid) return row;
           return window.SMAO_PEOPLE.record(pid, {
@@ -6104,7 +6105,9 @@
         });
       }).then(function (row) {
         /* A company or a labour name, when the category asks for one. */
-        var cin = document.getElementById('f-company_name') || document.getElementById('f-labour_name');
+        var cins = [document.getElementById('f-company_name'), document.getElementById('f-labour_name')]
+          .filter(function (e) { return e && e.offsetParent !== null; });
+        var cin = cins[0];
         if (!window.SMAO_PEOPLE || !cin || !cin.value.trim() || !row || !row.id) return row;
         return window.SMAO_PEOPLE.resolveCompany(cin).then(function (cid) {
           if (!cid) return row;
