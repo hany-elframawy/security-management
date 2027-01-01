@@ -1504,6 +1504,8 @@
       crumb: ['Workspace', 'Inspections'] },
     { re: /^\/people(\/.*)?$/,      view: viewPeople,     nav: 'people',      title: 'People and their history',
       crumb: ['Workspace', 'People and their history'] },
+    { re: /^\/risk\/([a-z_]+)$/,     view: viewRiskReg,    nav: 'risk',        title: 'Risk Management',
+      crumb: ['Workspace', 'Risk Management'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
       crumb: ['Reports', 'General inventory report'] },
     { re: /^\/due$/,              view: viewDue,        nav: 'due',         title: 'The next 60 days',
@@ -3611,6 +3613,13 @@
   function viewDue() { return window.SMAO_DUE.view(); }
 
   /* People and their history live in assets/people.js. */
+  /* The risk registers that sit under Risk Management; Risk Assessment itself
+     keeps the long-standing risk page. */
+  function viewRiskReg(params) {
+    if (!window.SMAO_RISKREG) return { title: 'Risk Management', html: '<section class="card"><div class="card-body"><p>The register could not load.</p></div></section>' };
+    return window.SMAO_RISKREG.view(params && params[1]);
+  }
+
   function viewPeople(params) {
     if (!window.SMAO_PEOPLE) return { title: 'People', html: '<section class="card"><div class="card-body"><p>The register could not load.</p></div></section>' };
     return params && params[1] ? window.SMAO_PEOPLE.viewPerson(params[1]) : window.SMAO_PEOPLE.viewList();
