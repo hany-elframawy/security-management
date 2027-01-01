@@ -75,7 +75,7 @@
   }
 
   function root() { return document.getElementById('view'); }
-  function paint(html) { var el = root(); if (el) { el.innerHTML = html; wire(el); } }
+  function paint(html) { var el = root(); if (el) { el.innerHTML = html; wire(); } }
 
   /* ---------------------------------------------------------------- print */
   function printCss() {
@@ -974,7 +974,13 @@
     recalcTotals();
   }
 
-  function wire(el) {
+  /* One set of listeners on the document, attached once: the app paints the
+     view itself, so a listener bound to the view element would be thrown away
+     with the markup on the next paint. */
+  function wire() {
+    if (wire.done) return;
+    wire.done = true;
+    var el = document;
     el.addEventListener('input', function (e) {
       var t = e.target;
       if (t && (t.getAttribute('data-l') === 'qty' || t.getAttribute('data-l') === 'price' ||
@@ -1087,6 +1093,7 @@
   /* ------------------------------------------------------------- routing */
   function view(hash) {
     printCss();
+    wire();
     var path = String(hash || '').replace(/^#/, '');
     var m;
     if (!state.loaded) {
