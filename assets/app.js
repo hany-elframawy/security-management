@@ -742,6 +742,8 @@
       return {
         id: r.reference, dbId: r.id, type: r.type, status: r.status,
         title: r.summary || d.title || (r.reference + ' · ' + r.type),
+        category_name: r.category_name || '', sub_name: r.sub_name || '',
+        category_code: r.category_code || '', sub_code: r.sub_code || '',
         created_at: r.reported_at, site: r.site, location: r.location,
         narrative: d.narrative || r.summary || '',
         fields: d, total_value: r.total_value
@@ -5061,7 +5063,7 @@
         '<div class="sheet-meta">' +
           sm('Reference', rec ? '<span class="mono">' + esc(rec.id) + '</span>' : '—') +
           sm('Incident type', t ? esc(t.name) : '—') +
-          sm('Category', rec ? esc([rec.fields && rec.fields.__cat, rec.category_name, rec.sub_name].filter(Boolean).join(' · ') || '—') : '—') +
+          sm('Category', rec ? esc([rec.category_name, rec.sub_name].filter(Boolean).join(' · ') || '—') : '—') +
           sm('Status', rec ? esc((STATUS[rec.status] || {}).label || '—') : '—') +
           sm('Recorded', rec ? esc(fmtStamp(rec.created_at)) : '—') +
           sm('Report generated', esc(fmtStamp(new Date().toISOString()))) +
