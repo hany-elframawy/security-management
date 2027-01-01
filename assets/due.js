@@ -149,7 +149,9 @@
         });
         (r[6] || []).forEach(function (p) {
           if (!inWindow(p.expiry_date)) return;
-          rows.push(row('Permits', 'Permission ' + (p.prefix || '') + '-' + ('000' + p.serial).slice(-4),
+          var pcode = window.SMAO_PERMCODE ? window.SMAO_PERMCODE(p)
+            : ((p.prefix || '') + '-' + ('000' + p.serial).slice(-4));
+          rows.push(row('Permits', 'Permission ' + pcode,
             p.kind || '', p.holder || '', String(p.expiry_date).slice(0, 10), '#/permissions'));
         });
         (r[7] || []).forEach(function (k) {

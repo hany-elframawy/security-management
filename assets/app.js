@@ -3794,7 +3794,7 @@
         '<td class="right"><a class="btn btn-sm btn-ghost" href="#/inspections">Open the register</a></td></tr>';
     });
     var permitRows = permits.map(function (x) {
-      return '<tr><td class="mono">' + esc((x.prefix || '') + '-' + ('000' + x.serial).slice(-4)) + '</td>' +
+      return '<tr><td class="mono">' + esc(permCodeOf(x)) + '</td>' +
         '<td>' + esc((PERMS[x.kind] && PERMS[x.kind].short) || x.kind) + '</td>' +
         '<td>' + (x.holder ? '<a class="xref" href="#/people">' + esc(x.holder) + '</a>' : '—') + '</td>' +
         '<td class="muted">' + esc(fmtDate(x.issued_at)) + '</td>' +
@@ -4237,6 +4237,18 @@
   }
   function permSerialNumber(prefix) { return permCounter(prefix) + 1; }
 
+  /* A permit always prints a prefixed number. Rows made before a prefix was
+     stored carry an empty one, so the kind's own prefix stands in: an entry
+     permission reads MI-9001, never -9001. */
+  function permCodeOf(r) {
+    if (!r) return '—';
+    var pre = r.prefix || (PERMS[r.kind] && PERMS[r.kind].prefix) || '';
+    var n = (r.serial === null || r.serial === undefined || r.serial === '') ? '' : ('000' + r.serial).slice(-4);
+    if (pre && n) return pre + '-' + n;
+    return pre || n || '—';
+  }
+  window.SMAO_PERMCODE = permCodeOf;
+
   /* Reserve the number for the open document from the database. Called when the
      permission is signed and when a blank one is printed, so a printed sheet
      carries a real code and no two sheets ever share one. */
@@ -4279,12 +4291,15 @@
           '<input class="inp" id="' + f[1] + '" type="' + (isDate ? 'date' : 'text') + '"' +
           (isDate ? ' placeholder="2027-01-31"' : '') + ' autocomplete="off"></div>';
       }).join('') +
-      /* The site stays as it was; the zone beside it is what ties the permit
-         to a place on the site, so the zone's own page can list it. */
-      '<div class="fld"><label class="f-lbl" for="p-zone">Zone</label>' +
-        '<select class="inp" id="p-zone"><option value="">Whole site</option>' +
+      /* The site stays as it was; the zone is part of the permit itself: every
+         entry permission is issued for a zone, and "Whole site" keeps a permit
+         that covers everything valid. */
+      '<div class="fld"><label class="f-lbl" for="p-zone">Zone this permission covers <span class="req">*</span></label>' +
+        '<select class="inp" id="p-zone" required aria-required="true">' +
+        '<option value="">Whole site</option>' +
         activeLocations().map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>'; }).join('') +
-        '</select></div>';
+        '</select>' +
+        '<p class="f-hint">Required: an entry permission is issued for a zone. Whole site when it covers the whole site.</p></div>';
     var signs = ['Requester', 'HOD', 'Security Manager'].map(function (role) {
       return '<div class="perm-sign">' +
         '<div class="sig-line"></div>' +
@@ -4345,7 +4360,7 @@
     DB.perms.forEach(function (r) { if (r.prefix === p.prefix && (!last || r.serial > last.serial)) last = r; });
     if (!last) return '';
     return '<div class="notice ok">' + icon('i-check') +
-      '<div><strong>' + esc(last.prefix + '-' + ('000' + last.serial).slice(-4)) + ' is the last one signed</strong>' +
+      '<div><strong>' + esc(permCodeOf(last)) + ' is the last one signed</strong>' +
       '<p>' + esc(last.holder || 'No holder recorded') + ' · signed by ' + esc(last.signed_by || '—') +
       ' on ' + esc(fmtStamp(last.signed_at)) + '. The next one takes the following number.</p></div></div>';
   }
@@ -4399,7 +4414,7 @@
         : (st.rows.length
           ? '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Expires</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
             st.rows.map(function (r) {
-              return '<tr><td class="mono">' + esc((r.prefix || '') + '-' + ('000' + r.serial).slice(-4)) + '</td>' +
+              return '<tr><td class="mono">' + esc(permCodeOf(r)) + '</td>' +
                 '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
                 '<td>' + xref('person', r.holder_person_id, r.holder || '—') + '</td>' +
                 '<td class="mono">' + (r.expiry_date ? esc(fmtDate(r.expiry_date)) : '<span class="muted">no date</span>') + '</td>' +
