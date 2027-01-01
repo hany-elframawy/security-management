@@ -254,7 +254,7 @@
             method: 'PATCH', prefer: 'return=minimal', body: { person_id: pid }
           });
         });
-      });
+      }).catch(function (e) { window.console.warn('person: ' + e.message); return null; });
     }).then(function () { state.msg = 'Entry saved.'; loadShift(); })
       .catch(function (e) { state.err = e.message; paint(renderShift()); });
   }

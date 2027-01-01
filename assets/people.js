@@ -45,8 +45,11 @@
     }).then(function (t) { return t ? JSON.parse(t) : null; });
   }
 
-  function rpc(name, body) {
-    return req('rpc/' + name, { method: 'POST', body: body || {} });
+  /* The registry search is a read: asked for as a GET, so an empty answer is an
+     empty list and never a failed write. */
+  function findPeople(q, limit) {
+    return req('rpc/smao_find_people?p_q=' + encodeURIComponent(q) + '&p_limit=' + (limit || 8))
+      .catch(function () { return []; });
   }
 
   /* ------------------------------------------------------------- the search */
@@ -80,7 +83,7 @@
   }
 
   function search(input, box, q) {
-    rpc('smao_find_people', { p_q: q, p_limit: 8 }).then(function (rows) {
+    findPeople(q, 8).then(function (rows) {
       var list = rows || [];
       if (!list.length) {
         box.innerHTML = '<div class="pp-row pp-none">No one registered as “' + esc(q) + '”. ' +
@@ -159,7 +162,7 @@
         /* A badge already on the register belongs to that person: reuse it
            rather than fail the save. */
         if (!/40[9]|duplicate|unique/i.test(err.message)) throw err;
-        return rpc('smao_find_people', { p_q: name, p_limit: 20 }).then(function (rows) {
+        return findPeople(name, 20).then(function (rows) {
           var hit = (rows || []).filter(function (p) {
             return String(p.full_name).toLowerCase() === name.toLowerCase() ||
               (badge && String(p.badge_no || '').toLowerCase() === String(badge).toLowerCase());
@@ -180,7 +183,7 @@
     if (id) return Promise.resolve(id);
     var name = String(input.value || '').trim();
     if (!name) return Promise.resolve(null);
-    return rpc('smao_find_people', { p_q: name, p_limit: 20 }).then(function (rows) {
+    return findPeople(name, 20).then(function (rows) {
       var exact = (rows || []).filter(function (p) {
         return String(p.full_name).toLowerCase() === name.toLowerCase();
       })[0];

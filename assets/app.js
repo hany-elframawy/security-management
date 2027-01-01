@@ -6085,6 +6085,11 @@
               });
             });
           }).then(function () { return row; });
+        }).catch(function (e) {
+          /* The report is already saved; a person that could not be recorded is
+             reported, not turned into a lost report. */
+          window.console.warn('person: ' + e.message);
+          return row;
         });
       }).then(function () {
         return DB.load();
