@@ -1611,20 +1611,6 @@
     loadScript('forms/pdf-' + type + '.js', go);
   }
 
-  function downloadIncidentExport(kind) {
-    var go = function () {
-      if (kind === 'docx' && window.SMAO_EXPORT_DOCX) {
-        saveBlob(b64Bytes(window.SMAO_EXPORT_DOCX), 'THF-2026-0007.docx',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      } else if (window.SMAO_EXPORT_PDF) {
-        saveBlob(b64Bytes(window.SMAO_EXPORT_PDF), 'THF-2026-0007.pdf', 'application/pdf');
-      }
-    };
-    var ready = kind === 'docx' ? window.SMAO_EXPORT_DOCX : window.SMAO_EXPORT_PDF;
-    if (ready) return go();
-    loadScript(kind === 'docx' ? 'exports/docx-data.js' : 'exports/pdf-data.js', go);
-  }
-
   /* --------------------------------------------------------------- sign in */
 
   /* Nothing in this app renders before a session exists. The check is here,
@@ -3454,8 +3440,6 @@
           '<p class="lede">The risk register as one document: every risk with its likelihood, impact, score and priority, ' +
           'the heat map it sits on, and the counts behind it. Print it, or save it as a PDF from the print dialog.</p></div></div>' +
         '<div class="actions k-topact no-print"><button class="btn btn-accent" data-action="print">' + icon('i-print') + 'Print or save as PDF</button>' +
-          '<button class="btn" data-action="risk-report-pdf">Download PDF</button>' +
-          '<button class="btn btn-ghost" data-action="risk-report-docx">Download Word</button>' +
           '<a class="btn btn-ghost" href="#/risk">Back to the register</a>' +
           (set.example ? '<span class="chip pending">Example risks</span>' : '<span class="chip ok">Live register</span>') + '</div>' +
         '<div class="k-report" id="k-sheet">' +
@@ -6058,21 +6042,6 @@
       route();
     }
     if (action === 'blank-pdf') { downloadBlankForm(el.getAttribute('data-type')); }
-    if (action === 'export-incident') { downloadIncidentExport(el.getAttribute('data-kind')); }
-    if (action === 'risk-report-pdf') {
-      var goPdf = function () {
-        var b64 = (window.SMAO_PDF || {}).riskreport;
-        if (b64) saveBlob(b64Bytes(b64), 'risk-report.pdf', 'application/pdf');
-      };
-      if ((window.SMAO_PDF || {}).riskreport) goPdf(); else loadScript('reports/pdf-risk.js', goPdf);
-    }
-    if (action === 'risk-report-docx') {
-      var goDoc = function () {
-        if (window.SMAO_EXPORT_DOCX_RISK) saveBlob(b64Bytes(window.SMAO_EXPORT_DOCX_RISK), 'risk-report.docx',
-          'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
-      };
-      if (window.SMAO_EXPORT_DOCX_RISK) goDoc(); else loadScript('reports/docx-risk-data.js', goDoc);
-    }
     if (action === 'perm-add-row') {
       var tb = document.getElementById('perm-rows');
       if (!tb) return;
