@@ -54,11 +54,27 @@
     return s.role === 'security_manager' || s.role === 'administrator';
   }
 
+  /* The whole set is needed on this screen: a procedure looks its parent policy
+     up, a revision chain is read from the same list, and the acknowledgements
+     are counted against the document on screen. So it is read in pages until
+     the table is exhausted, never cut off at a fixed number. */
+  function fetchAll(path, size) {
+    var out = [], page = 0;
+    var step = function () {
+      return req(path + '&limit=' + size + '&offset=' + (page * size)).then(function (rows) {
+        out = out.concat(rows || []);
+        if (rows && rows.length === size) { page += 1; return step(); }
+        return out;
+      });
+    };
+    return step();
+  }
+
   function load() {
     paint('<section class="card"><div class="card-body"><p>Reading the controlled documents…</p></div></section>');
     return Promise.all([
-      req('policy_documents?select=*,policy_steps(*)&order=kind.asc,number.asc,revision.desc&limit=500'),
-      req('policy_acknowledgements?select=*&order=acknowledged_at.desc&limit=2000')
+      fetchAll('policy_documents?select=*,policy_steps(*)&order=kind.asc,number.asc,revision.desc', 1000),
+      fetchAll('policy_acknowledgements?select=*&order=acknowledged_at.desc', 1000)
     ]).then(function (r) {
       state.docs = (r[0] || []).map(function (d) { d.steps = (d.policy_steps || []).slice().sort(function (a, b) { return a.position - b.position; }); return d; });
       state.acks = r[1] || [];
