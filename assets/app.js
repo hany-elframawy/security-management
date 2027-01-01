@@ -1258,6 +1258,8 @@
       crumb: ['Reports', 'General inventory report'] },
     { re: /^\/due$/,              view: viewDue,        nav: 'due',         title: 'The next 60 days',
       crumb: ['Output', 'The next 60 days'] },
+    { re: /^\/export$/,           view: viewExport,     nav: 'export',      title: 'Yearly export',
+      crumb: ['Output', 'Yearly export'] },
     { re: /^\/attendance(\/\d{4}(\/\d{1,2})?)?$/, view: viewHR, nav: 'attendance', title: 'Attendance',
       crumb: ['Workspace', 'Attendance'] },
     { re: /^\/logbook(\/manage|\/all)?$/, view: viewLogbook, nav: 'logbook', title: 'Shift logbook',
@@ -1635,7 +1637,7 @@
      hold, so typing the URL does not get round it. */
   var SECTION_LABEL = {
     home: 'Home', incidents: 'Security incident report', locations: 'Zones', keys: 'Keys Management',
-    inspections: 'Inspections',
+    inspections: 'Inspections', export: 'Yearly export',
     roster: 'Daily roster',
     permissions: 'Security permissions', risk: 'Risk Assessment', hierarchy: 'Hierarchy',
     users: 'Users & accounts', manpower: 'Project staff management', attendance: 'Attendance', dashboard: 'Dashboard',
@@ -1653,10 +1655,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'export', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3323,6 +3325,12 @@
      worked out from the register rather than typed. This is only the door to it. */
   /* The 60-day list lives in its own file: assets/due.js. */
   function viewDue() { return window.SMAO_DUE.view(); }
+
+  /* The yearly export lives in assets/annual.js. */
+  function viewExport() {
+    if (window.SMAO_EXPORT) return window.SMAO_EXPORT.view();
+    return { title: 'Yearly export', html: '<section class="card"><div class="card-body"><p>The export could not load.</p></div></section>' };
+  }
 
   /* The inspection register lives in assets/inspections.js. */
   function viewInspections() {
