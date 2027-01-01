@@ -4276,16 +4276,18 @@
   var PERSON_SECTION = { id: 'person', title: 'Person involved', fields: [
     { id: 'person_kind', label: 'Person category', type: 'select', required: true,
       options: ['Security personnel', 'Outsider', 'National Sky', 'Normal company', 'Labour'],
-      hint: 'Security personnel: the registry fills the record from the person you pick. The other categories: the name is typed by hand, and the badge or ID number is optional' },
+      hint: 'Security personnel: taken from the registered people, and the record fills from theirs. Outsider: badge or ID typed by hand and optional, plus the company. National Sky and Normal company: the organisation is recorded in the company field. Labour: recorded in the labour field' },
     { id: 'person_name', label: 'Name', type: 'text', picker: 'person',
+      when: { field: 'person_kind', in: ['Security personnel', 'Outsider'] },
       hint: 'Type two letters: a name already recorded is offered, and a new one is kept for next time' },
     { id: 'company_name', label: 'Company name', type: 'text', picker: 'company',
-      when: { field: 'person_kind', is: 'Normal company' },
+      when: { field: 'person_kind', in: ['Outsider', 'National Sky', 'Normal company'] },
       hint: 'Type two letters: a company already recorded is offered, and a new one is kept for next time' },
     { id: 'labour_name', label: 'Labour name', type: 'text', picker: 'company',
       when: { field: 'person_kind', is: 'Labour' },
       hint: 'Type two letters: labour already recorded is offered, and a new one is kept for next time' },
     { id: 'person_badge', label: 'Badge or ID number (optional)', type: 'text',
+      when: { field: 'person_kind', in: ['Security personnel', 'Outsider'] },
       hint: 'Leave it empty if there is no badge or ID' }
   ] };
 
@@ -4464,7 +4466,9 @@
 
   function isVisible(f) {
     if (!f.when) return true;
-    return fieldValue(f.when.field) === f.when.is;
+    var v = fieldValue(f.when.field);
+    if (f.when.in) return f.when.in.indexOf(v) >= 0;
+    return v === f.when.is;
   }
 
   function setError(fid, msg) {
