@@ -405,6 +405,14 @@
   var bound = false;
 
   function val(id) { var el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; }
+  /* A number typed on an Arabic keyboard arrives in Arabic-Indic digits. They
+     are turned into the digits the number is stored with, so nothing is lost. */
+  function digits(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); });
+  }
+  var NUMBER_OK = /^[A-Z]{2,6}-[A-Z0-9]+(-[A-Z0-9]+)*$/;
   function msg(text) {
     /* A database refusal is never printed raw: it goes through the plain-words
        reporter so the page says what happened instead of quoting a Postgres
@@ -428,9 +436,15 @@
   function save(el) {
     var id = el.getAttribute('data-id');
     var kind = el.getAttribute('data-kind');
-    var title = val('pof-title'), number = val('pof-number');
+    var title = val('pof-title'), number = digits(val('pof-number')).toUpperCase().replace(/\s+/g, '');
     if (!title) { msg('The title is needed.'); return; }
     if (!number) { msg('The number is needed.'); return; }
+    /* The prefix on its own is not a number: POL- or PRO- names nothing and
+       would give two documents the same reference. */
+    if (!NUMBER_OK.test(number)) {
+      msg('The number needs a part after the prefix, like POL-SEC-01. Nothing was saved.');
+      return;
+    }
     var chosen = val('pof-status');
     var row = {
       kind: kind, number: number, title: title,

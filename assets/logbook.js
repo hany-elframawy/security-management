@@ -168,7 +168,19 @@
         '</td><td class="mono">' + esc(r.end_time) + '</td><td>' + esc(r.reported_by || '—') + '</td><td class="muted">' +
         esc(r.remarks || '—') + '</td></tr>';
     }).join('');
-    var open = lb.status === 'open' || lb.status === 'returned';
+    var open = lb.status === 'open';
+    /* A returned shift is not open. It carries the reason it came back, and the
+       deputy reopens it before correcting anything: the database keeps who
+       reopened it, and when, in reopened_at and reopened_by. */
+    var back = '<div class="lb-submit"><h3>Returned to the deputy</h3>' +
+      '<p>' + (lb.manager_comment ? 'The Security Manager sent this shift back: “' + esc(lb.manager_comment) + '”'
+        : 'The Security Manager sent this shift back to be corrected.') + '</p>' +
+      (lb.returned_reason && lb.returned_reason !== lb.manager_comment
+        ? '<p class="ho-stamp">Reason recorded: ' + esc(lb.returned_reason) + '</p>' : '') +
+      '<div class="lb-actions"><button class="btn btn-accent" data-lb="reopen">Reopen this shift to correct it</button>' +
+      '<button class="btn" data-lb="print">Print this shift</button></div>' +
+      (state.err ? '<p style="color:#991b1b;font-size:12px">' + esc(state.err) + '</p>' : '') +
+      (state.msg ? '<p style="color:#166534;font-size:12px">' + esc(state.msg) + '</p>' : '') + '</div>';
     var form = open ? '<div class="lb-submit"><h3>Add an entry</h3>' +
       '<div class="ho-form" style="margin-top:8px">' +
       '<div><label>Start time (24 hour)</label><input class="inp" id="lb-start" placeholder="07:15"></div>' +
@@ -183,8 +195,9 @@
       '<button class="btn" data-lb="print">Print this shift</button></div>' +
       (state.err ? '<p style="color:#991b1b;font-size:12px">' + esc(state.err) + '</p>' : '') +
       (state.msg ? '<p style="color:#166534;font-size:12px">' + esc(state.msg) + '</p>' : '') + '</div>' :
+      (lb.status === 'returned' ? back :
       '<div class="lb-submit"><h3>' + esc(chip) + '</h3><p>This shift is locked. Only the Security Manager can return it with a reason.</p>' +
-      '<div class="lb-actions"><button class="btn" data-lb="print">Print this shift</button></div></div>';
+      '<div class="lb-actions"><button class="btn" data-lb="print">Print this shift</button></div></div>');
 
     return '<div class="notice info"><div><strong>' + esc(dayName(new Date(lb.day_date + 'T00:00:00'))) + ' · ' +
       esc(shiftByCode(lb.shift_code).name) + ' shift ' + esc(lb.shift_start) + '–' + esc(lb.shift_end) +
@@ -218,6 +231,22 @@
       created_by_name: (sess() || {}).name || ''
     }] }).then(function () { state.msg = 'Entry saved.'; loadShift(); })
       .catch(function (e) { state.err = e.message; paint(renderShift()); });
+  }
+
+  /* Reopening a returned shift: the status goes back to open, and the database
+     stamps who did it and when. Nothing is deleted: the entries and the reason
+     the shift came back stay on the record. */
+  function reopenShift() {
+    var lb = state.logbook || {};
+    var s = sess() || {};
+    state.err = ''; state.msg = '';
+    if (lb.status !== 'returned') { state.err = 'Only a returned shift is reopened.'; paint(renderShift()); return; }
+    req('logbooks?id=eq.' + lb.id, { method: 'PATCH', prefer: 'return=minimal', body: {
+      status: 'open', reopened_at: new Date().toISOString(), reopened_by: s.uid || null
+    } }).then(function () {
+      state.msg = 'Shift reopened. Add what was missing, then submit it to the Security Manager again.';
+      loadShift();
+    }).catch(function (e) { state.err = e.message; paint(renderShift()); });
   }
 
   function submitShift() {
@@ -266,7 +295,9 @@
         esc(dayName(new Date(r.day_date + 'T00:00:00'))) + ' · ' + esc(shiftByCode(r.shift_code).name) + ' ' +
         esc(r.shift_start) + '–' + esc(r.shift_end) + '</div><div class="dm">Deputy manager: ' +
         esc(r.deputy_name || '—') + '</div></div><span class="chip">' + esc(chip) + '</span></div>' +
-        '<div class="bd">' + (r.manager_comment ? '<p class="ho-stamp"><b>Your comment</b> ' + esc(r.manager_comment) + '</p>' : '') + acts + '</div></div>';
+        '<div class="bd">' + (r.manager_comment ? '<p class="ho-stamp"><b>Your comment</b> ' + esc(r.manager_comment) + '</p>' : '') +
+        (r.reopened_at ? '<p class="ho-stamp"><b>Reopened by the deputy</b> ' + esc(String(r.reopened_at).slice(0, 16).replace('T', ' ')) + '</p>' : '') +
+        acts + '</div></div>';
     }).join('');
     return '<div class="notice info"><div><strong>' + sub.length + ' shift(s) waiting for review</strong>' +
       '<p>Reading is open to the administrator, the deputy manager, the Security Manager and the supervisors. Only the Security Manager reviews, comments and returns.</p></div></div>' +
@@ -586,6 +617,7 @@
     var act = b.getAttribute('data-lb');
     if (act === 'add-entry') { addEntry(); }
     else if (act === 'submit') { submitShift(); }
+    else if (act === 'reopen') { reopenShift(); }
     else if (act === 'print') { window.print(); }
     else if (act === 'review') { reviewShift(b.getAttribute('data-id'), b.getAttribute('data-to')); }
     else if (act === 'new-task') { var f = document.getElementById('lb-new'); if (f) f.hidden = false; }

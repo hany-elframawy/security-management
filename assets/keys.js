@@ -38,7 +38,7 @@
   var SITES = ['National Sky', 'Al Yasmin', 'Al Waha'];
   var USAGES = ['Main gate', 'Store room', 'Electrical room', 'Roof access', 'Car park', 'Archive'];
 
-  var state = { q: '', site: '', usage: '', type: '', sub: '' };
+  var state = { q: '', site: '', usage: '', type: '', sub: '', notice: '' };
   var booted = false;
 
   function esc(s) {
@@ -48,6 +48,16 @@
   }
 
   /* stock is what remains once delivered, lost and broken come off the total */
+  /* Counts typed on an Arabic keyboard arrive in Arabic-Indic digits, which
+     parseInt reads as nothing. They are turned into plain digits first, so a
+     typed ١٠ is stored as 10 and not as 0. */
+  function digits(v) {
+    return String(v == null ? '' : v)
+      .replace(/[\u0660-\u0669]/g, function (c) { return String(c.charCodeAt(0) - 0x0660); })
+      .replace(/[\u06F0-\u06F9]/g, function (c) { return String(c.charCodeAt(0) - 0x06F0); });
+  }
+  function num(v) { var x = parseInt(digits(v), 10); return isNaN(x) || x < 0 ? 0 : x; }
+
   function stockOf(r) {
     var left = (r.total || 0) - (r.delivered || 0) - (r.lost || 0) - (r.broken || 0);
     return left < 0 ? 0 : left;
@@ -150,6 +160,7 @@
 
   function viewRegister() {
     var list = filtered();
+    var saved = state.notice ? '<div class="notice info"><div><strong>' + esc(state.notice) + '</strong></div></div>' : '';
     return head('Workspace', 'Keys Management',
         'Every key held in the workspace: its usage, its serial, the layout it belongs to, who holds it, and how many are ' +
         'delivered, lost, broken or still in stock. Counts and stock are worked out from the register, never typed.') +
@@ -157,7 +168,7 @@
       '<button class="btn" data-action="blank-pdf" data-type="keysrecord">Blank key record (PDF)</button>' +
       '<button class="btn btn-ghost" data-kaction="keysrecord-docx">Blank key record (Word)</button>' +
       '<span class="chip pending">Preview records · saving off</span></div>' +
-      countsStrip(list) +
+      saved + countsStrip(list) +
       '<section class="card"><div class="card-head"><div><h2>Key register</h2>' +
         '<div class="sub">' + list.length + ' of ' + KEYS.length + ' records</div></div>' + typeChips(list) + '</div>' +
         toolbar() +
@@ -338,7 +349,7 @@
     function fld(fid, label, value, hint, type) {
       return '<div class="fld"><label class="f-lbl" for="' + fid + '">' + esc(label) + '</label>' +
         '<input class="inp" id="' + fid + '" type="' + (type || 'text') + '" value="' + esc(value == null ? '' : value) + '"' +
-        (type === 'number' ? ' min="0" step="1"' : '') + '>' +
+        (type === 'number' ? ' min="0" step="1" placeholder="0"' : '') + '>' +
         (hint ? '<p class="f-hint">' + esc(hint) + '</p>' : '') + '</div>';
     }
     return head('Keys Management', 'Update ' + r.usage + ' · ' + r.id,
@@ -376,7 +387,7 @@
 
   function readEdit() {
     function v(id) { var e = document.getElementById(id); return e ? e.value.trim() : ''; }
-    function n(id) { var x = parseInt(v(id), 10); return isNaN(x) || x < 0 ? 0 : x; }
+    function n(id) { return num(v(id)); }
     return {
       usage: v('ke-usage'), site: v('ke-site'), serial: v('ke-serial'), layout: v('ke-layout'),
       type: v('ke-type'), sub: v('ke-sub'),
@@ -388,7 +399,7 @@
   /* The new-record form uses its own field ids (kf-*). */
   function readNew() {
     function v(id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; }
-    function n(id) { var x = parseInt(v(id), 10); return isNaN(x) || x < 0 ? 0 : x; }
+    function n(id) { return num(v(id)); }
     return {
       usage: v('kf-usage'), site: v('kf-site'), serial: v('kf-serial'), layout: v('kf-layout'),
       type: v('kf-type'), sub: v('kf-sub'),
@@ -575,10 +586,10 @@
       '<section class="card"><div class="card-head"><div><h2>The count</h2>' +
         '<div class="sub">Stock is worked out from the total and the three losses</div></div></div>' +
         '<div class="card-body"><div class="grid2">' +
-          fld('kf-total', 'Total keys', '0', 'How many keys the layout holds.', 'number') +
-          fld('kf-delivered', 'Delivered keys', '0', 'Handed out and held by a user.', 'number') +
-          fld('kf-lost', 'Lost keys', '0', 'Reported lost and not recovered.', 'number') +
-          fld('kf-broken', 'Broken keys', '0', 'Damaged and taken out of use.', 'number') +
+          fld('kf-total', 'Total keys', '', 'How many keys the layout holds.', 'number') +
+          fld('kf-delivered', 'Delivered keys', '', 'Handed out and held by a user.', 'number') +
+          fld('kf-lost', 'Lost keys', '', 'Reported lost and not recovered.', 'number') +
+          fld('kf-broken', 'Broken keys', '', 'Damaged and taken out of use.', 'number') +
         '</div>' +
         '<div class="k-math" id="kf-math"><span class="k-math-lbl">Stock</span>' +
           '<p class="mono k-math-line" id="kf-math-line">0 total − 0 delivered − 0 lost − 0 broken = 0 in stock</p></div>' +
@@ -594,10 +605,7 @@
   function refreshMath() {
     var line = document.getElementById('kf-math-line');
     if (!line) return;
-    function n(id) {
-      var v = parseInt((document.getElementById(id) || {}).value, 10);
-      return isNaN(v) || v < 0 ? 0 : v;
-    }
+    function n(id) { return num((document.getElementById(id) || {}).value); }
     var t = n('kf-total'), d = n('kf-delivered'), l = n('kf-lost'), b = n('kf-broken');
     var left = t - d - l - b;
     if (left < 0) left = 0;
@@ -666,11 +674,33 @@
         if (!canEditKeys()) { window.alert('Only the Security Manager changes the key register.'); return; }
         if (!kdb2 || !window.SMAO.config.db.writesEnabled) { window.alert('Saving is switched off in this build.'); return; }
         var e3 = readNew();
+        /* Every counter on this screen is summed from these four numbers, so a
+           record is not saved with none of them: it would put a zero into the
+           register and every count would read 0. */
+        var trouble = '';
+        if (!e3.serial) trouble = 'The key serial number is needed.';
+        else if (!e3.total) trouble = 'The total keys is needed: a record with 0 keys would add 0 to every counter.';
+        else if (e3.delivered + e3.lost + e3.broken > e3.total) {
+          trouble = 'Delivered, lost and broken add up to ' + (e3.delivered + e3.lost + e3.broken) +
+            ', more than the total of ' + e3.total + '.';
+        }
+        if (trouble) {
+          var box3 = document.getElementById('kf-math-line');
+          if (box3) { box3.textContent = trouble; box3.parentNode.classList.add('over'); }
+          return;
+        }
         var row = { id: nextKeyId(), site: e3.site, usage: e3.usage, serial: e3.serial, layout: e3.layout,
                     key_type: e3.type, key_sub: e3.sub, users: e3.users,
                     total: e3.total, delivered: e3.delivered, lost: e3.lost, broken: e3.broken };
         kdb2.createKey(row).then(function () { return kdb2.loadKeys(); })
-          .then(function () { syncKeysFromDb(); location.hash = '#/keys/' + row.id; var h2 = document.getElementById('view'); if (h2) h2.innerHTML = view().html; })
+          .then(function () {
+            syncKeysFromDb();
+            state.notice = 'Key record ' + row.id + ' saved. The register now holds ' + KEYS.length +
+              (KEYS.length === 1 ? ' record' : ' records') + ' and ' + sum(KEYS, 'total') +
+              (sum(KEYS, 'total') === 1 ? ' key' : ' keys') + ' in total.';
+            location.hash = '#/keys';
+            var h2 = document.getElementById('view'); if (h2) h2.innerHTML = view().html;
+          })
           .catch(function (err) { window.alert(err.message); });
         return;
       }

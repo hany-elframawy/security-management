@@ -1259,6 +1259,8 @@
       crumb: ['Workspace', 'Keys Management'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
       crumb: ['Reports', 'General inventory report'] },
+    { re: /^\/due$/,              view: viewDue,        nav: 'due',         title: 'The next 60 days',
+      crumb: ['Output', 'The next 60 days'] },
     { re: /^\/attendance(\/\d{4}(\/\d{1,2})?)?$/, view: viewHR, nav: 'attendance', title: 'Attendance',
       crumb: ['Workspace', 'Attendance'] },
     { re: /^\/logbook(\/manage|\/all)?$/, view: viewLogbook, nav: 'logbook', title: 'Shift logbook',
@@ -1641,7 +1643,7 @@
     users: 'Users & accounts', manpower: 'Project staff management', attendance: 'Attendance', dashboard: 'Dashboard',
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
-    turnover: 'Monthly turnover',
+    turnover: 'Monthly turnover', due: 'The next 60 days',
     policy: 'Policies and procedures',
     emergency: 'Emergency plans',
     password: 'My password'
@@ -1653,10 +1655,10 @@
        so their sections come off the menu with them */
     deputy_security_manager: ['home', 'incidents', 'locations', 'permissions', 'risk', 'hierarchy',
       'roster', 'dashboard', 'inventory', 'riskreport', 'individual', 'statistical', 'allreports', 'logbook',
-      'monthly', 'turnover', 'policy', 'emergency', 'password'],
-    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'password'],
-    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'password'],
-    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'password'],
+      'monthly', 'turnover', 'policy', 'emergency', 'due', 'password'],
+    admin: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'password'],
+    administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'password'],
+    supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'password'],
     security_officer: ['home'],
     /* The two approval levels. They sign documents and hold no operational
        screen: the Operation Manager signs first, the CEO signs after him. */
@@ -3318,6 +3320,9 @@
 
   /* Keys Management lives in assets/keys.js: the client's own field list, and counts
      worked out from the register rather than typed. This is only the door to it. */
+  /* The 60-day list lives in its own file: assets/due.js. */
+  function viewDue() { return window.SMAO_DUE.view(); }
+
   function viewKeys() {
     if (window.SMAO_KEYS) return window.SMAO_KEYS.view();
     return { title: 'Keys Management', html: '<section class="card"><div class="card-body">'
