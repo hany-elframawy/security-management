@@ -145,7 +145,7 @@
           '<td class="muted">' + esc(r.site) + '</td>' +
           '<td class="mono">' + esc(r.serial) + '</td>' +
           '<td class="mono muted">' + (r.location_id
-            ? '<a class="xref" href="#/locations" title="Open the zone this key serves">' + esc(r.layout) + '</a>'
+            ? '<a class="xref" href="#/locations/' + encodeURIComponent(r.location_id) + '" title="Open the zone this key serves">' + esc(r.layout) + '</a>'
             : esc(r.layout)) + '</td>' +
           '<td><span class="chip' + (r.type === 'Master' ? ' ok' : '') + '">' + esc(r.type) + '</span></td>' +
           '<td><span class="chip">' + esc(r.sub) + '</span></td>' +

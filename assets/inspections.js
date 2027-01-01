@@ -90,7 +90,7 @@
       return '<tr><td class="mono">' + esc(CLOCK().fmtDate(r.inspection_date)) + '</td>' +
         '<td>' + dueCell + '</td>' +
         '<td>' + (r.zone_id
-          ? '<a class="xref" href="#/locations" title="Open the zone inspected">' + esc(r.area || '—') + '</a>'
+          ? '<a class="xref" href="#/locations/' + encodeURIComponent(r.zone_id) + '" title="Open the zone inspected">' + esc(r.area || '—') + '</a>'
           : esc(r.area || '—')) + '</td>' +
         '<td><strong>' + esc(r.subject) + '</strong>' +
           (r.findings ? '<br><span class="ho-sub">' + esc(String(r.findings).slice(0, 120)) + '</span>' : '') + '</td>' +
