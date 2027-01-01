@@ -933,7 +933,7 @@
         }).catch(function () { return made; });
       })
       .then(function () { state.busy = false; return load(); })
-      .then(function () { location.hash = '#/supply/issued'; })
+      .then(function () { paint(viewIssued().html); })
       .catch(function (e) { state.busy = false; window.alert(e.message); });
   }
 
@@ -1001,7 +1001,7 @@
         });
       })
       .then(function () { state.busy = false; return load(); })
-      .then(function () { location.hash = '#/supply/returns'; })
+      .then(function () { paint(viewReturns().html); })
       .catch(function (e) { state.busy = false; window.alert(e.message); });
   }
 
