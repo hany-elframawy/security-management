@@ -4275,12 +4275,18 @@
      once, whatever the template. */
   var PERSON_SECTION = { id: 'person', title: 'Person involved', fields: [
     { id: 'person_kind', label: 'Person category', type: 'select', required: true,
-      options: ['Security personnel', 'Outsider', 'National Sky'],
-      hint: 'Security personnel: the registry fills the record. Outsider or National Sky: the ID number is typed by hand and is optional' },
+      options: ['Security personnel', 'Outsider', 'National Sky', 'Normal company', 'Labour'],
+      hint: 'Security personnel: the registry fills the record from the person you pick. The other categories: the name is typed by hand, and the badge or ID number is optional' },
     { id: 'person_name', label: 'Name', type: 'text', picker: 'person',
-      hint: 'Type two letters: the registry searches as you type and fills the record from the person you pick' },
+      hint: 'Type two letters: a name already recorded is offered, and a new one is kept for next time' },
+    { id: 'company_name', label: 'Company name', type: 'text', picker: 'company',
+      when: { field: 'person_kind', is: 'Normal company' },
+      hint: 'Type two letters: a company already recorded is offered, and a new one is kept for next time' },
+    { id: 'labour_name', label: 'Labour name', type: 'text', picker: 'company',
+      when: { field: 'person_kind', is: 'Labour' },
+      hint: 'Type two letters: labour already recorded is offered, and a new one is kept for next time' },
     { id: 'person_badge', label: 'Badge or ID number (optional)', type: 'text',
-      hint: 'Leave it empty if the person has no badge or ID' }
+      hint: 'Leave it empty if there is no badge or ID' }
   ] };
 
   function withPerson(schema) {
@@ -4316,6 +4322,7 @@
     var req = f.required ? '<span class="req" aria-hidden="true">*</span>' : '';
     var when = f.when ? ' data-when="' + f.when.field + ':' + f.when.is + '"' : '';
     if (f.picker === 'person') attrs += ' data-person-picker="1"';
+    if (f.picker === 'company') attrs += ' data-person-picker="1" data-registry="company"';
     var control = '', group = false;
     switch (f.type) {
       case 'auto':
@@ -6091,6 +6098,18 @@
           window.console.warn('person: ' + e.message);
           return row;
         });
+      }).then(function (row) {
+        /* A company or a labour name, when the category asks for one. */
+        var cin = document.getElementById('f-company_name') || document.getElementById('f-labour_name');
+        if (!window.SMAO_PEOPLE || !cin || !cin.value.trim() || !row || !row.id) return row;
+        return window.SMAO_PEOPLE.resolveCompany(cin).then(function (cid) {
+          if (!cid) return row;
+          return AUTH.fresh().then(function (s4) {
+            return window.fetch(DB.url('incidents?id=eq.' + row.id), {
+              method: 'PATCH', headers: DB.h(s4), body: JSON.stringify({ company_id: cid })
+            });
+          }).then(function () { return row; });
+        }).catch(function (e) { window.console.warn('company: ' + e.message); return row; });
       }).then(function () {
         return DB.load();
       }).then(function () {

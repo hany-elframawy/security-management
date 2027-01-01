@@ -52,6 +52,17 @@
       .catch(function () { return []; });
   }
 
+  /* Companies at the location are reused the same way people are: recorded once,
+     offered to every later record. Labour is a company-shaped entry too. */
+  function findCompanies(q, limit) {
+    return req('rpc/smao_find_companies?p_q=' + encodeURIComponent(q) + '&p_limit=' + (limit || 8))
+      .catch(function () { return []; });
+  }
+
+  function registryOf(input) {
+    return (input && input.getAttribute('data-registry')) === 'company' ? 'company' : 'person';
+  }
+
   /* ------------------------------------------------------------- the search */
 
   var timers = {};
@@ -71,6 +82,7 @@
 
     input.addEventListener('input', function () {
       input.removeAttribute('data-person-id');
+      input.removeAttribute('data-company-id');
       var q = input.value.trim();
       window.clearTimeout(timers[input.id]);
       if (q.length < 2) { box.hidden = true; box.innerHTML = ''; return; }
@@ -83,7 +95,22 @@
   }
 
   function search(input, box, q) {
-    findPeople(q, 8).then(function (rows) {
+    var reg = registryOf(input);
+    var lookup = reg === 'company' ? findCompanies(q, 8) : findPeople(q, 8);
+    lookup.then(function (rows) {
+      if (reg === 'company') {
+        var list2 = rows || [];
+        box.innerHTML = list2.length ? list2.map(function (c) {
+          return '<div class="pp-row" data-pp-company="' + esc(c.id) + '" data-pp-name="' + esc(c.name) + '">' +
+            '<span class="pp-name">' + esc(c.name) + '</span>' +
+            '<span class="pp-meta">' + esc(c.kind === 'labour' ? 'labour' : 'company') + ' · ' +
+            (c.uses || 0) + (c.uses === 1 ? ' incident' : ' incidents') + '</span></div>';
+        }).join('') + '<div class="pp-row pp-none"><button class="btn btn-sm" data-pp-newcompany="' + esc(q) + '">Register a new company</button></div>'
+          : '<div class="pp-row pp-none">No company recorded as “' + esc(q) + '”. ' +
+            '<button class="btn btn-sm btn-accent" data-pp-newcompany="' + esc(q) + '">Register this company</button></div>';
+        box.hidden = false;
+        return;
+      }
       var list = rows || [];
       if (!list.length) {
         box.innerHTML = '<div class="pp-row pp-none">No one registered as “' + esc(q) + '”. ' +
@@ -106,6 +133,30 @@
   }
 
   document.addEventListener('click', function (e) {
+    var comp = e.target.closest ? e.target.closest('[data-pp-company]') : null;
+    if (comp) {
+      var ci = comp.closest('.fld') ? comp.closest('.fld').querySelector('[data-person-attached]') : null;
+      if (ci) {
+        ci.value = comp.getAttribute('data-pp-name');
+        ci.setAttribute('data-company-id', comp.getAttribute('data-pp-company'));
+        ci.dispatchEvent(new Event('change', { bubbles: true }));
+      }
+      var cb = comp.parentNode;
+      if (cb) cb.hidden = true;
+      return;
+    }
+    var newComp = e.target.closest ? e.target.closest('[data-pp-newcompany]') : null;
+    if (newComp) {
+      var cname = newComp.getAttribute('data-pp-newcompany');
+      registerCompany(cname, 'company').then(function (row) {
+        var fld2 = newComp.closest('.fld');
+        var in2 = fld2 ? fld2.querySelector('[data-person-attached]') : null;
+        if (in2 && row) { in2.value = row.name; in2.setAttribute('data-company-id', row.id); }
+        var b2 = newComp.closest('.pp-drop');
+        if (b2) b2.hidden = true;
+      }).catch(function (err) { window.alert(err.message); });
+      return;
+    }
     var pick = e.target.closest ? e.target.closest('[data-pp-pick]') : null;
     if (pick) {
       var input = pick.closest('.fld') ? pick.closest('.fld').querySelector('[data-person-attached]') : null;
@@ -173,6 +224,39 @@
             .then(function (r2) { return r2 && r2[0]; });
         });
       });
+  }
+
+  function registerCompany(name, kind) {
+    var s = sess() || {};
+    return req('companies', {
+      method: 'POST', prefer: 'return=representation',
+      body: [{ name: String(name).trim(), kind: kind || 'company', created_by_name: s.name || '' }]
+    }).then(function (rows) { return rows && rows[0]; })
+      .catch(function (err) {
+        if (!/40[9]|duplicate|unique/i.test(err.message)) throw err;
+        return findCompanies(name, 20).then(function (rows) {
+          return (rows || []).filter(function (c) {
+            return String(c.name).toLowerCase() === String(name).trim().toLowerCase();
+          })[0];
+        });
+      });
+  }
+
+  /* The company a record is filed against: the one picked, one found by the name
+     typed, or a new row so the next record finds it. */
+  function resolveCompany(input) {
+    if (!input || !input.value.trim()) return Promise.resolve(null);
+    var id = input.getAttribute('data-company-id');
+    if (id) return Promise.resolve(id);
+    var name = input.value.trim();
+    var kind = input.id === 'f-labour_name' ? 'labour' : 'company';
+    return findCompanies(name, 20).then(function (rows) {
+      var hit = (rows || []).filter(function (c) {
+        return String(c.name).toLowerCase() === name.toLowerCase();
+      })[0];
+      if (hit) return hit.id;
+      return registerCompany(name, kind).then(function (row) { return row ? row.id : null; });
+    });
   }
 
   /* The person a record is being filed against: the one picked, or one found
@@ -339,6 +423,7 @@
 
   window.SMAO_PEOPLE = {
     attachAll: attachAll, resolve: resolve, record: record, register: register,
+    resolveCompany: resolveCompany, registerCompany: registerCompany,
     viewList: viewList, viewPerson: viewPerson
   };
 })();
