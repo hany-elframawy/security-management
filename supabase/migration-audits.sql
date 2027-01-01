@@ -326,3 +326,17 @@ alter table public.audit_audits disable row level security;
 alter table public.audit_results disable row level security;
 alter table public.audit_findings disable row level security;
 alter table public.audit_actions disable row level security;
+
+/* ---------------------------------------------------------------- access */
+do $$
+declare t text;
+begin
+  foreach t in array array['audit_checklists','audit_checklist_items','audit_assignment_rules',
+                           'audit_plan','audit_audits','audit_results','audit_findings','audit_actions']
+  loop
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+  end loop;
+end $$;
+grant usage, select on sequence public.audit_seq to authenticated;
+grant execute on function public.audit_assign_month(integer, integer) to authenticated;
+grant execute on function public.audit_assign_through() to authenticated;

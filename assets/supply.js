@@ -1219,7 +1219,7 @@
     printCss();
     var path = String(hash || '').replace(/^#/, '');
     var m;
-    if (!state.loaded) {
+    if (!state.loaded && !state.err) {
       return {
         title: 'Supply chain',
         html: '<div class="page-head"><div><h1>Supply chain</h1></div></div>' +
