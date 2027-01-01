@@ -309,10 +309,12 @@
   function addReading(kpiId) {
     var v = (document.getElementById('ln-val-' + kpiId) || {}).value;
     if (v === '' || v == null) { window.alert('A reading is a number.'); return; }
-    req('lean_kpi_readings?on_conflict=kpi_id,on_date', {
-      method: 'POST', prefer: 'resolution=merge-duplicates',
-      body: { kpi_id: kpiId, on_date: todayKey(), value: Number(v), created_by_name: me() }
-    }).then(load).then(function () { paint(viewKpi().html); })
+    var body = { kpi_id: kpiId, on_date: todayKey(), value: Number(v), created_by_name: me() };
+    var same = state.readings.filter(function (r) { return r.kpi_id === kpiId && String(r.on_date).slice(0, 10) === todayKey(); })[0];
+    var write = same
+      ? req('lean_kpi_readings?id=eq.' + encodeURIComponent(same.id), { method: 'PATCH', body: body })
+      : req('lean_kpi_readings', { method: 'POST', body: body });
+    write.then(load).then(function () { paint(viewKpi().html); })
       .catch(function (e) { window.alert(e.message); });
   }
 
@@ -333,10 +335,13 @@
       action_due: (document.getElementById('ln-5s-due') || {}).value || null,
       created_by_name: me()
     };
-    req('lean_5s?on_conflict=zone,week_start', {
-      method: 'POST', prefer: 'resolution=merge-duplicates',
-      body: body
-    }).then(load).then(function () { paint(view5s().html); })
+    var same = state.fiveS.filter(function (w) {
+      return w.zone === body.zone && String(w.week_start).slice(0, 10) === String(body.week_start).slice(0, 10);
+    })[0];
+    var write = same
+      ? req('lean_5s?id=eq.' + encodeURIComponent(same.id), { method: 'PATCH', body: body })
+      : req('lean_5s', { method: 'POST', body: body });
+    write.then(load).then(function () { paint(view5s().html); })
       .catch(function (e) { window.alert(e.message); });
   }
 
