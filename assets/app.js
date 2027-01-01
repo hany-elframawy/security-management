@@ -4274,10 +4274,13 @@
      ID number, which is optional and never blocks a save. The section is added
      once, whatever the template. */
   var PERSON_SECTION = { id: 'person', title: 'Person involved', fields: [
-    { id: 'person_name', label: 'Name', type: 'text', picker: 'person', wide: true,
-      hint: 'Type two letters: the registry searches as you type and fills the badge from the person you pick' },
+    { id: 'person_kind', label: 'Person category', type: 'select', required: true,
+      options: ['Security personnel', 'Outsider', 'National Sky'],
+      hint: 'Security personnel: the registry fills the record. Outsider or National Sky: the ID number is typed by hand and is optional' },
+    { id: 'person_name', label: 'Name', type: 'text', picker: 'person',
+      hint: 'Type two letters: the registry searches as you type and fills the record from the person you pick' },
     { id: 'person_badge', label: 'Badge or ID number (optional)', type: 'text',
-      hint: 'Leave it empty if the person has no badge' }
+      hint: 'Leave it empty if the person has no badge or ID' }
   ] };
 
   function withPerson(schema) {

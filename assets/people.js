@@ -136,13 +136,23 @@
     }
   });
 
+  /* The person category chosen on the record, mapped to the register's own
+     kind: security personnel are staff, an outsider is a visitor. */
+  function kindOf() {
+    var sel = document.getElementById('f-person_kind');
+    var v = sel ? String(sel.value || '') : '';
+    if (v === 'Outsider') return 'visitor';
+    if (v === 'National Sky') return 'other';
+    return 'staff';
+  }
+
   function register(name, badge) {
     var s = sess() || {};
     return req('people', {
       method: 'POST', prefer: 'return=representation',
       body: [{
         full_name: name, badge_no: (badge || '').trim() || null,
-        kind: 'staff', created_by_name: s.name || ''
+        kind: kindOf(), created_by_name: s.name || ''
       }]
     }).then(function (rows) { return rows && rows[0]; })
       .catch(function (err) {
