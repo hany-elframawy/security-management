@@ -132,8 +132,8 @@
   /* The live figure for each KPI, from the system's own records. */
   function liveFor(code) {
     var L = state.live || {};
-    if (code === 'KPI-INC') return { value: L.incidents, note: 'incident reports this month; per 1,000 hours needs the hours on the roster' };
-    if (code === 'KPI-PAT') return { value: L.logbook, note: 'shift logbook entries this month; the percentage needs the planned patrols' };
+    if (code === 'KPI-INC') return { value: null, note: (L.incidents == null ? 'the incident count could not be read' : L.incidents + ' incident reports this month') + '; per 1,000 hours needs the hours worked' };
+    if (code === 'KPI-PAT') return { value: null, note: (L.logbook == null ? 'the logbook count could not be read' : L.logbook + ' shift logbook entries this month') + '; the percentage needs the planned patrols' };
     if (code === 'KPI-ATT') {
       if (!L.roster) return { value: null, note: 'no roster recorded yet' };
       return { value: Math.round((L.attendance / L.roster) * 1000) / 10, note: 'attendance days against roster entries' };
