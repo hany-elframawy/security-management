@@ -4221,22 +4221,104 @@
         '<div class="card-foot"><span class="small muted">A draft is visible to the person who wrote it and to the Security Manager, and it reaches the review queue only when it is submitted.</span></div></section>'
       : '';
 
-    var body = '<div class="table-wrap"><table class="data"><thead><tr>' +
-        '<th>Status</th><th>Incident code</th><th>Incident title</th><th></th>' +
-      '</tr></thead><tbody>' +
-      rows.map(function (r) {
-        return '<tr><td>' + statusChip(r.status) + '</td>' +
-          '<td class="mono">' + esc(r.id) + '</td>' +
-          '<td>' + esc(r.title || 'Untitled incident') + '</td>' +
-          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual"' +
-            ' data-action="open-report" data-ref="' + esc(r.id) + '">Open report</a></td></tr>';
-      }).join('') + '</tbody></table></div>';
-
+    /* The register itself is read a page at a time, from the database, with
+       the search and the year done there too: a year of incidents is not
+       loaded into the browser. Closed reports live in the archive below, so
+       they never slow the working list. */
+    window.setTimeout(loadIncidentPages, 0);
     return { title: 'All incidents',
-      html: head + draftBlock + queue + '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
-        '<div class="sub">' + rows.length + (rows.length === 1 ? ' incident' : ' incidents') + ' · newest first</div></div></div>' +
-        body + '</section>',
+      html: head + draftBlock + queue +
+        '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
+          '<div class="sub">Open work, newest first · read from the database a page at a time</div></div>' +
+          '<div class="right">' + yearPicker('inc-year') + '</div></div>' +
+        '<div class="card-body" id="inc-live"><p class="muted">Reading the register…</p></div></section>' +
+        '<section class="card"><div class="card-head"><div><h2>Closed reports</h2>' +
+          '<div class="sub">The archive: readable, never on the working list</div></div></div>' +
+        '<div class="card-body" id="inc-archive"><p class="muted">Reading the archive…</p></div></section>',
       actions: '' };
+  }
+
+  /* --------------------------------------------------- the paged registers */
+  var INC_OPEN = null, INC_CLOSED = null, INC_YEAR = '';
+
+  function yearPicker(id) {
+    var now = Number(CLOCK().today().slice(0, 4));
+    var out = ['<select class="inp" id="' + id + '" aria-label="Year" style="max-width:160px">' +
+      '<option value="">Every year</option>'];
+    for (var y = now; y >= now - 5; y--) out.push('<option value="' + y + '">' + y + '</option>');
+    out.push('</select>');
+    return out.join('');
+  }
+
+  function incFilters(st) {
+    var f = st.archive ? 'status=eq.closed' : 'status=neq.closed';
+    if (INC_YEAR) f += '&reported_at=gte.' + INC_YEAR + '-01-01&reported_at=lt.' + (Number(INC_YEAR) + 1) + '-01-01';
+    return f;
+  }
+
+  function incState(archive) {
+    if (archive) {
+      if (!INC_CLOSED) INC_CLOSED = window.SMAO_PAGED.state({
+        table: 'incidents', select: 'reference,type,status,summary,reported_at',
+        order: 'reported_at.desc', search: ['reference', 'summary'], key: 'inc-arch'
+      });
+      INC_CLOSED.archive = true;
+      return INC_CLOSED;
+    }
+    if (!INC_OPEN) INC_OPEN = window.SMAO_PAGED.state({
+      table: 'incidents', select: 'reference,type,status,summary,reported_at',
+      order: 'reported_at.desc', search: ['reference', 'summary'], key: 'inc-live'
+    });
+    return INC_OPEN;
+  }
+
+  function incidentTable(st) {
+    if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
+    if (!st.rows.length) return '<p class="muted">Nothing in this list' + (INC_YEAR ? ' for ' + esc(INC_YEAR) : '') + '.</p>';
+    return '<div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Status</th><th>Incident code</th><th>Incident title</th><th>Reported</th><th></th>' +
+      '</tr></thead><tbody>' +
+      st.rows.map(function (r) {
+        return '<tr><td>' + statusChip(r.status) + '</td>' +
+          '<td class="mono">' + esc(r.reference) + '</td>' +
+          '<td>' + esc(r.summary || 'Untitled incident') + '</td>' +
+          '<td class="muted">' + esc(fmtStamp(r.reported_at)) + '</td>' +
+          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual"' +
+            ' data-action="open-report" data-ref="' + esc(r.reference) + '">Open report</a></td></tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
+  function paintIncidentList(archive) {
+    var st = incState(archive);
+    st.filters = incFilters(st);
+    var box = document.getElementById(archive ? 'inc-archive' : 'inc-live');
+    if (!box) return Promise.resolve();
+    box.innerHTML = '<p class="muted">Reading the register…</p>';
+    return window.SMAO_PAGED.fetch(st).then(function () {
+      box.innerHTML = window.SMAO_PAGED.controls(st, {
+        label: archive ? 'closed reports' : 'incidents',
+        placeholder: 'Search code or title, every year'
+      }) + incidentTable(st);
+      window.SMAO_PAGED.wire(box, st, function () { paintIncidentList(archive); });
+    });
+  }
+
+  function loadIncidentPages() {
+    if (!window.SMAO_PAGED) return;
+    window.SMAO_PAGED.css();
+    var y = document.getElementById('inc-year');
+    if (y) {
+      y.value = INC_YEAR;
+      y.addEventListener('change', function () {
+        INC_YEAR = y.value;
+        if (INC_OPEN) { INC_OPEN.page = 0; }
+        if (INC_CLOSED) { INC_CLOSED.page = 0; }
+        paintIncidentList(false);
+        paintIncidentList(true);
+      });
+    }
+    paintIncidentList(false);
+    paintIncidentList(true);
   }
 
   /* ------------------------------------------------------------ dashboard */
