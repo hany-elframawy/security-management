@@ -137,7 +137,7 @@
     }
     return '<div class="table-wrap"><table class="data k-table"><thead><tr>' +
       '<th>Key usage</th><th>Zone</th><th>Key serial</th><th>Layout serial</th>' +
-      '<th>Issued on</th><th>Next service</th><th>Type</th><th>Sub type</th>' +
+      '<th>Issued on</th><th>Next service</th><th>Type</th>' +
       '<th class="num">Total</th><th class="num">Delivered</th><th class="num">Lost</th><th class="num">Broken</th>' +
       '<th class="num">Stock</th><th></th></tr></thead><tbody>' +
       list.map(function (r) {
@@ -152,8 +152,8 @@
           '<td>' + (r.service
             ? '<span class="mono">' + esc(window.SMAO_CLOCK.fmtDate(r.service)) + '</span> ' + window.SMAO_PAGED.lapseChip(r.service, 30)
             : '<span class="muted">—</span>') + '</td>' +
-          '<td><span class="chip' + (r.type === 'Master' ? ' ok' : '') + '">' + esc(r.type) + '</span></td>' +
-          '<td><span class="chip">' + esc(r.sub) + '</span></td>' +
+          '<td><span class="chip' + (r.type === 'Master' ? ' ok' : '') + '">' + esc(r.type) + '</span> ' +
+            '<span class="chip">' + esc(r.sub) + '</span></td>' +
           '<td class="num">' + r.total + '</td>' +
           '<td class="num">' + r.delivered + '</td>' +
           '<td class="num">' + r.lost + '</td>' +

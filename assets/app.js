@@ -1922,7 +1922,7 @@
     users: 'Users & accounts', manpower: 'Project staff management', attendance: 'Attendance', dashboard: 'Dashboard',
     inventory: 'General inventory report', riskreport: 'Risk report', individual: 'Individual report',
     statistical: 'Statistical report', allreports: 'All incident reports', monthly: 'Monthly incidents',
-    turnover: 'Monthly turnover', due: 'The next 60 days',
+    turnover: 'Monthly turnover', due: 'The next 60 days · expiry list',
     policy: 'Policies and procedures',
     emergency: 'Emergency plans',
     supply: 'Supply chain',
@@ -3940,7 +3940,7 @@
       items: [
         ['All incident reports', '#/reports/all-incidents'], ['Monthly incidents', '#/reports/monthly'],
         ['General inventory report', '#/reports/inventory'], ['Statistical report', '#/reports/statistical'],
-        ['Monthly turnover', '#/reports/turnover'], ['The next 60 days', '#/due'],
+        ['Monthly turnover', '#/reports/turnover'], ['The next 60 days · expiry list', '#/due'],
         ['Individual report', '#/reports/individual'], ['Risk report', '#/reports/risk'],
         ['Yearly export', '#/export']
       ] }
