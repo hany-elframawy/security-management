@@ -1,12 +1,12 @@
 /* Caches the app shell only. Record data is never cached or served from here:
    every /rest/ and /auth/ request belongs to Supabase on another origin and is
    passed straight through to the network. */
-var SHELL = 'smao-shell-v4';
+var SHELL = 'smao-shell-v5';
 var FILES = ['./', './index.html', './config.js',
-  './assets/app.js?v=118', './assets/clock.js?v=1', './assets/paged.js?v=1', './assets/inspections.js?v=1', './assets/app.css', './assets/roster.css', './assets/stamp.css',
+  './assets/app.js?v=119', './assets/clock.js?v=1', './assets/paged.js?v=2', './assets/inspections.js?v=2', './assets/app.css', './assets/roster.css', './assets/stamp.css',
   './assets/hr.js?v=31', './assets/logbook.js?v=13', './assets/policy.js?v=12',
-  './assets/keys.js?v=12', './assets/accounts.js?v=2', './assets/emergency.js?v=4',
-  './assets/due.js?v=2', './assets/monthly.js?v=2', './manifest.webmanifest'];
+  './assets/keys.js?v=13', './assets/accounts.js?v=2', './assets/emergency.js?v=4',
+  './assets/due.js?v=3', './assets/monthly.js?v=2', './manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(SHELL).then(function (c) {
