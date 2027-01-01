@@ -132,6 +132,48 @@
   var state = { kind: null, list: null, editing: null, err: '', msg: '' };
 
   function esc(s) { return window.SMAO_PAGED.esc(s); }
+
+  /* Every register prints. On paper the chrome goes, the fields become fill
+     lines, and each card stays whole on the page. */
+  function printCss() {
+    if (document.getElementById('rr-print')) return;
+    var st = document.createElement('style');
+    st.id = 'rr-print';
+    st.textContent = [
+      '@media print{',
+      '  .sidebar,.topbar,.crumbs,.nav,.env,.actions,.btn,.k-topact,.no-print{display:none!important}',
+      '  body{background:#fff!important}',
+      '  .main,#view{padding:0!important;margin:0!important}',
+      '  .page-head{margin:0 0 8px!important;padding:0!important;border:0!important}',
+      '  .page-head h1{font-size:17pt!important}',
+      '  .card{box-shadow:none!important;border:1px solid #b9c2cd!important;break-inside:avoid;page-break-inside:avoid;margin-bottom:10px!important}',
+      '  .card-head{border-bottom:1px solid #b9c2cd!important}',
+      '  .inp{border:0!important;border-bottom:1px dotted #333!important;border-radius:0!important;background:transparent!important;padding:2px 0!important}',
+      '  textarea.inp{border:1px solid #b9c2cd!important;min-height:44px}',
+      '  .table-wrap{border:0!important}',
+      '  table.data th,table.data td{border-bottom:1px solid #d7dde5!important}',
+      '  .sub-band{background:#fff!important;border:1px solid #b9c2cd!important;border-left:4px solid #000!important}',
+      '  .m-sig,.po-sig{border:1px solid #b9c2cd!important;background:#fff!important}',
+      '}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function printSheet(title, bodyHtml) {
+    /* a paper copy carries its own heading, so a printed page is never a
+       screenshot of a screen */
+    var host = document.getElementById('rr-print-sheet');
+    if (!host) {
+      host = document.createElement('div');
+      host.id = 'rr-print-sheet';
+      host.style.display = 'none';
+      document.body.appendChild(host);
+    }
+    host.innerHTML = '<h1 style="font-size:17pt;margin:0 0 2px">' + esc(title) + '</h1>' +
+      '<div style="font-size:10pt;color:#444;margin-bottom:10px">HRE Solutions · Security Management System · Project National Sky</div>' +
+      bodyHtml;
+    return host;
+  }
   function CLOCK() { return window.SMAO_CLOCK; }
   function cfg() { return window.SMAO_CONFIG.db; }
   function sess() { return window.SMAO.auth ? window.SMAO.auth.session() : null; }
@@ -288,6 +330,7 @@
         '</div></div>' : '') +
       '</div>' +
       '<div class="actions" style="margin-top:12px">' +
+      '<button class="btn" data-rr="print" data-kind="' + kind + '">Print or save as PDF</button>' +
       '<button class="btn btn-accent" data-rr="save" data-kind="' + kind + '"' + (row ? ' data-id="' + esc(row.id) + '"' : '') + '>Save</button>' +
       '<button class="btn btn-ghost" data-rr="cancel">Cancel</button>' +
       '<span class="small muted" id="rr-msg"></span></div></div></section>';
@@ -350,7 +393,8 @@
     load(kind).then(function () {
       paint('<section class="card"><div class="card-head"><div><h2>' + esc(k.name) + '</h2>' +
         '<div class="sub">' + esc(k.blurb) + '</div></div>' +
-        '<div class="right"><span class="chip sub">' + (state.list.total == null ? '—' : state.list.total) +
+        '<div class="right"><button class="btn btn-sm" data-rr="print">Print or save as PDF</button>' +
+        '<span class="chip sub" style="margin-left:8px">' + (state.list.total == null ? '—' : state.list.total) +
         (state.list.total === 1 ? ' entry' : ' entries') + '</span>' +
         '<button class="btn btn-accent btn-sm" data-rr="new" style="margin-left:8px">New entry</button></div></div>' +
         '<div class="card-body">' + listHtml(kind) + '</div></section>' +
@@ -497,6 +541,7 @@
     var k = KINDS[kind];
     if (!k) return { title: 'Risk Management', html: '<section class="card"><div class="card-body"><p>That register is not one of the risk registers.</p></div></section>' };
     window.SMAO_PAGED.css();
+    printCss();
     state.editing = null;
     window.setTimeout(function () { render(kind); }, 0);
     return {
@@ -526,6 +571,7 @@
       render(kind);
       return;
     }
+    if (act === 'print') { printCss(); window.print(); return; }
     if (act === 'save') { save(t); }
   });
 

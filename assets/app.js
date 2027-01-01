@@ -3750,7 +3750,16 @@
       ] },
     { title: 'Policy and procedures', icon: 'i-file',
       blurb: 'The controlled documents: the policies themselves, and the procedures that name the policy they serve.',
-      items: [['Policy', '#/policy'], ['Procedures', '#/policy']] }
+      items: [['Policy', '#/policy'], ['Procedures', '#/policy/procedures']] },
+    { title: 'Outputs', icon: 'i-chart',
+      blurb: 'The reports, arranged by the part of the work they belong to.',
+      items: [
+        ['All incident reports', '#/reports/all-incidents'], ['Monthly incidents', '#/reports/monthly'],
+        ['General inventory report', '#/reports/inventory'], ['Statistical report', '#/reports/statistical'],
+        ['Monthly turnover', '#/reports/turnover'], ['The next 60 days', '#/due'],
+        ['Individual report', '#/reports/individual'], ['Risk report', '#/reports/risk'],
+        ['Yearly export', '#/export']
+      ] }
   ];
 
   function viewHome() {
@@ -3801,7 +3810,9 @@
         desc: 'Pick a year and a month in a dialog box, then the report for that month only, with its own totals.',
         chip: '<span class="chip">Month by month</span>' }
     ];
-    var MOVED = ['#/incidents', '#/permissions', '#/incidents/all', '#/risk', '#/hierarchy', '#/users'];
+    var MOVED = ['#/incidents', '#/permissions', '#/incidents/all', '#/risk', '#/hierarchy', '#/users',
+      '#/reports/all-incidents', '#/reports/monthly', '#/reports/inventory', '#/reports/statistical',
+      '#/reports/turnover', '#/due', '#/reports/individual', '#/reports/risk', '#/export'];
     tiles = tiles.filter(function (t) { return canSee(t.nav) && MOVED.indexOf(t.href) < 0; });
     var mainHtml = MAIN_CATS.map(function (m) {
       return '<a class="tile" href="' + m.items[0][1] + '">' +
@@ -3854,7 +3865,7 @@
           '</div>' +
         '</section>' +
         '<div class="page-head"><div><h1>Main categories</h1>' +
-          '<p class="lede">Four main categories, each with its subcategories inside.</p></div>' +
+          '<p class="lede">Five main categories, each with its subcategories inside.</p></div>' +
           '<div class="actions">' + previewToggle() + '</div></div>' +
         '<div class="tiles cat-mains-grid">' + mainHtml + '</div>' +
         '<div class="page-head"><div><h1>Sections</h1>' +

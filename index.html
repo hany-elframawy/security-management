@@ -8,7 +8,7 @@
 <meta name="description" content="HRE Solutions · Security Management: incident reporting, risk register, live statistics and reports.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b1220'/%3E%3Cpath d='M32 12l15 5.5v12.7C47 39.5 40.7 47.5 32 50.7 23.3 47.5 17 39.5 17 30.2V17.5z' fill='none' stroke='%23ffffff' stroke-width='3.4' stroke-linejoin='round'/%3E%3Ccircle cx='32' cy='29' r='4.2' fill='%231d4ed8'/%3E%3Cpath d='M32 33.2v8.5' stroke='%23ffffff' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="assets/app.css?v=45">
+<link rel="stylesheet" href="assets/app.css?v=46">
 <link rel="stylesheet" href="assets/stamp.css?v=1">
 <link rel="stylesheet" href="assets/roster.css?v=2">
 </head>
@@ -81,16 +81,24 @@
       <a href="#/locations" data-nav="locations"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-home"/></svg><span>Zones</span></a>
       <a href="#/emergency" data-nav="emergency"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Emergency plans</span></a>
       <a href="#/dashboard" data-nav="dashboard"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-grid"/></svg><span>Dashboard</span></a>
-      <p class="nav-label">Output</p>
-      <a href="#/reports/inventory" data-nav="inventory"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>General inventory report</span></a>
-      <a href="#/reports/risk" data-nav="riskreport"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>Risk report</span></a>
-      <a href="#/reports/individual" data-nav="individual"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-file"/></svg><span>Individual report</span></a>
-      <a href="#/reports/statistical" data-nav="statistical"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Statistical report</span></a>
-      <a href="#/reports/all-incidents" data-nav="allreports"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-report"/></svg><span>All incident reports</span></a>
-      <a href="#/reports/turnover" data-nav="turnover"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly turnover</span></a>
-      <a href="#/reports/monthly" data-nav="monthly"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Monthly incidents</span></a>
-      <a href="#/due" data-nav="due"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-alert"/></svg><span>The next 60 days</span></a>
-      <a href="#/export" data-nav="export"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg><span>Yearly export</span></a>
+      <div class="nav-group" data-group="outputs">
+              <button class="nav-head" type="button" data-nav-toggle="outputs" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-chart"/></svg><span>Outputs</span><i class="nav-caret" aria-hidden="true"></i></button>
+              <div class="nav-sub">
+                <div class="nav-sub-title">Security Operation</div>
+                <a href="#/reports/all-incidents" data-nav="allreports">All incident reports</a>
+                <a href="#/reports/monthly" data-nav="monthly">Monthly incidents</a>
+                <a href="#/reports/inventory" data-nav="inventory">General inventory report</a>
+                <a href="#/reports/statistical" data-nav="statistical">Statistical report</a>
+                <div class="nav-sub-title">People management</div>
+                <a href="#/reports/turnover" data-nav="turnover">Monthly turnover</a>
+                <a href="#/due" data-nav="due">The next 60 days</a>
+                <a href="#/reports/individual" data-nav="individual">Individual report</a>
+                <div class="nav-sub-title">Risk Management</div>
+                <a href="#/reports/risk" data-nav="riskreport">Risk report</a>
+                <div class="nav-sub-title">General</div>
+                <a href="#/export" data-nav="export">Yearly export</a>
+              </div>
+            </div>
     </nav>
 
     <div class="env">
@@ -160,9 +168,9 @@
 <script src="assets/due.js?v=4"></script>
 <script src="assets/inspections.js?v=2"></script>
 <script src="assets/people.js?v=5"></script>
-<script src="assets/riskreg.js?v=3"></script>
+<script src="assets/riskreg.js?v=4"></script>
 <script src="assets/annual.js?v=2"></script>
-<script src="assets/app.js?v=143"></script>
+<script src="assets/app.js?v=144"></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function () {
