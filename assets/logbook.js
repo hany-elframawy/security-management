@@ -488,6 +488,7 @@
       '<div class="full"><label>Task</label><input class="inp" id="ht-task"></div>' +
       '<div><label>Owner</label><input class="inp" id="ht-owner" placeholder="Officer name"></div>' +
       '<div><label>Deadline date</label><input class="inp" id="ht-deadline" placeholder="2027-01-02"></div>' +
+      '<div><label>Zone</label><select class="inp" id="ht-zone"><option value="">Whole site</option></select></div>' +
       '<div class="full"><label>Description</label><textarea class="inp" id="ht-desc" rows="2"></textarea></div>' +
       '<div class="full"><label>Special notes</label><textarea class="inp" id="ht-notes" rows="2"></textarea></div></div>' +
       '<div class="lb-actions"><button class="btn btn-accent" data-lb="save-task">Save task</button>' +
@@ -504,12 +505,24 @@
     }
     var s = sess() || {};
     req('handover_tasks', { method: 'POST', prefer: 'return=minimal', body: [{
-      task: g('ht-task'), owner_name: g('ht-owner'), description: g('ht-desc'),
+      task: g('ht-task'), owner_name: g('ht-owner'), description: g('ht-desc'), zone_id: g('ht-zone') || null,
       deadline_date: g('ht-deadline'), special_notes: g('ht-notes'), status: 'pending',
       origin_day: iso(ns.day), origin_shift: ns.shift.code,
       responsible_day: iso(ns.day), responsible_shift: ns.shift.code,
       created_by_name: s.name || ''
     }] }).then(loadHandover).catch(function (e) { state.err = e.message; paint(renderHandover()); });
+  }
+
+  /* The zones a handover can cover, read once and dropped into the form. */
+  function fillZones() {
+    var sel = document.getElementById('ht-zone');
+    if (!sel || sel.getAttribute('data-filled') === 'yes') return;
+    req('locations?select=id,name&order=name.asc').then(function (rows) {
+      sel.innerHTML = '<option value="">Whole site</option>' + (rows || []).map(function (l) {
+        return '<option value="' + l.id + '">' + (l.name || l.id) + '</option>';
+      }).join('');
+      sel.setAttribute('data-filled', 'yes');
+    }).catch(function () { /* the whole-site option stays */ });
   }
 
   function closeTask(id) {
@@ -751,7 +764,11 @@
     else if (act === 'reopen') { reopenShift(); }
     else if (act === 'print') { window.print(); }
     else if (act === 'review') { reviewShift(b.getAttribute('data-id'), b.getAttribute('data-to')); }
-    else if (act === 'new-task') { var f = document.getElementById('lb-new'); if (f) f.hidden = false; }
+    else if (act === 'new-task') {
+      var f = document.getElementById('lb-new');
+      if (f) f.hidden = false;
+      fillZones();
+    }
     else if (act === 'cancel-task') { var g = document.getElementById('lb-new'); if (g) g.hidden = true; }
     else if (act === 'save-task') { saveTask(); }
     else if (act === 'close-task') { closeTask(b.getAttribute('data-id')); }
