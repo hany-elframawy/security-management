@@ -61,3 +61,6 @@ as $$
 $$;
 
 grant execute on function public.smao_find_companies(text, int) to authenticated;
+
+grant select, insert, update on public.companies to authenticated;
+grant select, insert on public.person_events to authenticated;
