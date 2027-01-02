@@ -106,7 +106,7 @@
         ? '<div class="table-wrap"><table class="data"><thead><tr><th>Inspected</th><th>Next due</th><th>Area</th>' +
           '<th>Subject and findings</th><th>Kind</th><th>Inspector</th><th>Result</th></tr></thead><tbody>' +
           rows + '</tbody></table></div>'
-        : '<p class="muted">No inspections in the register yet.</p>');
+        : '<p class="muted" hidden>No inspections in the register yet.</p>');
 
     return (state.err ? '<p style="color:#991b1b;font-size:13px"><strong>Nothing was saved.</strong> ' + esc(state.err) + '</p>' : '') +
       (state.msg ? '<p style="color:#166534;font-size:13px">' + esc(state.msg) + '</p>' : '') +
@@ -129,7 +129,7 @@
 
   function formHtml() {
     return '<section class="card"><div class="card-head"><div><h2>New inspection</h2>' +
-      '<div class="sub">The date it was done, and the date the next one is due</div></div></div>' +
+      '<div class="sub" hidden>The date it was done, and the date the next one is due</div></div></div>' +
       '<div class="card-body"><div class="grid2">' +
         field('ins-date', 'Date of the inspection', 'A calendar day, 2027-01-31.', 'date') +
         field('ins-next', 'Next inspection due', 'Leave it empty if no next date is set yet.', 'date') +
@@ -183,7 +183,7 @@
     return {
       title: 'Inspections',
       html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Inspections</h1>' +
-        '<p class="lede">Every inspection on site, with the date it was done and the date the next one is due.</p></div></div>' +
+        '<p class="lede" hidden>Every inspection on site, with the date it was done and the date the next one is due.</p></div></div>' +
         '<div id="ins-root"><section class="card"><div class="card-body"><p>Reading the register…</p></div></section></div>',
       actions: ''
     };
