@@ -191,7 +191,7 @@
         '<button class="btn btn-ghost" data-po="print">Print the list</button>' +
       '</div>' +
       '<section class="card"><div class="card-head"><div><h2>Search</h2>' +
-        '<div class="sub">By number, title, owner or a word in the text</div></div></div>' +
+        '<div class="sub" hidden>By number, title, owner or a word in the text</div></div></div>' +
         '<div class="card-body"><div class="po-tools">' +
           '<input class="inp" id="po-q" type="search" placeholder="POL-SEC-01, fire, evacuation…" value="' + esc(state.q) + '" aria-label="Search documents">' +
           (lk ? '' : '<select class="inp" id="po-kind" aria-label="Kind"><option value="all">Policies and procedures</option>' +
@@ -209,11 +209,11 @@
           '<span class="small muted">' + shown.length + ' of ' + docs.length + '</span>' +
         '</div></div></section>' +
       '<section class="card"><div class="card-head"><div><h2>Documents</h2>' +
-        '<div class="sub">Newest revision of each number</div></div>' +
+        '<div class="sub" hidden>Newest revision of each number</div></div>' +
         '<div class="right">' + (canEdit() ? '<span class="chip ok">You can write here</span>' : '<span class="chip">Read only</span>') + '</div></div>' +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Number</th><th>Title</th><th>Owner</th>' +
         '<th>Next review</th><th>Revision</th><th>Status</th><th class="num">Have read</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="small muted">A draft is yours until it is approved. Approving needs the Operations Manager and then the Executive Director.</span></div></section>';
+        '<div class="card-foot" hidden><span class="small muted" hidden>A draft is yours until it is approved. Approving needs the Operations Manager and then the Executive Director.</span></div></section>';
   }
 
   /* Today and today plus sixty, as calendar days on the site's clock. */
@@ -308,7 +308,7 @@
       : d.status === 'superseded' ? 'Superseded by a later revision. Kept for the record.'
       : 'Draft. Nobody has signed.';
     return '<section class="card po-approve"><div class="card-head"><div><h2>Approval</h2>' +
-      '<div class="sub">Both signatures are needed before a document is in force</div></div></div>' +
+      '<div class="sub" hidden>Both signatures are needed before a document is in force</div></div></div>' +
       '<div class="card-body"><div class="po-sigs">' +
         sig('Prepared by', 'Name and title', d.prepared_name, d.prepared_title, d.prepared_at) +
         sig('Approved by, level 1', 'Operations Manager', d.om_name, d.om_title, d.om_at) +
@@ -330,7 +330,7 @@
             return '<tr><td><strong>' + esc(a.person_name) + '</strong></td><td>' + esc(a.role || '—') + '</td>' +
               '<td class="mono">' + esc(a.person_code || '—') + '</td><td class="muted">' + P.stamp(a.acknowledged_at) + '</td></tr>';
           }).join('') + '</tbody></table></div>'
-        : '<div class="card-body"><p class="muted">Nobody has recorded reading this revision yet.</p></div>') +
+        : '<div class="card-body"><p class="muted" hidden>Nobody has recorded reading this revision yet.</p></div>') +
       '</section>';
   }
 
@@ -362,7 +362,7 @@
         '<div class="right">' + P.chip(d.status) + '</div></div>' +
         '<div class="card-body po-body">' + bodyHtml + '</div></section>' +
       (steps.length
-        ? '<section class="card"><div class="card-head"><div><h2>Steps</h2><div class="sub">Numbered, in the order they are carried out</div></div></div>' +
+        ? '<section class="card"><div class="card-head"><div><h2>Steps</h2><div class="sub" hidden>Numbered, in the order they are carried out</div></div></div>' +
           '<div class="card-body"><ol class="po-steps">' + steps.map(function (s) { return '<li>' + esc(s.text) + '</li>'; }).join('') + '</ol></div></section>'
         : (d.kind === 'procedure'
           ? '<section class="card"><div class="card-body"><p class="muted">This procedure has no steps yet. ' +
@@ -394,7 +394,7 @@
         (isProc ? field('Serves which policy', 'pof-parent', '', { select: parentOpts, wide: true }) : '') +
         '<div class="fld wide"><label class="f-lbl" for="po-docx">Fill the text from a Word file</label>' +
           '<input class="inp" id="po-docx" type="file" accept=".docx">' +
-          '<p class="f-hint">Choose a .docx and its text lands in the box below, ready to edit. Nothing is uploaded anywhere: the file is read in this page.</p></div>' +
+          '<p class="f-hint" hidden>Choose a .docx and its text lands in the box below, ready to edit. Nothing is uploaded anywhere: the file is read in this page.</p></div>' +
         field('Text', 'pof-text', d ? d.body : '', { area: true, rows: 14, wide: true, hint: 'Paste the policy or procedure here, or let the Word file fill it' }) +
         (isProc ? field('Steps', 'pof-steps', stepText, { area: true, rows: 8, wide: true, hint: 'One step per line. They are numbered in the order written.' }) : '') +
       '</div>' +
