@@ -808,8 +808,8 @@
     if (act === 'add-entry') { addEntry(); }
     else if (act === 'submit') { submitShift(); }
     else if (act === 'reopen') { reopenShift(); }
-    else if (act === 'edit-entry') { state.editing = el.getAttribute('data-id'); state.msg = ''; state.err = ''; paint(renderShift()); }
-    else if (act === 'del-entry') { deleteEntry(el.getAttribute('data-id')); }
+    else if (act === 'edit-entry') { state.editing = b.getAttribute('data-id'); state.msg = ''; state.err = ''; paint(renderShift()); }
+    else if (act === 'del-entry') { deleteEntry(b.getAttribute('data-id')); }
     else if (act === 'cancel-edit') { state.editing = null; paint(renderShift()); }
     else if (act === 'print') { window.print(); }
     else if (act === 'review') { reviewShift(b.getAttribute('data-id'), b.getAttribute('data-to')); }
