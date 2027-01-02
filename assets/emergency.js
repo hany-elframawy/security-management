@@ -41,7 +41,7 @@
   function canEdit() { var r = (sess() || {}).role; return r === 'security_manager' || r === 'administrator' || r === 'deputy_security_manager'; }
   /* A plan is approved by the Security Manager or the Administrator. */
   function canApprove() { var r = (sess() || {}).role; return r === 'security_manager' || r === 'administrator'; }
-  function approverChip() { return '<span class="chip">Approver: Security Manager</span>'; }
+  function approverName() { return 'Security Manager'; }
 
   function css() {
     if (document.getElementById('em-style')) return;
@@ -122,8 +122,9 @@
       '<section class="card"><div class="card-head"><div><h2>' + esc(p.zone_name) + ' · emergency plan</h2>' +
         '<div class="sub">' + (p.status === 'approved' ? 'Approved by ' + esc(p.approved_by || '') + ' on ' + stamp(p.approved_at) : 'Draft, not approved') +
         ' · reviewed ' + day(p.reviewed_on) + '</div></div>' +
-        '<div class="right">' + (p.status === 'approved' ? '' : approverChip()) + '</div></div>' +
+        '</div>' +
         '<div class="card-body">' +
+          (p.status === 'approved' ? '' : '<div class="em-row"><span class="k">Approver</span><span class="v">' + esc(approverName()) + '</span></div>') +
           '<div class="em-row"><span class="k">Emergency exits</span><span class="v">' + esc(p.exits || '—') + '</span></div>' +
           '<div class="em-row"><span class="k">Evacuation route</span><span class="v">' + esc(p.route || '—') + '</span></div>' +
           '<div class="em-row"><span class="k">Assembly point</span><span class="v">' + esc(p.assembly || '—') + '</span></div>' +
