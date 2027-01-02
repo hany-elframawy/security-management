@@ -534,9 +534,6 @@
       html: subBand('Audits', a.number, a.area || '') +
         pageHead('Audit ' + a.number, 'Auditor ' + (a.auditor_name || '—') + ' · ' + day(a.audit_date) +
           ' · ' + (cl ? cl.name : 'no checklist'), actions) +
-        '<div class="card" style="margin-bottom:16px"><div class="card-body"><div class="small">' +
-        '<b>This audit reads the records; it does not repeat the inspection.</b> Each item names the record it verifies and shows how many there are. ' +
-        'A failed item becomes a finding with an owner, a date and a re-check, and the audit cannot close until every finding has one.</div></div></div>' +
         actionCard + scoreCard + recordCard + table + resultCard + findingsCard + auditSheet(a, cl, items, res, finds)
     };
   }
