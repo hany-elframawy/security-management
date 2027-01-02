@@ -3749,7 +3749,9 @@
 
   function viewPeople(params) {
     if (!window.SMAO_PEOPLE) return { title: 'People', html: '<section class="card"><div class="card-body"><p>The register could not load.</p></div></section>' };
-    return params && params[1] ? window.SMAO_PEOPLE.viewPerson(params[1]) : window.SMAO_PEOPLE.viewList();
+    var rest = params && params[1] ? params[1] : '';
+    if (/\/edit$/.test(rest)) return window.SMAO_PEOPLE.viewPersonEdit(rest.replace(/\/edit$/, ''));
+    return rest ? window.SMAO_PEOPLE.viewPerson(rest) : window.SMAO_PEOPLE.viewList();
   }
 
   /* The yearly export lives in assets/annual.js. */
