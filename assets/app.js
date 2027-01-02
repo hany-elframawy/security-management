@@ -3749,7 +3749,8 @@
 
   function viewPeople(params) {
     if (!window.SMAO_PEOPLE) return { title: 'People', html: '<section class="card"><div class="card-body"><p>The register could not load.</p></div></section>' };
-    var rest = params && params[1] ? params[1] : '';
+    /* The route hands over the path with its leading slash: the id starts after it. */
+    var rest = String((params && params[1]) || '').replace(/^\//, '');
     if (/\/edit$/.test(rest)) return window.SMAO_PEOPLE.viewPersonEdit(rest.replace(/\/edit$/, ''));
     return rest ? window.SMAO_PEOPLE.viewPerson(rest) : window.SMAO_PEOPLE.viewList();
   }
