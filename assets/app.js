@@ -712,6 +712,35 @@
 
   /* The database. Every call carries the signed-in user's token, so the row
      level security rules decide what comes back and what may be written. */
+  /* No explanatory sentences on any screen: the heading, the column names, the
+     data and the buttons stay. A sentence under a heading, a field hint, an
+     information box and a closing note are taken off the screen. A message
+     about a save carries its own colour and is never touched. */
+  function stripProse(root) {
+    var box = root || document.getElementById('view');
+    if (!box || box.getAttribute('data-prose') === 'done') return;
+    var kill = box.querySelectorAll('.lede, .f-hint, .card-foot, .em-none, .notice');
+    Array.prototype.forEach.call(kill, function (el) { el.style.display = 'none'; });
+    var maybe = box.querySelectorAll('.sub, p');
+    Array.prototype.forEach.call(maybe, function (el) {
+      if (el.style.display === 'none') return;
+      var style = el.getAttribute('style') || '';
+      if (style.indexOf('color') >= 0) return;
+      var t = (el.textContent || '').trim();
+      if (t.length > 45) el.style.display = 'none';
+    });
+  }
+  window.SMAO_STRIP = stripProse;
+  document.addEventListener('DOMContentLoaded', function () {
+    var box = document.getElementById('view');
+    if (!box || !window.MutationObserver) return;
+    var t = null;
+    new MutationObserver(function () {
+      window.clearTimeout(t);
+      t = window.setTimeout(function () { stripProse(box); }, 60);
+    }).observe(box, { childList: true, subtree: true });
+  });
+
   var DB = {
     rows: [],
     loaded: false,
