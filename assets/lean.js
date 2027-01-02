@@ -113,10 +113,10 @@
     return '<div class="sub-band"><span class="sub-k">Main category</span><span class="sub-v">Lean</span>' +
       '<span class="sub-code">' + esc(code) + '</span>' +
       '<span class="sub-k">Subcategory</span><span class="sub-v">' + esc(sub) + '</span>' +
-      (note ? '<span class="sub-main">' + esc(note) + '</span>' : '') + '</div>';
+      '' + '</div>';
   }
   function pageHead(title, sub, actions) {
-    return '<div class="page-head"><div><h1>' + esc(title) + '</h1><p class="muted">' + esc(sub) + '</p></div>' +
+    return '<div class="page-head"><div><h1>' + esc(title) + '</h1></div>' +
       '<div class="actions">' + (actions || '') + '</div></div>';
   }
   function fld(label, control, required) {
@@ -152,7 +152,7 @@
     var thisWeek = state.fiveS[0];
     var tile = function (href, title, desc, chip) {
       return '<a class="tile" href="' + href + '"><div class="tile-top"><span class="tile-t">' + esc(title) + '</span>' + (chip || '') + '</div>' +
-        '<p class="tile-d">' + esc(desc) + '</p></a>';
+        '</a>';
     };
     return {
       title: 'Lean',
@@ -202,7 +202,7 @@
         '<th>Code</th><th>Measure</th><th class="num">Now, live</th><th class="num">Target</th>' +
         '<th class="num">Last recorded</th><th>Where it comes from</th><th>Record a reading</th>' +
         '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="chip">A reading is kept with its date, so the board shows movement, not only today</span></div></div></div>'
+        '<div class="card-foot" hidden><span class="chip">A reading is kept with its date, so the board shows movement, not only today</span></div></div></div>'
     };
   }
 
@@ -301,7 +301,7 @@
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
         '<th>Item</th><th>Zone</th><th>Owner</th><th>Date</th><th class="num">Before</th><th class="num">After</th><th>Status</th><th>Close it</th>' +
         '</tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="muted">Nothing on this register yet.</td></tr>') + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="chip">A closed item keeps its number: that is what makes the section worth reading</span></div></div></div>'
+        '<div class="card-foot" hidden><span class="chip">A closed item keeps its number: that is what makes the section worth reading</span></div></div></div>'
     };
   }
 
