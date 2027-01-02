@@ -13,7 +13,7 @@
 
   var state = {
     items: [], stock: [], requests: [], lines: [], receipts: [], rlines: [],
-    issues: [], returns: [], budget: [], loaded: false, busy: false,
+    issues: [], returns: [], manpower: [], budget: [], loaded: false, busy: false,
     err: '', msg: '', edit: null, showItem: false
   };
 
@@ -67,11 +67,12 @@
       q('supply_receipt_lines?select=*'),
       q('supply_issues?select=*&order=issued_on.desc'),
       q('supply_returns?select=*&order=returned_on.desc'),
-      q('budget_lines?select=*')
+      q('budget_lines?select=*'),
+      q('manpower_people?select=code,sn,first_name,middle_name,family_name,role,resigned_on&order=sn.asc')
     ]).then(function (r) {
       state.items = r[0] || []; state.stock = r[1] || []; state.requests = r[2] || [];
       state.lines = r[3] || []; state.receipts = r[4] || []; state.rlines = r[5] || [];
-      state.issues = r[6] || []; state.returns = r[7] || []; state.budget = r[8] || [];
+      state.issues = r[6] || []; state.returns = r[7] || []; state.budget = r[8] || []; state.manpower = r[9] || [];
       state.loaded = true;
       state.err = '';
       return true;
@@ -938,6 +939,21 @@
     };
   }
 
+  /* The people come from the manpower register: the name and the employee
+     number, so a name on an issue is always one of the register's people. */
+  function personOptions() {
+    var rows = (state.manpower || []).slice().sort(function (a, b) {
+      return String(a.code).localeCompare(String(b.code));
+    });
+    var name = function (p) {
+      return [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ');
+    };
+    return '<option value="">— choose a person —</option>' + rows.map(function (p) {
+      return '<option value="' + esc(p.code) + '" data-name="' + esc(name(p)) + '" data-role="' + esc(p.role || '') + '">' +
+        esc(p.code + ' · ' + name(p)) + (p.resigned_on ? ' · left' : '') + '</option>';
+    }).join('');
+  }
+
   function issueForm() {
     var itemOpts = '<option value="">— choose an item —</option>' + state.items.map(function (x) {
       return '<option value="' + esc(x.id) + '">' + esc(x.code + ' · ' + x.name) + '</option>';
@@ -945,7 +961,7 @@
     return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Issue an item</h2>' +
       '<div class="right"><button class="btn btn-primary btn-sm" data-sc="issue-save">Issue</button></div></div>' +
       '<div class="card-body"><div class="f-grid">' +
-      fld('Person', '<input class="inp" id="sc-is-person" autocomplete="off" data-person-picker="1" placeholder="Start typing a name">') +
+      fld('Person', '<select class="inp" id="sc-is-person">' + personOptions() + '</select>', true) +
       fld('Item', '<select class="inp" id="sc-is-item">' + itemOpts + '</select>') +
       fld('Size', '<input class="inp" id="sc-is-size" placeholder="L, 34, XL…">') +
       fld('Quantity', '<input class="inp" id="sc-is-qty" type="number" min="1" step="1" value="1">') +
@@ -956,18 +972,20 @@
 
   function saveIssue() {
     var person = document.getElementById('sc-is-person') || {};
+    var personOpt = person.options && person.selectedIndex >= 0 ? person.options[person.selectedIndex] : null;
+    var personName = personOpt ? (personOpt.getAttribute('data-name') || '') : '';
     var itemId = (document.getElementById('sc-is-item') || {}).value || '';
     var size = (document.getElementById('sc-is-size') || {}).value || '';
     var qty = Number((document.getElementById('sc-is-qty') || {}).value || 1);
     var on = (document.getElementById('sc-is-on') || {}).value || todayKey();
     var due = (document.getElementById('sc-is-due') || {}).value || null;
-    if (!person.value || !person.value.trim()) { window.alert('An issue names a person.'); return; }
+    if (!person.value) { window.alert('An issue names a person from the manpower register.'); return; }
     if (!itemId) { window.alert('Choose the item being issued.'); return; }
     var it = itemById(itemId) || {};
     var row = {
       item_id: itemId, item_code: it.code || '', item_name: it.name || '', size: size || '',
-      qty: qty, issued_on: on, replacement_due: due, person_name: person.value.trim(),
-      person_id: person.getAttribute('data-person-id') || null, created_by_name: me()
+      qty: qty, issued_on: on, replacement_due: due, person_name: personName,
+      person_code: person.value, person_id: null, created_by_name: me()
     };
     /* The name is saved first, so a search that fails never swallows the issue;
        the link to the register is added after it, when the name resolves. */
