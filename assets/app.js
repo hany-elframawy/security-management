@@ -723,10 +723,8 @@
     Array.prototype.forEach.call(kill, function (el) { el.style.display = 'none'; });
     var heads = box.querySelectorAll('h1');
     Array.prototype.forEach.call(heads, function (el, i) { if (i > 0) el.style.display = 'none'; });
-    var chips = box.querySelectorAll('.chip');
-    Array.prototype.forEach.call(chips, function (el) {
-      if ((el.textContent || '').trim().length > 22) el.style.display = 'none';
-    });
+    /* A chip is a status, not a sentence: it stays on the screen however long
+       its label is, inside a table or outside one. */
     var maybe = box.querySelectorAll('p, div, span, h1, h2, h3, h4');
     Array.prototype.forEach.call(maybe, function (el) {
       if (el.style.display === 'none') return;
