@@ -322,11 +322,11 @@
     return window.SMAO_PAGED.controls(st, { label: 'people', placeholder: 'Search name, badge or employer' }) +
       '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Badge</th><th>Kind</th><th>Employer</th><th></th></tr></thead><tbody>' +
       st.rows.map(function (p) {
-        return '<tr><td><strong>' + esc(p.full_name) + '</strong></td>' +
+        return '<tr><td><a href="#/people/' + esc(p.id) + '"><strong>' + esc(p.full_name) + '</strong></a></td>' +
           '<td class="mono">' + esc(p.badge_no || '—') + '</td>' +
           '<td class="muted">' + esc(p.kind || '—') + '</td>' +
           '<td class="muted">' + esc(p.employer || '—') + '</td>' +
-          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/people/' + esc(p.id) + '">History</a></td></tr>';
+          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/people/' + esc(p.id) + '">Open</a></td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -379,8 +379,78 @@
       title: 'Person history',
       html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Person history</h1>' +
         '<p class="lede">Every incident and every log entry recorded against this person, newest first.</p></div>' +
-        '<div class="actions"><a class="btn btn-ghost" href="#/people">Everyone</a></div></div>' +
+        '<div class="actions">' + (canEditPerson()
+          ? '<a class="btn btn-accent" href="#/people/' + encodeURIComponent(id) + '/edit">Edit</a>' : '') +
+          '<a class="btn btn-ghost" href="#/people">Everyone</a></div></div>' +
         '<div id="pp-root"><section class="card"><div class="card-body"><p>Reading the history…</p></div></section></div>',
+      actions: ''
+    };
+  }
+
+  /* Who may change a person's own record. */
+  function canEditPerson() {
+    var s = sess() || {};
+    return ['security_manager', 'administrator', 'deputy_security_manager'].indexOf(s.role) >= 0;
+  }
+
+  /* The person's own record, open for a change. The record page reads; this
+     page is the only one that writes. */
+  function personFormHtml(p) {
+    function f(id, label, val) {
+      return '<div class="fld"><label class="f-lbl" for="' + id + '">' + label + '</label>' +
+        '<input class="inp" id="' + id + '" value="' + esc(val == null ? '' : val) + '"></div>';
+    }
+    return '<section class="card"><div class="card-body"><div class="grid2">' +
+      f('pv-name', 'Name', p.full_name) + f('pv-badge', 'Badge', p.badge_no) +
+      f('pv-kind', 'Kind', p.kind) + f('pv-employer', 'Employer', p.employer) +
+      f('pv-phone', 'Phone', p.phone) + f('pv-staff', 'Staff code', p.staff_code) +
+      '</div>' +
+      '<div class="fld"><label class="f-lbl" for="pv-notes">Notes</label>' +
+        '<textarea class="inp" id="pv-notes" rows="4">' + esc(p.notes || '') + '</textarea></div>' +
+      '<div class="k-actions"><button class="btn btn-accent" id="pv-save">Save changes</button>' +
+        '<a class="btn btn-ghost" href="#/people/' + encodeURIComponent(p.id) + '">Cancel</a>' +
+        '<span class="small" id="pv-msg"></span></div></div></section>';
+  }
+
+  function wirePersonForm(id) {
+    var b = document.getElementById('pv-save');
+    if (!b) return;
+    b.addEventListener('click', function () {
+      var val = function (i) { var e = document.getElementById(i); return e ? e.value : ''; };
+      var body = {
+        full_name: val('pv-name'), badge_no: val('pv-badge'), kind: val('pv-kind'),
+        employer: val('pv-employer'), phone: val('pv-phone'), staff_code: val('pv-staff'),
+        notes: val('pv-notes')
+      };
+      var m = document.getElementById('pv-msg');
+      if (!String(body.full_name).trim()) { if (m) m.textContent = 'A name is needed.'; return; }
+      b.disabled = true;
+      req('people?id=eq.' + encodeURIComponent(id), { method: 'PATCH', prefer: 'return=minimal', body: body })
+        .then(function () { location.hash = '#/people/' + id; })
+        .catch(function (e) {
+          b.disabled = false;
+          if (m) m.textContent = 'Not saved: ' + e.message;
+        });
+    });
+  }
+
+  function viewPersonEdit(id) {
+    window.setTimeout(function () {
+      req('people?select=*&id=eq.' + encodeURIComponent(id)).then(function (r) {
+        var p = (r || [])[0] || null;
+        if (!p) { paint('<section class="card"><div class="card-body"><p>That person is not in the register.</p></div></section>'); return; }
+        paint(canEditPerson() ? personFormHtml(p)
+          : '<section class="card"><div class="card-body"><p>Your role cannot change this record.</p></div></section>');
+        wirePersonForm(id);
+      }).catch(function (e) {
+        paint('<section class="card"><div class="card-body"><p>The record could not be read: ' + esc(e.message) + '</p></div></section>');
+      });
+    }, 0);
+    return {
+      title: 'Edit person',
+      html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Edit person</h1></div>' +
+        '<div class="actions"><a class="btn btn-ghost" href="#/people/' + encodeURIComponent(id) + '">Back to the record</a></div></div>' +
+        '<div id="pp-root"><section class="card"><div class="card-body"><p>Reading the record…</p></div></section></div>',
       actions: ''
     };
   }
@@ -425,6 +495,6 @@
   window.SMAO_PEOPLE = {
     attachAll: attachAll, resolve: resolve, record: record, register: register,
     resolveCompany: resolveCompany, registerCompany: registerCompany,
-    viewList: viewList, viewPerson: viewPerson
+    viewList: viewList, viewPerson: viewPerson, viewPersonEdit: viewPersonEdit
   };
 })();
