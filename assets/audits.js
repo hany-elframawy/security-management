@@ -609,7 +609,10 @@
         '<td class="num">' + (i.weight == null ? '—' : i.weight) + '</td>' +
         '<td class="num">' + (i.records == null ? '—' : i.records) + '</td>' +
         '<td class="num"><b>' + (i.score == null ? '—' : i.score) + '</b></td>' +
-        '<td>' + (i.missing ? '<span class="flag warn">' + esc(i.missing) + '</span>' : '<span class="chip ok">recorded</span>') + '</td></tr>';
+        '<td>' + (i.score === 100 ? '<span class="chip ok">Done</span>'
+          : i.score === 0 ? '<span class="flag warn">Not done</span>'
+          : '<span class="chip">—</span>') +
+          (i.missing ? '<div class="small muted">' + esc(i.missing) + '</div>' : '') + '</td></tr>';
     }).join('');
     return {
       title: 'Self audit ' + monthName(r.month) + ' ' + r.year,
