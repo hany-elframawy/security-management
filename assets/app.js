@@ -2443,13 +2443,18 @@
       '.oc-officers{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:560px}' +
       '.oc-node.is-officer{min-width:142px;max-width:168px;padding:6px 9px}' +
       '.oc-node.is-officer .n{font-size:11.5px}' +
+      /* Day work is not one of the three 24-hour shifts: its cards carry their
+         own colour so they stand out in the chart. */
+      '.oc-node.is-day{border:2px solid #0e7490;background:#ecfeff}' +
+      '.oc-node.is-day .n{color:#0e7490}' +
+      '.oc-node.is-day .c{background:#0e7490;color:#fff}' +
       '.oc-out{margin-top:18px}' +
       '@media print{@page{size:A3 landscape;margin:10mm}.oc-tools{display:none}.oc-scroll{overflow:visible;border:none;padding:0}.oc-zoom{transform:none!important}}' +
       '</style>';
 
     function hNode(p, opts) {
       opts = opts || {};
-      var cls = 'oc-node' + (opts.cls ? ' ' + opts.cls : '');
+      var cls = 'oc-node' + (opts.cls ? ' ' + opts.cls : '') + (p.shift_code === 'DAY' ? ' is-day' : '');
       var shift = p.shift_code ? '<span class="c">' + esc(shiftLabelOf(p.shift_code)) + '</span>' : '';
       var susp = p.status === 'suspended' ? '<span class="c" style="background:#fef3c7;color:#92400e">Suspended</span>' : '';
       return '<div class="' + cls + '">' +
