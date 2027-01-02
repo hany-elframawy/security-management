@@ -68,11 +68,12 @@
       q('supply_issues?select=*&order=issued_on.desc'),
       q('supply_returns?select=*&order=returned_on.desc'),
       q('budget_lines?select=*'),
-      q('manpower_people?select=code,sn,first_name,middle_name,family_name,role,resigned_on&order=sn.asc')
+      q('manpower_people?select=code,sn,first_name,middle_name,family_name,role,resigned_on&order=sn.asc'),
+      q('store_locations?select=*&order=code.asc')
     ]).then(function (r) {
       state.items = r[0] || []; state.stock = r[1] || []; state.requests = r[2] || [];
       state.lines = r[3] || []; state.receipts = r[4] || []; state.rlines = r[5] || [];
-      state.issues = r[6] || []; state.returns = r[7] || []; state.budget = r[8] || []; state.manpower = r[9] || [];
+      state.issues = r[6] || []; state.returns = r[7] || []; state.budget = r[8] || []; state.manpower = r[9] || []; state.stores = r[10] || [];
       state.loaded = true;
       state.err = '';
       return true;
@@ -173,6 +174,31 @@
     return state.stock.filter(function (s) { return s.item_id === itemId && (s.size || '') === (size || ''); })[0] || null;
   }
   function onHand(itemId, size) { var r = stockRow(itemId, size); return r ? Number(r.on_hand) : 0; }
+
+  /* A store is chosen where the stock moves: on a receipt, an issue and a
+     return. The stock row is kept per item, per size and per store, so the
+     same item in Store A and Store B is two counts, not one. */
+  function stores() { return state.stores || []; }
+  function storeName(code) {
+    var s = stores().filter(function (x) { return x.code === code; })[0];
+    return s ? s.name : (code ? 'Store ' + code : 'No store');
+  }
+  function storeOptions(sel) {
+    return '<option value="">— no store —</option>' + stores().map(function (s) {
+      return '<option value="' + esc(s.code) + '"' + (sel === s.code ? ' selected' : '') + '>' + esc(s.name) + '</option>';
+    }).join('');
+  }
+  function stockByStore() {
+    var map = {};
+    state.stock.forEach(function (r) {
+      var k = r.item_id + '|' + (r.size || '');
+      if (!map[k]) map[k] = { item_id: r.item_id, size: r.size || '', by: {}, total: 0 };
+      var st = r.store_code || '';
+      map[k].by[st] = (map[k].by[st] || 0) + Number(r.on_hand || 0);
+      map[k].total += Number(r.on_hand || 0);
+    });
+    return map;
+  }
   /* every row the store holds: a real stock row, or an item that has a minimum
      and no stock row yet (which is zero, and therefore below its minimum) */
   function stockRows() {
@@ -636,6 +662,7 @@
         '<td><input class="inp" data-r="received" type="number" min="0" step="1" value="' + num(l.qty) + '"></td>' +
         '<td><input class="inp" data-r="damaged" type="number" min="0" step="1" value="0"></td>' +
         '<td class="num" data-r="tostock">' + num(l.qty) + '</td>' +
+        '<td><select class="inp" data-r="store">' + storeOptions('A') + '</select></td>' +
         '<td><input class="inp" data-r="note" placeholder="Short, torn, wrong size…"></td></tr>';
     }).join('');
     return {
@@ -658,7 +685,7 @@
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
         '<th style="width:34px">#</th><th>Item</th><th>Size</th><th class="num">Requested</th>' +
         '<th style="width:100px" class="num">Received</th><th style="width:100px" class="num">Damaged</th>' +
-        '<th class="num">To stock</th><th style="width:220px">Condition note</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<th class="num">To stock</th><th style="width:130px">Store</th><th style="width:220px">Condition note</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<div class="card-foot" hidden><span class="chip">To stock = received minus damaged. Stock changes when this receipt is saved.</span></div>' +
         '</div></div>'
     };
@@ -677,7 +704,8 @@
       var rec = Number((tr.querySelector('[data-r="received"]') || {}).value || 0);
       var dam = Number((tr.querySelector('[data-r="damaged"]') || {}).value || 0);
       var nt = (tr.querySelector('[data-r="note"]') || {}).value || '';
-      got.push({ line_id: lineId, received_qty: rec, damaged_qty: dam, condition_note: nt || null });
+      var st = (tr.querySelector('[data-r="store"]') || {}).value || '';
+      got.push({ line_id: lineId, received_qty: rec, damaged_qty: dam, condition_note: nt || null, store_code: st });
     });
     if (!got.length) { window.alert('There is nothing to receive on this request.'); return; }
     state.busy = true;
@@ -892,6 +920,138 @@
     };
   }
 
+
+  /* ---------------------------------------------------------- store inventory */
+  /* One inventory per store, and one for everything on site. A line that has
+     no store, a count below zero, an item below its minimum with nothing on
+     order, and a catalogue item never received are the four things a store
+     count misses, so they are listed rather than left to be noticed. */
+  function viewInventory() {
+    var byStore = stockByStore();
+    var keys = Object.keys(byStore);
+    var stList = stores();
+    var sumIn = function (code) {
+      var t = 0;
+      keys.forEach(function (k) { t += byStore[k].by[code] || 0; });
+      return t;
+    };
+    var itemOf = function (k) { return itemById(byStore[k].item_id) || {}; };
+    var sortedKeys = keys.sort(function (a, b) {
+      var x = itemOf(a), y = itemOf(b);
+      return String(x.code || '').localeCompare(String(y.code || '')) ||
+        String(byStore[a].size).localeCompare(String(byStore[b].size));
+    });
+
+    var storeCards = stList.map(function (s) {
+      var lines = sortedKeys.filter(function (k) { return (byStore[k].by[s.code] || 0) !== 0; });
+      var body = lines.map(function (k) {
+        var it = itemOf(k);
+        var q = byStore[k].by[s.code] || 0;
+        var min = Number(it.minimum || 0);
+        return '<tr><td class="mono">' + esc(it.code || '—') + '</td><td>' + esc(it.name || '—') + '</td>' +
+          '<td>' + esc(byStore[k].size || '—') + '</td><td class="num"><b>' + num(q) + '</b></td>' +
+          '<td class="num">' + num(min) + '</td>' +
+          '<td>' + (min && q < min ? flag('low', 'Below minimum') : '<span class="chip ok">At minimum</span>') + '</td></tr>';
+      }).join('');
+      return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>' + esc(s.name) + '</h2>' +
+        '<div class="right"><span class="chip">' + lines.length + ' lines</span>' +
+        '<span class="chip ok">' + num(sumIn(s.code)) + ' on hand</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Catalogue</th><th>Item</th><th>Size</th><th class="num">In this store</th><th class="num">Minimum</th><th>Status</th>' +
+        '</tr></thead><tbody>' +
+        (body || '<tr><td colspan="6" class="muted">Nothing is held in this store.</td></tr>') +
+        '</tbody></table></div></div></div>';
+    }).join('');
+
+    var noStore = sortedKeys.filter(function (k) { return (byStore[k].by[''] || 0) !== 0; });
+
+    var allRows = sortedKeys.map(function (k) {
+      var it = itemOf(k);
+      var min = Number(it.minimum || 0);
+      var cells = stList.map(function (s) {
+        var q = byStore[k].by[s.code] || 0;
+        return '<td class="num">' + (q ? num(q) : '—') + '</td>';
+      }).join('');
+      return '<tr><td class="mono">' + esc(it.code || '—') + '</td><td>' + esc(it.name || '—') + '</td>' +
+        '<td>' + esc(byStore[k].size || '—') + '</td>' + cells +
+        '<td class="num">' + ((byStore[k].by[''] || 0) ? num(byStore[k].by['']) : '—') + '</td>' +
+        '<td class="num"><b>' + num(byStore[k].total) + '</b></td><td class="num">' + num(min) + '</td></tr>';
+    }).join('');
+
+    /* the suggestions: what a store count misses */
+    var openReq = {};
+    state.requests.forEach(function (r) {
+      if (r.status === 'sent_to_hq' || r.status === 'approved') openReq[r.id] = true;
+    });
+    var onOrder = {};
+    state.lines.forEach(function (l) {
+      if (openReq[l.request_id]) onOrder[l.item_id + '|' + (l.size || '')] = true;
+    });
+    var sug = [];
+    noStore.forEach(function (k) {
+      var it = itemOf(k);
+      sug.push(['No store', esc(it.code || '') + ' · ' + esc(it.name || '') + (byStore[k].size ? ' · ' + esc(byStore[k].size) : '') +
+        ' — ' + num(byStore[k].by['']) + ' on hand with no store', '#/supply/stock']);
+    });
+    sortedKeys.forEach(function (k) {
+      if (byStore[k].total < 0) {
+        var it = itemOf(k);
+        sug.push(['Count below zero', esc(it.code || '') + ' · ' + esc(it.name || '') + ' — ' + num(byStore[k].total) + ' on hand, recount it', '#/supply/stock']);
+      }
+    });
+    state.items.forEach(function (it) {
+      var min = Number(it.minimum || 0);
+      if (!min) return;
+      var total = 0, anyKey = false;
+      keys.forEach(function (k) { if (byStore[k].item_id === it.id) { total += byStore[k].total; anyKey = true; } });
+      if (total < min && !onOrder[it.id + '|']) {
+        sug.push(['Below minimum, nothing on order', esc(it.code) + ' · ' + esc(it.name) + ' — ' + num(total) + ' of ' + num(min) + ' minimum',
+          '#/supply/requests/new']);
+      }
+      if (!anyKey) {
+        sug.push(['Never received', esc(it.code) + ' · ' + esc(it.name) + ' — no stock line at all', '#/supply/requests/new']);
+      }
+    });
+    state.stock.forEach(function (r) {
+      if (!itemById(r.item_id)) {
+        sug.push(['Item not in the catalogue', 'A stock line points at an item that is no longer in the catalogue', '#/supply/stock']);
+      }
+    });
+    var sugHtml = sug.length
+      ? sug.map(function (x) {
+          return '<tr><td>' + flag('warn', esc(x[0])) + '</td><td>' + x[1] + '</td>' +
+            '<td><a class="btn btn-sm" href="' + x[2] + '">Open</a></td></tr>';
+        }).join('')
+      : '<tr><td colspan="3" class="muted">Nothing is missing.</td></tr>';
+
+    return {
+      title: 'Store inventory',
+      html: subBand('Store inventory', 'SUP-INV-01', 'One inventory per store, and one for everything on site') +
+        pageHead('Store inventory', '', '<button class="btn btn-sm" data-sc="print">Print</button>') +
+        printHead('Store inventory', day(todayKey())) +
+        '<div class="kpis">' +
+        kpi('Stores', stList.length, stList.map(function (s) { return s.name; }).join(' · ')) +
+        kpi('Lines held', keys.length, 'item and size') +
+        kpi('On site, all stores', keys.reduce(function (a, k) { return a + byStore[k].total; }, 0), 'every store together') +
+        kpi('No store', noStore.length, noStore.length ? 'to be allocated' : 'all allocated') +
+        '</div>' +
+        storeCards +
+        '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>All stored items</h2>' +
+        '<div class="right"><span class="chip">' + keys.length + ' lines</span><span class="chip">Showing every row — no cap</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Catalogue</th><th>Item</th><th>Size</th>' +
+        stList.map(function (s) { return '<th class="num">' + esc(s.name) + '</th>'; }).join('') +
+        '<th class="num">No store</th><th class="num">Total</th><th class="num">Minimum</th>' +
+        '</tr></thead><tbody>' +
+        (allRows || '<tr><td colspan="' + (6 + stList.length) + '" class="muted">Nothing is held yet.</td></tr>') +
+        '</tbody></table></div></div></div>' +
+        '<div class="card"><div class="card-head"><h2>Suggestions</h2>' +
+        '<div class="right">' + (sug.length ? flag('warn', sug.length + ' to look at') : '<span class="chip ok">Nothing to look at</span>') + '</div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>What</th><th>Where</th><th></th></tr></thead><tbody>' + sugHtml + '</tbody></table></div></div></div>'
+    };
+  }
+
   /* ------------------------------------------------------------- issued */
   function personHref(id) { return '#/people/' + encodeURIComponent(id); }
 
@@ -966,6 +1126,7 @@
       fld('Quantity', '<input class="inp" id="sc-is-qty" type="number" min="1" step="1" value="1">') +
       fld('Issued on', '<input class="inp" id="sc-is-on" type="date" value="' + esc(todayKey()) + '">') +
       fld('Replacement due', '<input class="inp" id="sc-is-due" type="date">') +
+      fld('Store', '<select class="inp" id="sc-is-store">' + storeOptions('A') + '</select>') +
       '</div></div></div>';
   }
 
@@ -984,6 +1145,7 @@
     var row = {
       item_id: itemId, item_code: it.code || '', item_name: it.name || '', size: size || '',
       qty: qty, issued_on: on, replacement_due: due, person_name: personName,
+      store_code: (document.getElementById('sc-is-store') || {}).value || '',
       person_code: person.value, person_id: null, created_by_name: me()
     };
     /* The name is saved first, so a search that fails never swallows the issue;
@@ -1276,6 +1438,7 @@
     if ((m = path.match(/^\/supply\/receipts\/([^\/]+)$/))) return done(viewReceipt(m[1]));
     if (path === '/supply/receipts') return done(viewReceipts());
     if (path === '/supply/stock') return done(viewStock());
+    if (path === '/supply/inventory') return done(viewInventory());
     if (path === '/supply/issued') return done(viewIssued());
     if (path === '/supply/returns') return done(viewReturns());
     if (path === '/supply/catalogue') return done(viewCatalogue());
