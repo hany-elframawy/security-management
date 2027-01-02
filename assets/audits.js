@@ -943,7 +943,13 @@
   }
 
   /* --------------------------------------------------------------- routing */
-  function done(out) { out.after = bindAll; return out; }
+  /* The page's own work runs too: a view that reads one record still gets its
+     read done after the buttons are wired. */
+  function done(out) {
+    var mine = out.after;
+    out.after = function () { bindAll(); if (mine) mine(); };
+    return out;
+  }
 
   function view(hash) {
     printCss();
