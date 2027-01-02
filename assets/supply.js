@@ -148,12 +148,11 @@
     return '<div class="sub-band"><span class="sub-k">Main category</span><span class="sub-v">Supply chain</span>' +
       '<span class="sub-code">' + esc(code) + '</span>' +
       '<span class="sub-k">Subcategory</span><span class="sub-v">' + esc(sub) + '</span>' +
-      (note ? '<span class="sub-main">' + esc(note) + '</span>' : '') + '</div>';
+      '' + '</div>';
   }
 
   function pageHead(title, sub, actions) {
-    return '<div class="page-head"><div><h1>' + esc(title) + '</h1>' +
-      (sub ? '<div class="page-sub">' + esc(sub) + '</div>' : '') + '</div>' +
+    return '<div class="page-head"><div><h1>' + esc(title) + '</h1></div>' +
       '<div class="actions">' + (actions || '') + '</div></div>';
   }
 
@@ -273,7 +272,7 @@
         '<th>Stocked</th><th class="num">Last price</th><th></th></tr></thead><tbody>' +
         (rows || '<tr><td colspan="8" class="muted">The catalogue is empty. Add the first item above.</td></tr>') +
         '</tbody></table></div>' +
-        '<div class="card-foot"><span class="chip">Sizes belong to the item, so a request and a receipt always name the same size</span></div>' +
+        '<div class="card-foot" hidden><span class="chip">Sizes belong to the item, so a request and a receipt always name the same size</span></div>' +
         '</div></div>'
     };
   }
@@ -339,7 +338,7 @@
         '<th>Number</th><th>Requester</th><th>Reason</th><th>Needed by</th><th class="num">Lines</th>' +
         '<th class="num">Total EGP</th><th>Status</th><th></th></tr></thead><tbody>' +
         requestRows() + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="chip">An approved request is a commitment in the budget, before anything is delivered</span></div>' +
+        '<div class="card-foot" hidden><span class="chip">An approved request is a commitment in the budget, before anything is delivered</span></div>' +
         '</div></div>'
     };
   }
@@ -403,7 +402,7 @@
         '<th style="width:34px">#</th><th>Item</th><th style="width:120px">Size</th><th style="width:90px" class="num">Qty</th>' +
         '<th style="width:120px" class="num">Unit price</th><th style="width:110px" class="num">Line total</th><th></th>' +
         '</tr></thead><tbody id="sc-lines">' + ls.map(lineRow).join('') + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="chip">Every line carries its catalogue code, so the receipt is compared to it</span></div>' +
+        '<div class="card-foot" hidden><span class="chip">Every line carries its catalogue code, so the receipt is compared to it</span></div>' +
         '</div></div>'
     };
   }
@@ -529,7 +528,7 @@
         '<li><span class="k">Committed by this request</span><span class="v">EGP ' + money(r.committed || total) + '</span></li>' +
         '<li><span class="k">Budget line committed in total</span><span class="v">EGP ' + money(bl && bl.committed) + '</span></li>' +
         '<li><span class="k">Written when</span><span class="v">' + stamp(r.approved_at) + '</span></li>' +
-        '</ul><div class="small muted" style="margin-top:8px">The commitment is written on approval, not when the invoice arrives.</div>' +
+        '</ul><div class="small muted" style="margin-top:8px" hidden>The commitment is written on approval, not when the invoice arrives.</div>' +
         '</div></div>'
       : '';
 
@@ -660,7 +659,7 @@
         '<th style="width:34px">#</th><th>Item</th><th>Size</th><th class="num">Requested</th>' +
         '<th style="width:100px" class="num">Received</th><th style="width:100px" class="num">Damaged</th>' +
         '<th class="num">To stock</th><th style="width:220px">Condition note</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="chip">To stock = received minus damaged. Stock changes when this receipt is saved.</span></div>' +
+        '<div class="card-foot" hidden><span class="chip">To stock = received minus damaged. Stock changes when this receipt is saved.</span></div>' +
         '</div></div>'
     };
   }
@@ -787,7 +786,7 @@
         '<th style="width:34px">#</th><th>Item</th><th>Size</th><th class="num">Requested</th><th class="num">Received</th>' +
         '<th class="num">Short</th><th class="num">Damaged</th><th class="num">To stock</th><th>Condition note</th><th>Line</th>' +
         '</tr></thead><tbody>' + rows + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="chip">Stock moved by this receipt, not by the request</span></div></div></div>' +
+        '<div class="card-foot" hidden><span class="chip">Stock moved by this receipt, not by the request</span></div></div></div>' +
         '<div class="sc-sign"><div><span>Received by</span>Name, signature and date</div>' +
         '<div><span>Checked against the delivery note</span>Name, signature and date</div>' +
         '<div><span>Entered in store stock</span>Name, signature and date</div></div>' +
@@ -880,7 +879,7 @@
           '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
           '<th>Item</th><th>Size</th><th class="num">On site</th><th class="num">Minimum</th><th class="num">Short of minimum</th><th></th>' +
           '</tr></thead><tbody>' + belowHtml + '</tbody></table></div>' +
-          '<div class="card-foot"><span class="chip">An item below its minimum surfaces here on its own</span></div></div></div>' : '') +
+          '<div class="card-foot" hidden><span class="chip">An item below its minimum surfaces here on its own</span></div></div></div>' : '') +
         '<div class="card"><div class="card-head"><h2>All stock</h2>' +
         '<div class="right"><span class="chip">' + rows.length + ' rows</span><span class="chip">Showing every row — no cap</span></div></div>' +
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
