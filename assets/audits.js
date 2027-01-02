@@ -578,7 +578,28 @@
 
   function viewSelfRun(id) {
     var r = runById(id);
-    if (!r) return { title: 'Self audit', html: '<div class="page-head"><h1>Run not found</h1></div>' };
+    if (!r) {
+      return {
+        title: 'Self audit',
+        html: '<div id="self-root"><section class="card"><div class="card-body"><p class="muted">Reading the run…</p></div></section></div>',
+        actions: '',
+        after: function () {
+          req('self_audit_runs?select=*&id=eq.' + encodeURIComponent(id)).then(function (rows) {
+            var row = (rows || [])[0];
+            var box = document.getElementById('self-root');
+            if (!box) return;
+            if (!row) { box.innerHTML = '<section class="card"><div class="card-body"><p>That run is not there.</p></div></section>'; return; }
+            state.runs = (state.runs || []).concat([row]);
+            var out = viewSelfRun(id);
+            box.innerHTML = out.html;
+            if (out.after) out.after();
+          }).catch(function (e) {
+            var box = document.getElementById('self-root');
+            if (box) box.innerHTML = '<section class="card"><div class="card-body"><p>The run could not be read: ' + esc(e.message) + '</p></div></section>';
+          });
+        }
+      };
+    }
     var items = r.report || [];
     var missing = items.filter(function (i) { return i.missing; });
     var rows = items.map(function (i) {
@@ -868,9 +889,8 @@
       b.disabled = true;
       req('rpc/smao_self_audit_run', { method: 'POST',
         body: { p_year: p.year, p_month: p.month, p_by: me(), p_method: 'manual' } })
-        .then(function (id) {
-          var rid = typeof id === 'string' ? id : (id && id.id) || '';
-          return load().then(function () { location.hash = '#/audits/self/' + rid; });
+        .then(function () {
+          return load().then(function () { location.hash = '#/audits/self'; });
         })
         .catch(function (e) { b.disabled = false; window.alert(e.message); });
       return;
