@@ -16,7 +16,7 @@
 
   var state = {
     checklists: [], items: [], rules: [], plan: [], audits: [], results: [],
-    findings: [], actions: [], counts: {}, loaded: false, busy: false, err: ''
+    findings: [], actions: [], runs: [], counts: {}, loaded: false, busy: false, err: ''
   };
 
   function esc(s) { return window.SMAO_PAGED.esc(s); }
@@ -96,11 +96,13 @@
       q('audit_results?select=*'),
       q('audit_findings?select=*&order=created_at.desc'),
       q('audit_actions?select=*&order=created_at.desc'),
+      q('self_audit_runs?select=*&order=run_at.desc&limit=500'),
       Promise.all(SOURCES.map(function (s) { return count(s[1]); }))
     ]).then(function (r) {
       state.checklists = r[0] || []; state.items = r[1] || []; state.rules = r[2] || [];
       state.plan = r[3] || []; state.audits = r[4] || []; state.results = r[5] || [];
       state.findings = r[6] || []; state.actions = r[7] || [];
+      state.runs = r[9] || [];
       state.counts = {};
       (r[8] || []).forEach(function (n, i) { state.counts[SOURCES[i][0]] = n; });
       state.loaded = true; state.err = '';
@@ -123,6 +125,14 @@
     return state.items.filter(function (i) { return i.checklist_id === id; })
       .sort(function (a, b) { return Number(a.position) - Number(b.position); });
   }
+  function isSM() { var s = sess() || {}; return s.role === 'security_manager'; }
+  function monthBack(n) {
+    var t = todayKey().split('-');
+    var y = Number(t[0]), m = Number(t[1]);
+    for (var i = 0; i < n; i++) { m -= 1; if (m === 0) { m = 12; y -= 1; } }
+    return { year: y, month: m };
+  }
+
   function auditById(id) { return state.audits.filter(function (a) { return a.id === id; })[0]; }
   function resultsOf(id) { return state.results.filter(function (r) { return r.audit_id === id; }); }
   function findingsOf(id) { return state.findings.filter(function (f) { return f.audit_id === id; }); }
@@ -308,10 +318,11 @@
       html: subBand('Audit plan', 'AUD-PLN-01', 'Assigned by the database at the start of each month') +
         pageHead('Audit plan', 'Every month, every area, one auditor named',
           '<button class="btn btn-sm" data-au="print">Print</button>' +
+          '<a class="btn btn-sm" href="#/audits/self">Self audit reports</a>' +
+          (isSM() ? '<select class="inp" id="self-period" style="max-width:160px;display:inline-block">' +
+            '<option value="0">This month</option><option value="1">Last month</option></select>' +
+            '<button class="btn btn-primary btn-sm" data-au="self-run">Run self auditor</button>' : '') +
           '<button class="btn btn-sm" data-au="assign-now">Assign this month now</button>') +
-        '<div class="card" style="margin-bottom:16px"><div class="card-body">' +
-        '<div class="small"><b>The month assigns itself.</b> When the section is opened, the database fills in every month of this year up to today from the rules below. ' +
-        'Nothing waits for someone to remember, and a month nobody opened does not lose its audit.</div></div></div>' +
         '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>This year</h2>' +
         '<div class="right"><span class="chip">Showing every row — no cap</span></div></div>' +
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
@@ -360,22 +371,24 @@
           '<td><b>' + esc(i.item) + '</b></td>' +
           '<td>' + esc(i.verifies || '—') +
           '<div class="small muted">' + (live == null ? 'record' : live + ' on record') + '</div></td>' +
+          '<td style="width:90px">' + (isSM()
+            ? '<input class="inp" type="number" min="0" step="0.5" data-witem="' + esc(i.id) + '" value="' + Number(i.weight == null ? 1 : i.weight) + '">'
+            : String(Number(i.weight == null ? 1 : i.weight))) + '</td>' +
           '<td>' + (i.source_link ? '<a class="btn btn-sm" href="' + esc(i.source_link) + '">Open the record</a>' : '') + '</td></tr>';
       }).join('');
       return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>' + esc(s) + '</h2>' +
         '<div class="right"><span class="chip">' + items.filter(function (i) { return i.section === s; }).length + ' items</span></div></div>' +
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
-        '<th style="width:34px">#</th><th>Item</th><th>It reads</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div></div>';
+        '<th style="width:34px">#</th><th>Item</th><th>It reads</th><th>Weight</th><th></th></tr></thead><tbody>' + rows + '</tbody></table></div></div></div>';
     }).join('');
     return {
       title: c.name,
       html: subBand('Checklists', c.code, c.area) +
         pageHead(c.name, c.note || 'Sections and items',
           '<button class="btn btn-sm" data-au="print">Print</button>' +
+          (isSM() ? '<button class="btn btn-primary btn-sm" data-au="weights-save">Save weights</button>' : '') +
           '<a class="btn btn-sm" href="#/audits/checklists">All checklists</a>') +
-        '<div class="card" style="margin-bottom:16px"><div class="card-body"><div class="small">' +
-        '<b>The audit does not repeat the inspection.</b> Every item below reads a record the site already keeps: the logbook, the incident reports, the inspections, the store. ' +
-        'The auditor confirms the record exists, is complete, and is changing something.</div></div></div>' + body
+        body
     };
   }
 
@@ -535,6 +548,65 @@
         pageHead('Audit ' + a.number, 'Auditor ' + (a.auditor_name || '—') + ' · ' + day(a.audit_date) +
           ' · ' + (cl ? cl.name : 'no checklist'), actions) +
         actionCard + scoreCard + recordCard + table + resultCard + findingsCard + auditSheet(a, cl, items, res, finds)
+    };
+  }
+
+  /* ---------------------------------------------------------- self auditor */
+  function runById(id) { return (state.runs || []).filter(function (r) { return r.id === id; })[0]; }
+
+  function viewSelfRuns() {
+    var rows = (state.runs || []).map(function (r) {
+      return '<tr><td class="mono"><a href="#/audits/self/' + esc(r.id) + '">' + esc(monthName(r.month) + ' ' + r.year) + '</a></td>' +
+        '<td><b>' + (r.total == null ? '—' : num(r.total) + ' / 100') + '</b></td>' +
+        '<td>' + r.items_scored + ' / ' + r.items_total + '</td>' +
+        '<td>' + esc(r.method === 'auto' ? 'Automatic' : 'By the Security Manager') + '</td>' +
+        '<td>' + esc(r.run_by || '—') + '</td>' +
+        '<td class="muted">' + stamp(r.run_at) + '</td></tr>';
+    }).join('');
+    return {
+      title: 'Self audit',
+      html: subBand('Self audit', 'AUD-SELF-01', 'The system checked against itself') +
+        pageHead('Self audit', 'Every run, with its date and its total',
+          '<a class="btn btn-sm" href="#/audits/plan">Audit plan</a>') +
+        '<div class="card"><div class="card-head"><h2>Runs</h2><div class="right"><span class="chip">' + (state.runs || []).length + '</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Period</th><th>Total</th><th>Items scored</th><th>Run</th><th>By</th><th>When</th></tr></thead><tbody>' +
+        (rows || '<tr><td colspan="6" class="muted">No run yet.</td></tr>') +
+        '</tbody></table></div></div></div>'
+    };
+  }
+
+  function viewSelfRun(id) {
+    var r = runById(id);
+    if (!r) return { title: 'Self audit', html: '<div class="page-head"><h1>Run not found</h1></div>' };
+    var items = r.report || [];
+    var missing = items.filter(function (i) { return i.missing; });
+    var rows = items.map(function (i) {
+      return '<tr><td class="mono">' + esc(i.checklist || '') + '</td>' +
+        '<td><b>' + esc(i.item || '') + '</b><div class="small muted">' + esc(i.section || '') + '</div></td>' +
+        '<td>' + esc(i.verifies || '—') + '</td>' +
+        '<td class="num">' + (i.weight == null ? '—' : i.weight) + '</td>' +
+        '<td class="num">' + (i.records == null ? '—' : i.records) + '</td>' +
+        '<td class="num"><b>' + (i.score == null ? '—' : i.score) + '</b></td>' +
+        '<td>' + (i.missing ? '<span class="flag warn">' + esc(i.missing) + '</span>' : '<span class="chip ok">recorded</span>') + '</td></tr>';
+    }).join('');
+    return {
+      title: 'Self audit ' + monthName(r.month) + ' ' + r.year,
+      html: subBand('Self audit', 'AUD-SELF-01', monthName(r.month) + ' ' + r.year) +
+        pageHead('Self audit · ' + monthName(r.month) + ' ' + r.year,
+          (r.method === 'auto' ? 'Automatic run' : 'Run by the Security Manager') + ' · ' + stamp(r.run_at),
+          '<button class="btn btn-sm" data-au="print">Print</button>' +
+          '<a class="btn btn-sm" href="#/audits/self">All runs</a>') +
+        '<div class="kpis">' +
+          '<div class="kpi"><div class="k-k">Total</div><div class="k-v">' + (r.total == null ? '—' : num(r.total) + ' / 100') + '</div><div class="k-s">weighted average</div></div>' +
+          '<div class="kpi"><div class="k-k">Items scored</div><div class="k-v">' + r.items_scored + ' / ' + r.items_total + '</div><div class="k-s">of every checklist</div></div>' +
+          '<div class="kpi"><div class="k-k">Missing</div><div class="k-v">' + missing.length + '</div><div class="k-s">items with no record</div></div>' +
+          '<div class="kpi"><div class="k-k">Run by</div><div class="k-v" style="font-size:16px">' + esc(r.run_by || '—') + '</div><div class="k-s">' + (r.method === 'auto' ? 'automatic' : 'manual') + '</div></div>' +
+        '</div>' +
+        '<div class="card"><div class="card-head"><h2>Items</h2><div class="right"><span class="chip">' + items.length + '</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Checklist</th><th>Item</th><th>Reads</th><th>Weight</th><th>Records</th><th>Score</th><th>Result</th></tr></thead><tbody>' +
+        rows + '</tbody></table></div></div></div>'
     };
   }
 
@@ -789,6 +861,33 @@
       return;
     }
     if (what === 'audit-close') { closeAudit(id); return; }
+    if (what === 'self-run') {
+      var sel = document.getElementById('self-period');
+      var back = sel ? Number(sel.value || 0) : 0;
+      var p = monthBack(back);
+      b.disabled = true;
+      req('rpc/smao_self_audit_run', { method: 'POST',
+        body: { p_year: p.year, p_month: p.month, p_by: me(), p_method: 'manual' } })
+        .then(function (id) {
+          var rid = typeof id === 'string' ? id : (id && id.id) || '';
+          return load().then(function () { location.hash = '#/audits/self/' + rid; });
+        })
+        .catch(function (e) { b.disabled = false; window.alert(e.message); });
+      return;
+    }
+    if (what === 'weights-save') {
+      var list = Array.prototype.slice.call(document.querySelectorAll('[data-witem]')).map(function (inp) {
+        return { id: inp.getAttribute('data-witem'), weight: Number(inp.value) };
+      }).filter(function (x) { return !isNaN(x.weight) && x.weight >= 0; });
+      b.disabled = true;
+      Promise.all(list.map(function (x) {
+        return req('audit_checklist_items?id=eq.' + encodeURIComponent(x.id), { method: 'PATCH', body: { weight: x.weight } });
+      })).then(load).then(function () {
+        b.disabled = false;
+        if (window.SMAO && window.SMAO.route) window.SMAO.route();
+      }).catch(function (e) { b.disabled = false; window.alert(e.message); });
+      return;
+    }
     if (what === 'assign-now') {
       assignMonths().then(load).then(function () { paint(viewPlan().html); });
       return;
@@ -801,6 +900,23 @@
     Array.prototype.forEach.call(v.querySelectorAll('[data-au]'), function (el) {
       el.onclick = function (e) { e.preventDefault(); act(el); };
     });
+  }
+
+  /* The end of the month runs itself: the first time the section is opened
+     after a month has closed, that month is scored if it has no automatic run. */
+  var autoTried = false;
+  function autoRun() {
+    if (autoTried || !isSM()) return;
+    autoTried = true;
+    var p = monthBack(1);
+    var done = (state.runs || []).filter(function (r) {
+      return Number(r.year) === p.year && Number(r.month) === p.month && r.method === 'auto';
+    })[0];
+    if (done) return;
+    req('rpc/smao_self_audit_run', { method: 'POST',
+      body: { p_year: p.year, p_month: p.month, p_by: 'Automatic (end of month)', p_method: 'auto' } })
+      .then(function () { return load(); })
+      .catch(function () { return null; });
   }
 
   /* --------------------------------------------------------------- routing */
@@ -817,6 +933,7 @@
           '<section class="card"><div class="card-body"><p class="muted">Reading the audit records…</p></div></section>',
         after: function () {
           assignMonths().then(load).then(function () {
+            autoRun();
             if (window.SMAO && window.SMAO.route) window.SMAO.route();
           });
         }
@@ -836,6 +953,8 @@
     if (path === '/audits/findings') return done(viewFindings());
     if (path === '/audits/actions') return done(viewActions());
     if (path === '/audits/mine') return done(viewMine());
+    if (path === '/audits/self') return done(viewSelfRuns());
+    if ((m = path.match(/^\/audits\/self\/([0-9a-f-]{36})$/))) return done(viewSelfRun(m[1]));
     if ((m = path.match(/^\/audits\/([0-9a-f-]{36})$/))) return done(viewAudit(m[1]));
     return done(viewHub());
   }
