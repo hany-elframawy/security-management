@@ -2107,7 +2107,8 @@
   var SHIFTS = [
     { code: 'AM',    name: 'Morning',   starts: '07:00', ends: '15:00' },
     { code: 'PM',    name: 'Evening',   starts: '15:00', ends: '23:00' },
-    { code: 'NIGHT', name: 'Overnight', starts: '23:00', ends: '07:00' }
+    { code: 'NIGHT', name: 'Overnight', starts: '23:00', ends: '07:00' },
+    { code: 'DAY',   name: 'Day work',  starts: '09:00', ends: '17:00' }
   ];
   var SHIFT_POSTS = [['manager', 'Security Manager'], ['deputy', 'Deputy manager'], ['supervisor', 'Shift supervisor']];
 
