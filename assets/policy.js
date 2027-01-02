@@ -41,7 +41,7 @@
     if (st === 'effective') return { label: 'Approved', cls: 'ok' };
     if (st === 'draft') return { label: 'Draft', cls: '' };
     if (st === 'awaiting_om') return { label: 'Awaiting Operations Manager', cls: 'warn' };
-    if (st === 'awaiting_ceo') return { label: 'Awaiting Executive Director', cls: 'warn' };
+    if (st === 'awaiting_ceo') return { label: 'Awaiting CEO', cls: 'warn' };
     if (st === 'superseded') return { label: 'Superseded', cls: '' };
     if (st === 'rejected') return { label: 'Rejected', cls: '' };
     return { label: st || 'Draft', cls: '' };
@@ -289,7 +289,7 @@
       out += '<button class="btn btn-accent" data-po="sign-om" data-id="' + esc(d.id) + '">Sign · Operations Manager</button>';
     }
     if (d.status === 'awaiting_ceo' && role === 'ceo') {
-      out += '<button class="btn btn-accent" data-po="sign-ceo" data-id="' + esc(d.id) + '">Sign · Executive Director</button>';
+      out += '<button class="btn btn-accent" data-po="sign-ceo" data-id="' + esc(d.id) + '">Sign · CEO</button>';
     }
     return out ? '<div class="k-actions" style="margin-top:12px">' + out + '</div>' : '';
   }
@@ -303,7 +303,7 @@
     }
     var line = d.status === 'effective' ? 'In force since ' + P.stamp(d.ceo_at || d.om_at) + '.'
       : d.status === 'awaiting_ceo' ? 'The Operations Manager signed on ' + P.stamp(d.om_at) + '. Not in force until the CEO signs.'
-      : d.status === 'awaiting_om' ? 'Waiting for the Operations Manager. The Executive Director signs after him.'
+      : d.status === 'awaiting_om' ? 'Waiting for the Operations Manager. The CEO signs after it.'
       : d.status === 'rejected' ? 'Rejected. It never took effect.'
       : d.status === 'superseded' ? 'Superseded by a later revision. Kept for the record.'
       : 'Draft. Nobody has signed.';
@@ -312,7 +312,7 @@
       '<div class="card-body"><div class="po-sigs">' +
         sig('Prepared by', 'Name and title', d.prepared_name, d.prepared_title, d.prepared_at) +
         sig('Approved by, level 1', 'Operations Manager', d.om_name, d.om_title, d.om_at) +
-        sig('Approved by, level 2', 'Executive Director', d.ceo_name, d.ceo_title, d.ceo_at) +
+        sig('Approved by, level 2', 'CEO', d.ceo_name, d.ceo_title, d.ceo_at) +
       '</div><p class="po-state">' + esc(line) + '</p>' + signActions(d) + '</div></section>';
   }
 
@@ -589,7 +589,7 @@
     if (stage === 'om') row = { status: 'awaiting_ceo', om_by: s.uid || null, om_name: s.name || s.username || '',
       om_title: 'Operations Manager', om_at: now };
     if (stage === 'ceo') row = { status: 'effective', ceo_by: s.uid || null, ceo_name: s.name || s.username || '',
-      ceo_title: 'Executive Director', ceo_at: now, effective_date: window.SMAO_CLOCK.today() };
+      ceo_title: 'CEO', ceo_at: now, effective_date: window.SMAO_CLOCK.today() };
     if (!id || !row.status) return;
     el.disabled = true;
     P.req('policy_documents?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: row })
