@@ -278,6 +278,22 @@
       (opts.hint ? '<p class="f-hint">' + esc(opts.hint) + '</p>' : '') + '</div>';
   }
 
+  /* Who signs which stage. The Operations Manager signs first, the Executive
+     Director after him, and the document is in force only after both. */
+  function signActions(d) {
+    var s = P.sess() || {}, role = s.role || '', out = '';
+    if (d.status === 'draft' && P.canEdit()) {
+      out += '<button class="btn btn-accent" data-po="send-approval" data-id="' + esc(d.id) + '">Send to the Operations Manager</button>';
+    }
+    if (d.status === 'awaiting_om' && role === 'operation_manager') {
+      out += '<button class="btn btn-accent" data-po="sign-om" data-id="' + esc(d.id) + '">Sign · Operations Manager</button>';
+    }
+    if (d.status === 'awaiting_ceo' && role === 'ceo') {
+      out += '<button class="btn btn-accent" data-po="sign-ceo" data-id="' + esc(d.id) + '">Sign · Executive Director</button>';
+    }
+    return out ? '<div class="k-actions" style="margin-top:12px">' + out + '</div>' : '';
+  }
+
   function approvalBlock(d) {
     function sig(label, level, n, t, at) {
       var signed = !!n;
@@ -297,7 +313,7 @@
         sig('Prepared by', 'Name and title', d.prepared_name, d.prepared_title, d.prepared_at) +
         sig('Approved by, level 1', 'Operations Manager', d.om_name, d.om_title, d.om_at) +
         sig('Approved by, level 2', 'Executive Director', d.ceo_name, d.ceo_title, d.ceo_at) +
-      '</div><p class="po-state">' + esc(line) + '</p></div></section>';
+      '</div><p class="po-state">' + esc(line) + '</p>' + signActions(d) + '</div></section>';
   }
 
   function ackBlock(d) {
@@ -364,10 +380,6 @@
     var isProc = (d ? d.kind : kind) === 'procedure';
     var policies = state.docs.filter(function (x) { return x.kind === 'policy'; });
     var stepText = d && d.steps ? d.steps.map(function (s) { return s.text; }).join('\n') : '';
-    var statusOpts = [['draft', 'Draft'], ['effective', 'Approved']].map(function (o) {
-      var cur = d ? (o[0] === 'effective' ? d.status === 'effective' : d.status === 'draft') : o[0] === 'draft';
-      return '<option value="' + o[0] + '"' + (cur ? ' selected' : '') + '>' + o[1] + '</option>';
-    }).join('');
     var parentOpts = '<option value="">— none —</option>' + policies.map(function (p) {
       return '<option value="' + esc(p.id) + '"' + (d && d.parent_id === p.id ? ' selected' : '') + '>' + esc(p.number + ' · ' + p.title) + '</option>';
     }).join('');
@@ -379,7 +391,6 @@
         field(isProc ? 'Procedure number' : 'Policy number', 'pof-number', d ? d.number : (isProc ? 'PRO-' : 'POL-'), { hint: 'For example POL-SEC-01' }) +
         field('Owner', 'pof-owner', d ? d.owner_name : '', { hint: 'Who is answerable for this document' }) +
         field('Last review date', 'pof-review', d && d.last_reviewed ? d.last_reviewed : '', { type: 'date' }) +
-        field('Status', 'pof-status', '', { select: statusOpts }) +
         (isProc ? field('Serves which policy', 'pof-parent', '', { select: parentOpts, wide: true }) : '') +
         '<div class="fld wide"><label class="f-lbl" for="po-docx">Fill the text from a Word file</label>' +
           '<input class="inp" id="po-docx" type="file" accept=".docx">' +
@@ -567,6 +578,26 @@
      leaves the current revision exactly as it was: still readable, still in
      force. The old revision is marked superseded only when the new revision is
      approved and in force, which the database does (migration-policy-supersede). */
+  /* Each stage writes its own name and stamp, and the status that follows it. */
+  function policySign(el, stage) {
+    var id = el.getAttribute('data-id');
+    var s = P.sess() || {};
+    var now = new Date().toISOString();
+    var row = {};
+    if (stage === 'send') row = { status: 'awaiting_om', prepared_name: s.name || s.username || '',
+      prepared_title: 'Security Manager', prepared_at: now };
+    if (stage === 'om') row = { status: 'awaiting_ceo', om_by: s.uid || null, om_name: s.name || s.username || '',
+      om_title: 'Operations Manager', om_at: now };
+    if (stage === 'ceo') row = { status: 'effective', ceo_by: s.uid || null, ceo_name: s.name || s.username || '',
+      ceo_title: 'Executive Director', ceo_at: now, effective_date: window.SMAO_CLOCK.today() };
+    if (!id || !row.status) return;
+    el.disabled = true;
+    P.req('policy_documents?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: row })
+      .then(function () { return P.load(); })
+      .then(function () { if (window.SMAO && window.SMAO.route) window.SMAO.route(); })
+      .catch(function (err) { el.disabled = false; window.alert(err.message); });
+  }
+
   function amend(el) {
     var id = el.getAttribute('data-id');
     var d = state.docs.filter(function (x) { return x.id === id; })[0];
@@ -658,6 +689,9 @@
       if (what === 'save') { save(el); return; }
       if (what === 'ack') { acknowledge(el); return; }
       if (what === 'amend') { amend(el); return; }
+      if (what === 'send-approval') { policySign(el, 'send'); return; }
+      if (what === 'sign-om') { policySign(el, 'om'); return; }
+      if (what === 'sign-ceo') { policySign(el, 'ceo'); return; }
     });
   }
 
