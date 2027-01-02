@@ -57,6 +57,8 @@
   ];
 
   var state = { logbook: null, entries: [], manager: [], tasks: [], trail: [], clock: null, msg: '', err: '', busy: false, editing: null };
+  /* the shift whose logbook is open; empty means the shift running now */
+  var LB_SHIFT = '';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -151,8 +153,9 @@
 
   function loadShift() {
     var ns = nowShift();
+    var sh = LB_SHIFT ? shiftByCode(LB_SHIFT) : ns.shift;
     paint('<section class="card"><div class="card-body"><p>Opening the logbook…</p></div></section>');
-    ensureLogbook(ns.day, ns.shift).then(function (lb) {
+    ensureLogbook(ns.day, sh).then(function (lb) {
       state.logbook = lb;
       return req('logbook_entries?select=*&logbook_id=eq.' + lb.id + '&order=start_time.asc');
     }).then(function (rows) {
@@ -161,6 +164,17 @@
     }).catch(function (e) {
       paint('<section class="card"><div class="card-body"><p>The logbook could not load: ' + esc(e.message) + '</p></div></section>');
     });
+  }
+
+  /* Every shift the site runs, so a shift other than the one on duty can be
+     filled and read on the same day. */
+  function shiftSelect(cur) {
+    return '<select class="inp" id="lb-shift" aria-label="Shift" style="max-width:230px" ' +
+      'onchange="window.SMAO_LOGBOOK.pickShift(this.value)">' +
+      SHIFTS.map(function (s) {
+        return '<option value="' + s.code + '"' + (s.code === cur ? ' selected' : '') + '>' +
+          esc(s.name) + ' ' + esc(s.start) + '–' + esc(s.end) + '</option>';
+      }).join('') + '</select>';
   }
 
   function renderShift() {
@@ -219,7 +233,7 @@
       '</strong><p>Deputy manager on this shift: <strong>' + esc(lb.deputy_name || 'not recorded') +
       '</strong>. The day runs 07:00 to 07:00 the next morning, so the night shift belongs to the day that began this morning.</p></div></div>' +
       '<div class="lb-day">' +
-      '<div class="cell"><div class="k">Shift</div><div class="v">' + esc(shiftByCode(lb.shift_code).name) + ' ' + esc(lb.shift_start) + '–' + esc(lb.shift_end) + '</div></div>' +
+      '<div class="cell"><div class="k">Shift</div><div class="v">' + shiftSelect(lb.shift_code) + '</div></div>' +
       '<div class="cell"><div class="k">Entries</div><div class="v">' + e.length + '</div></div>' +
       '<div class="cell"><div class="k">First</div><div class="v mono">' + esc(first) + '</div></div>' +
       '<div class="cell"><div class="k">Last</div><div class="v mono">' + esc(last) + '</div></div>' +
@@ -827,6 +841,7 @@
   });
 
   if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.msg = ''; state.err = ''; });
-  window.SMAO_LOGBOOK = { view: view, rerender: rerender, counts: counts, ACTIONS: ACTIONS, SHIFTS: SHIFTS };
+  window.SMAO_LOGBOOK = { view: view, rerender: rerender, counts: counts, ACTIONS: ACTIONS, SHIFTS: SHIFTS,
+    pickShift: function (code) { LB_SHIFT = String(code || ''); loadShift(); } };
 })();
 
