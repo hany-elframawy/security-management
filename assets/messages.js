@@ -71,6 +71,9 @@
       '.msg-meta{font-size:11px;color:#64748b;margin-bottom:3px}' +
       '.msg-body{font-size:13px;line-height:1.45;white-space:pre-wrap}' +
       '.msg-form{display:flex;flex-direction:column;gap:10px;max-width:760px}' +
+      '.msg-write{min-height:240px;line-height:1.6;font-size:13.5px;resize:vertical;padding:10px 12px}' +
+      '.msg-subject{font-size:14px;padding:10px 12px}' +
+      '.msg-label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}' +
       '.msg-actions{display:flex;gap:8px;align-items:center}';
     document.head.appendChild(s);
   }
@@ -297,7 +300,7 @@
             '</div></div></section>' +
             '<section class="card"><div class="card-body"><div class="msg-form">' +
               '<div class="fld"><label class="f-lbl" for="msg-body">Reply</label>' +
-                '<textarea class="inp" id="msg-body" rows="3"></textarea></div>' +
+                '<textarea class="inp msg-write" id="msg-body" rows="5" style="min-height:120px"></textarea></div>' +
               '<div class="msg-actions"><button class="btn btn-accent" id="msg-send">Send</button>' +
                 '<span class="small" id="msg-out"></span></div>' +
             '</div></div></section>';
@@ -350,13 +353,21 @@
                 return '<option value="' + esc(p.id) + '" data-name="' + esc(p.full_name || p.username || '') + '">' +
                   esc((p.full_name || p.username || '') + ' · ' + (p.role || '')) + '</option>';
               }).join('') + '</select></div>' +
-            '<div class="fld"><label class="f-lbl" for="msg-subject">Subject</label>' +
-              '<input class="inp" id="msg-subject" autocomplete="off"></div>' +
-            '<div class="fld"><label class="f-lbl" for="msg-body">Message</label>' +
-              '<textarea class="inp" id="msg-body" rows="5"></textarea></div>' +
+            '<div class="fld"><label class="msg-label" for="msg-subject">Subject</label>' +
+              '<input class="inp msg-subject" id="msg-subject" autocomplete="off"></div>' +
+            '<div class="fld"><label class="msg-label" for="msg-body">Message</label>' +
+              '<textarea class="inp msg-write" id="msg-body" rows="12"></textarea></div>' +
             '<div class="msg-actions"><button class="btn btn-accent" id="msg-send">Send</button>' +
               '<span class="small" id="msg-out"></span></div>' +
           '</div></div></section>';
+        /* Enter is a new line in the message. Only the Send button sends. */
+        var bodyBox = document.getElementById('msg-body');
+        var grow = function () {
+          bodyBox.style.height = 'auto';
+          bodyBox.style.height = Math.max(240, bodyBox.scrollHeight + 4) + 'px';
+        };
+        bodyBox.addEventListener('input', grow);
+        grow();
         var send = document.getElementById('msg-send');
         send.addEventListener('click', function () {
           var sel = document.getElementById('msg-to');
