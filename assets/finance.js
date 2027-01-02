@@ -11,6 +11,7 @@
 
   var state = {
     cases: [], options: [], risks: [], budget: [], planned: [], equipment: [], moves: [],
+    incidents: [], riskReg: [],
     loaded: false, busy: false, err: ''
   };
 
@@ -51,11 +52,13 @@
       q('budget_lines?select=*&order=code.asc'),
       q('equipment_planned?select=*&order=created_at.asc'),
       q('equipment?select=*&order=code.asc'),
-      q('equipment_moves?select=*&order=created_at.asc')
+      q('equipment_moves?select=*&order=created_at.asc'),
+      q('incidents?select=id,total_value,occurred_at,reported_at,is_sample,status'),
+      q('risk_items?select=id,title,area,likelihood,impact,score,status,kind')
     ]).then(function (r) {
       state.cases = r[0] || []; state.options = r[1] || []; state.risks = r[2] || [];
       state.budget = r[3] || []; state.planned = r[4] || []; state.equipment = r[5] || [];
-      state.moves = r[6] || [];
+      state.moves = r[6] || []; state.incidents = r[7] || []; state.riskReg = r[8] || [];
       state.loaded = true; state.err = '';
       return true;
     }).catch(function (e) { state.err = e.message; return false; });
@@ -75,6 +78,87 @@
   function variance(b) { return Number(b.planned || 0) - Number(b.spent || 0) - Number(b.committed || 0); }
 
   function money0(n) { return 'EGP ' + money(n); }
+
+  /* -------------------------------------------------- the numbers a case works out
+     Nothing here is typed: every figure is read from the rows the system holds.
+     The past three years are the three closed years before this one; the loss is
+     the money on the incidents recorded in them; the risk comes from the
+     register; the expected loss is only a fallback when no year has a record. */
+  var YEARS_BACK = 3;
+
+  function yearOf(v) { return v ? Number(String(v).slice(0, 4)) : null; }
+
+  function lossByYear() {
+    var y = Number(CLOCK().parts(new Date()).year) || new Date().getFullYear();
+    var rows = [];
+    for (var i = YEARS_BACK; i >= 1; i--) {
+      var yy = y - i;
+      var list = (state.incidents || []).filter(function (it) {
+        if (it.is_sample) return false;
+        if (!(Number(it.total_value || 0) > 0)) return false;
+        return yearOf(it.occurred_at || it.reported_at) === yy;
+      });
+      rows.push({ year: yy, count: list.length,
+        value: list.reduce(function (a, it) { return a + Number(it.total_value || 0); }, 0) });
+    }
+    var total = rows.reduce(function (a, r) { return a + r.value; }, 0);
+    var count = rows.reduce(function (a, r) { return a + r.count; }, 0);
+    var withData = rows.filter(function (r) { return r.count > 0; }).length;
+    return { rows: rows, total: total, count: count, has: count > 0,
+      average: withData ? total / withData : 0, label: rows[0].year + '-' + rows[rows.length - 1].year };
+  }
+
+  function riskIndex(c) {
+    var reg = (state.riskReg || []).filter(function (r) {
+      if (r.status !== 'open') return false;
+      if (!c.area) return true;
+      return String(r.area || '') === String(c.area);
+    });
+    var scores = reg.map(function (r) {
+      return Number(r.score != null ? r.score : Number(r.likelihood || 0) * Number(r.impact || 0));
+    }).filter(function (n) { return n > 0; });
+    var after = risksOf(c.id).map(function (r) { return r.after_score; })
+      .filter(function (n) { return n != null && Number(n) > 0; }).map(Number);
+    var before = scores.length ? scores.reduce(function (a, b) { return a + b; }, 0) / scores.length : null;
+    var res = after.length ? after.reduce(function (a, b) { return a + b; }, 0) / after.length : null;
+    var idx = before == null ? null : Math.round(before / 25 * 100);
+    var ridx = res == null ? null : Math.round(res / 25 * 100);
+    return { rows: reg, index: idx, residual: ridx,
+      reduction: (idx != null && ridx != null && idx > 0) ? Math.round((idx - ridx) / idx * 100) : null };
+  }
+
+  function calc(c) {
+    var loss = lossByYear();
+    var exp = (c.expected_annual_loss != null && Number(c.expected_annual_loss) > 0) ? Number(c.expected_annual_loss) : null;
+    var usingExpected = !loss.has && exp != null;
+    var annualLoss = loss.has ? loss.average : (usingExpected ? exp : null);
+    var risk = riskIndex(c);
+    var shareManual = (c.share_prevented_pct != null && String(c.share_prevented_pct) !== '') ? Number(c.share_prevented_pct) : null;
+    var share = (risk.reduction != null && risk.reduction > 0) ? risk.reduction : shareManual;
+    var e = Number(c.escalation_pct || 0) / 100;
+    var capex = Number(c.capex || 0), opex = Number(c.opex || 0);
+    var y1 = capex + opex, y2 = opex * (1 + e), y3 = opex * Math.pow(1 + e, 2);
+    var cost3 = y1 + y2 + y3;
+    var avoidedYr = (annualLoss != null && share != null) ? annualLoss * share / 100 : null;
+    var avoided3 = avoidedYr == null ? null : avoidedYr * 3;
+    var roi = (avoided3 != null && cost3 > 0) ? (avoided3 - cost3) / cost3 * 100 : null;
+    var net = avoided3 == null ? null : avoided3 - cost3;
+    var payback = (avoidedYr != null && avoidedYr > 0 && y1 > 0) ? y1 / (avoidedYr / 12) : null;
+    return { loss: loss, expected: exp, usingExpected: usingExpected, annualLoss: annualLoss,
+      risk: risk, share: share, shareManual: shareManual, y1: y1, y2: y2, y3: y3, cost3: cost3,
+      avoidedYr: avoidedYr, avoided3: avoided3, roi: roi, net: net, payback: payback,
+      expectedWord: usingExpected ? 'expected' : 'recorded' };
+  }
+
+  function conclusionLine(cal) {
+    if (cal.net == null || !(cal.cost3 > 0)) return '';
+    var amount = 'EGP ' + money(Math.abs(cal.net));
+    var line = cal.net > 0 ? 'Almost saving ' + amount + ' over three years.'
+      : (cal.net < 0 ? 'Almost costing ' + amount + ' over three years.' : 'Breaking even over three years.');
+    if (cal.usingExpected) line = line.replace(' over three years.', ' over three years, on the expected loss.');
+    return '<div class="card" style="margin-top:16px"><div class="card-body">' +
+      '<p style="color:#0f1a2b;font-size:19px;font-weight:800;margin:0">' + esc(line) + '</p></div></div>';
+  }
 
   function subBand(sub, code, note) {
     return '<div class="sub-band"><span class="sub-k">Main category</span><span class="sub-v">Business and assets</span>' +
@@ -189,7 +273,9 @@
         '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Money and return</h2></div><div class="card-body"><div class="f-grid">' +
         fld('Capital cost, capex', '<input class="inp" id="fa-capex" type="number" step="0.01" value="0">') +
         fld('Running cost, opex', '<input class="inp" id="fa-opex" type="number" step="0.01" value="0">') +
-        fld('Payback, months', '<input class="inp" id="fa-payback" type="number" step="1" placeholder="0">') +
+        fld('Escalation, % a year', '<input class="inp" id="fa-esc" type="number" step="0.01" value="0">') +
+        fld('Share prevented, %', '<input class="inp" id="fa-share" type="number" step="0.01" placeholder="from the risk">') +
+        fld('Expected annual loss', '<input class="inp" id="fa-exp" type="number" step="0.01" placeholder="only if no records">') +
         '</div>' +
         fld('The return', '<textarea class="inp" id="fa-return" rows="2" placeholder="What the money buys back: less loss, fewer incidents, less overtime…"></textarea>') +
         '</div></div>' +
@@ -200,10 +286,52 @@
     };
   }
 
+  /* The numbers card: three inputs, then everything the case works out for
+     itself. Each loss row carries the incidents that produced the money. */
+  function numbersCard(c, cal) {
+    var li = function (k, v) {
+      return '<li><span class="k">' + esc(k) + '</span><span class="v">' + v + '</span></li>';
+    };
+    var lossRows = cal.loss.rows.map(function (r) {
+      return li(String(r.year), r.count + ' incidents · EGP ' + money(r.value));
+    }).join('') +
+      li(cal.loss.label, cal.loss.count + ' incidents · EGP ' + money(cal.loss.total)) +
+      li('Average a year', cal.annualLoss == null ? '—' : 'EGP ' + money(cal.annualLoss));
+    var expectedRow = cal.usingExpected
+      ? li('Expected annual loss (no records)', 'EGP ' + money(cal.expected))
+      : '';
+    var roiRows = li('Loss avoided a year', cal.avoidedYr == null ? '—' : 'EGP ' + money(cal.avoidedYr)) +
+      li('Loss avoided over three years', cal.avoided3 == null ? '—' : 'EGP ' + money(cal.avoided3)) +
+      li('ROI over three years', cal.roi == null ? '—' : (Math.round(cal.roi * 10) / 10) + '%') +
+      li('Payback', cal.payback == null ? '—' : Math.round(cal.payback) + ' months');
+    return '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>The numbers</h2>' +
+      '<div class="right"><span class="chip">' + (cal.usingExpected ? 'expected loss' : 'recorded loss') + '</span></div></div>' +
+      '<div class="card-body">' +
+        '<div class="f-grid">' +
+          fld('Escalation, % a year', '<input class="inp" id="fa-esc-num" type="number" step="0.01" value="' + (c.escalation_pct == null ? 0 : c.escalation_pct) + '">') +
+          fld('Share prevented, %', '<input class="inp" id="fa-share-num" type="number" step="0.01" placeholder="' + (cal.risk.reduction == null ? '' : cal.risk.reduction) + '" value="' + (cal.shareManual == null ? '' : cal.shareManual) + '">') +
+          fld('Expected annual loss', '<input class="inp" id="fa-exp-num" type="number" step="0.01" placeholder="only if no records" value="' + (c.expected_annual_loss == null ? '' : c.expected_annual_loss) + '">') +
+        '</div>' +
+        '<div style="margin:10px 0 14px"><button class="btn btn-sm btn-primary" data-fa="case-numbers" data-id="' + esc(c.id) + '">Save</button></div>' +
+        '<h3 style="margin:6px 0 6px">Cost of loss, past three years</h3>' +
+        '<ul class="status-list">' + lossRows + expectedRow + '</ul>' +
+        '<h3 style="margin:16px 0 6px">Cost of the solution, next three years</h3>' +
+        '<ul class="status-list">' +
+          li('Year 1', 'EGP ' + money(cal.y1)) +
+          li('Year 2', 'EGP ' + money(cal.y2)) +
+          li('Year 3', 'EGP ' + money(cal.y3)) +
+          li('Total', 'EGP ' + money(cal.cost3)) +
+        '</ul>' +
+        '<h3 style="margin:16px 0 6px">ROI if accepted' + (cal.usingExpected ? ', on the expected loss' : '') + '</h3>' +
+        '<ul class="status-list">' + roiRows + '</ul>' +
+      '</div></div>';
+  }
+
   function viewCase(id) {
     var c = caseById(id);
     if (!c) return { title: 'Business case', html: '<div class="page-head"><h1>Case not found</h1></div>' };
     var opts = optionsOf(id), rks = risksOf(id), lines = linesOfCase(id);
+    var cal = calc(c);
     var steps = [['draft', 'Draft'], ['submitted', 'Submitted'], ['operations_manager', 'Operations Manager'],
       ['executive_director', 'Executive Director'], ['funded', 'Funded']];
     var at = steps.map(function (s) { return s[0]; }).indexOf(c.status);
@@ -222,9 +350,12 @@
       return '<tr><td class="mono">' + o.position + '</td><td><b>' + esc(o.label) + '</b>' + (o.do_nothing ? ' <span class="chip">do nothing</span>' : '') +
         '<div class="small muted">' + esc(o.detail || '') + '</div></td><td class="num">' + money(o.cost) + '</td></tr>';
     }).join('');
-    var riskRows = rks.map(function (r) {
-      return '<tr><td><b>' + esc(r.risk) + '</b></td><td class="num">' + r.likelihood + '</td><td class="num">' + r.impact + '</td>' +
-        '<td class="num"><b>' + r.score + '</b></td><td class="num">' + (r.after_score == null ? '—' : r.after_score) + '</td></tr>';
+    var riskRows = cal.risk.rows.map(function (r) {
+      var sc = (r.score != null ? r.score : Number(r.likelihood || 0) * Number(r.impact || 0));
+      return '<tr><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.area || '—') + '</td>' +
+        '<td class="num">' + (r.likelihood == null ? '—' : r.likelihood) + '</td>' +
+        '<td class="num">' + (r.impact == null ? '—' : r.impact) + '</td>' +
+        '<td class="num"><b>' + (sc || '—') + '</b></td></tr>';
     }).join('');
     var lineRows = lines.map(function (b) {
       return '<tr><td class="mono">' + esc(b.code) + '</td><td>' + esc(b.name) + '</td><td>' + esc(b.kind) + '</td>' +
@@ -265,25 +396,29 @@
         '<input class="inp" id="fa-opt-detail" placeholder="What it means" style="width:28%"> ' +
         '<button class="btn btn-sm" data-fa="option-add" data-id="' + esc(c.id) + '">Add option</button></div>' +
         '</div></div>' +
-        '<div class="card"><div class="card-head"><h2>Risk, on ISO 31000</h2></div>' +
+        '<div class="card"><div class="card-head"><h2>Risk, from the register</h2></div>' +
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
-        '<th>Risk</th><th class="num">Likelihood</th><th class="num">Impact</th><th class="num">Score</th><th class="num">After</th>' +
-        '</tr></thead><tbody>' + (riskRows || '<tr><td colspan="5" class="muted">No risk evaluated yet.</td></tr>') + '</tbody></table></div>' +
+        '<th>Risk</th><th>Area</th><th class="num">Likelihood</th><th class="num">Impact</th><th class="num">Score</th>' +
+        '</tr></thead><tbody>' + (riskRows || '<tr><td colspan="5" class="muted">No risk on the register for this area.</td></tr>') +
+        '</tbody></table></div>' +
+        '<div style="padding:12px 18px;border-top:1px solid var(--line-2)"><ul class="status-list">' +
+        '<li><span class="k">Risk index</span><span class="v">' + (cal.risk.index == null ? '—' : cal.risk.index + ' / 100') + '</span></li>' +
+        '<li><span class="k">Residual index</span><span class="v">' + (cal.risk.residual == null ? '—' : cal.risk.residual + ' / 100') + '</span></li>' +
+        '<li><span class="k">Reduction</span><span class="v">' + (cal.risk.reduction == null ? '—' : cal.risk.reduction + '%') + '</span></li>' +
+        '</ul></div>' +
         '<div style="padding:12px 18px;border-top:1px solid var(--line-2)">' +
-        '<input class="inp" id="fa-risk" placeholder="The risk" style="width:40%"> ' +
-        '<input class="inp" id="fa-l" type="number" min="1" max="5" value="3" style="width:12%"> ' +
-        '<input class="inp" id="fa-i" type="number" min="1" max="5" value="3" style="width:12%"> ' +
-        '<input class="inp" id="fa-after" type="number" min="1" max="25" placeholder="Score after" style="width:14%"> ' +
-        '<button class="btn btn-sm" data-fa="risk-add" data-id="' + esc(c.id) + '">Add risk</button></div>' +
+        '<input class="inp" id="fa-after" type="number" min="1" max="25" placeholder="Residual score" style="width:18%"> ' +
+        '<button class="btn btn-sm" data-fa="after-add" data-id="' + esc(c.id) + '">Add residual</button></div>' +
         '</div></div>' +
         '</div><div>' +
         '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Money</h2></div><div class="card-body">' +
         '<ul class="status-list">' +
         '<li><span class="k">Capital, capex</span><span class="v">EGP ' + money(c.capex) + '</span></li>' +
         '<li><span class="k">Running, opex</span><span class="v">EGP ' + money(c.opex) + '</span></li>' +
-        '<li><span class="k">Payback</span><span class="v">' + (c.payback_months == null ? '—' : c.payback_months + ' months') + '</span></li>' +
+        '<li><span class="k">Payback</span><span class="v">' + (cal.payback == null ? '—' : Math.round(cal.payback) + ' months') + '</span></li>' +
         '</ul><div class="small" style="margin-top:8px">' + esc(c.return_note || 'The return is not written yet.') + '</div>' +
         '</div></div>' +
+        numbersCard(c, cal) +
         '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Recommendation</h2></div><div class="card-body">' +
         '<p>' + esc(c.recommendation || 'Not written yet.') + '</p></div></div>' +
         '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>What this case created</h2></div>' +
@@ -295,7 +430,8 @@
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
         '<th>Code</th><th>Item</th><th>Serial</th><th class="num">Value</th><th></th></tr></thead><tbody>' +
         (equip || '<tr><td colspan="5" class="muted">No item yet.</td></tr>') + '</tbody></table></div></div></div>' +
-        '</div></div>'
+        '</div></div>' +
+        conclusionLine(cal)
     };
   }
 
@@ -490,7 +626,9 @@
       problem: ((document.getElementById('fa-problem') || {}).value || '').trim() || null,
       recommendation: ((document.getElementById('fa-reco') || {}).value || '').trim() || null,
       return_note: ((document.getElementById('fa-return') || {}).value || '').trim() || null,
-      payback_months: (document.getElementById('fa-payback') || {}).value === '' ? null : Number((document.getElementById('fa-payback') || {}).value),
+      escalation_pct: Number((document.getElementById('fa-esc') || {}).value || 0),
+      share_prevented_pct: (document.getElementById('fa-share') || {}).value === '' || (document.getElementById('fa-share') || {}).value == null ? null : Number((document.getElementById('fa-share') || {}).value),
+      expected_annual_loss: (document.getElementById('fa-exp') || {}).value === '' || (document.getElementById('fa-exp') || {}).value == null ? null : Number((document.getElementById('fa-exp') || {}).value),
       capex: Number((document.getElementById('fa-capex') || {}).value || 0),
       opex: Number((document.getElementById('fa-opex') || {}).value || 0),
       status: 'draft', created_by_name: me()
@@ -534,6 +672,29 @@
         after_score: (document.getElementById('fa-after') || {}).value === '' ? null : Number((document.getElementById('fa-after') || {}).value)
       }
     }).then(load).then(function () { paint(viewCase(id).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function saveNumbers(id) {
+    var v = function (k) {
+      var el = document.getElementById(k);
+      if (!el) return null;
+      return String(el.value || '').trim() === '' ? null : Number(el.value);
+    };
+    patchCase(id, {
+      escalation_pct: v('fa-esc-num') == null ? 0 : v('fa-esc-num'),
+      share_prevented_pct: v('fa-share-num'),
+      expected_annual_loss: v('fa-exp-num')
+    });
+  }
+
+  function addAfter(id) {
+    var el = document.getElementById('fa-after');
+    var n = el ? Number(el.value) : NaN;
+    if (!n || n < 1 || n > 25) { window.alert('A residual score is a number from 1 to 25.'); return; }
+    var row = { case_id: id, position: risksOf(id).length + 1, risk: 'Residual of the case risk', likelihood: 1, impact: 1, after_score: n };
+    req('business_case_risks', { method: 'POST', body: row })
+      .then(load).then(function () { paint(viewCase(id).html); })
       .catch(function (e) { window.alert(e.message); });
   }
 
@@ -623,6 +784,8 @@
     }
     if (what === 'option-add') { addOption(id); return; }
     if (what === 'risk-add') { addRisk(id); return; }
+    if (what === 'after-add') { addAfter(id); return; }
+    if (what === 'case-numbers') { saveNumbers(id); return; }
     if (what === 'equip-plan') { planEquipment(id); return; }
     if (what === 'equip-buy') { buyEquipment(id); return; }
     if (what === 'move-add') { addMove(id); return; }
