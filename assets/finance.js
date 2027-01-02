@@ -298,7 +298,7 @@
       return li(String(r.year), r.count + ' incidents · EGP ' + money(r.value));
     }).join('') +
       li(cal.loss.label, cal.loss.count + ' incidents · EGP ' + money(cal.loss.total)) +
-      li('Average a year', cal.annualLoss == null ? '—' : 'EGP ' + money(cal.annualLoss));
+      (cal.usingExpected ? '' : li('Average a year', cal.annualLoss == null ? '—' : 'EGP ' + money(cal.annualLoss)));
     var expectedRow = cal.usingExpected
       ? li('Expected annual loss (no records)', 'EGP ' + money(cal.expected))
       : '';
