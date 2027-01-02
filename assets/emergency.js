@@ -39,6 +39,9 @@
   function day(v) { return v ? window.SMAO_CLOCK.fmtDate(String(v).slice(0, 10)) : '—'; }
   function stamp(v) { return window.SMAO_CLOCK.fmtStamp(v); }
   function canEdit() { var r = (sess() || {}).role; return r === 'security_manager' || r === 'administrator' || r === 'deputy_security_manager'; }
+  /* A plan is approved by the Security Manager or the Administrator. */
+  function canApprove() { var r = (sess() || {}).role; return r === 'security_manager' || r === 'administrator'; }
+  function approverChip() { return '<span class="chip">Approver: Security Manager</span>'; }
 
   function css() {
     if (document.getElementById('em-style')) return;
@@ -114,10 +117,12 @@
     }).join('');
     return '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/emergency">All plans</a>' +
         (canEdit() ? '<a class="btn" href="#/emergency/' + esc(zoneId) + '?edit=1">Edit</a>' : '') +
+        (p.status !== 'approved' && canApprove() ? '<button class="btn btn-accent" data-em="approve-plan" data-zone="' + esc(p.zone_id) + '" data-name="' + esc(p.zone_name) + '">Approve this plan</button>' : '') +
         '<button class="btn btn-accent" data-em="print">Print or save as PDF</button></div>' +
       '<section class="card"><div class="card-head"><div><h2>' + esc(p.zone_name) + ' · emergency plan</h2>' +
         '<div class="sub">' + (p.status === 'approved' ? 'Approved by ' + esc(p.approved_by || '') + ' on ' + stamp(p.approved_at) : 'Draft, not approved') +
-        ' · reviewed ' + day(p.reviewed_on) + '</div></div></div>' +
+        ' · reviewed ' + day(p.reviewed_on) + '</div></div>' +
+        '<div class="right">' + (p.status === 'approved' ? '' : approverChip()) + '</div></div>' +
         '<div class="card-body">' +
           '<div class="em-row"><span class="k">Emergency exits</span><span class="v">' + esc(p.exits || '—') + '</span></div>' +
           '<div class="em-row"><span class="k">Evacuation route</span><span class="v">' + esc(p.route || '—') + '</span></div>' +
@@ -152,7 +157,7 @@
           SCEN.map(function (s) { return field(s[1] + ' · steps', 'em-' + s[0], p[s[2]], { wide: true, area: true, rows: 4 }); }).join('') +
         '</div>' +
         '<div class="k-actions" style="margin-top:12px"><button class="btn btn-accent" data-em="save" data-zone="' + esc(z.id) + '" data-name="' + esc(z.name) + '">Save the plan</button>' +
-        (p.status === 'approved' ? '' : '<button class="btn" data-em="approve" data-zone="' + esc(z.id) + '" data-name="' + esc(z.name) + '">Approve this plan</button>') +
+        (p.status === 'approved' || !canApprove() ? '' : '<button class="btn" data-em="approve" data-zone="' + esc(z.id) + '" data-name="' + esc(z.name) + '">Approve this plan</button>') +
         '<span class="small muted" id="em-msg"></span></div></div></section>';
   }
 
@@ -185,6 +190,21 @@
     }).catch(function (e) { msg(e.message); });
   }
 
+  /* Approval from the plan itself: only the status and the signature change,
+     the text of the plan is left exactly as it is. */
+  function approvePlan(el) {
+    var zoneId = el.getAttribute('data-zone');
+    var s = sess() || {};
+    if (!zoneId) return;
+    el.disabled = true;
+    req('zone_emergency_plans?zone_id=eq.' + encodeURIComponent(zoneId), {
+      method: 'PATCH', headers: { Prefer: 'return=minimal' },
+      body: { status: 'approved', approved_by: s.name || s.username || 'Signed-in user', approved_at: new Date().toISOString() }
+    }).then(function () { return load(); }).then(function () {
+      if (window.SMAO && window.SMAO.route) window.SMAO.route();
+    }).catch(function (e) { el.disabled = false; msg(e.message); });
+  }
+
   function bind() {
     if (bound) return;
     bound = true;
@@ -194,7 +214,11 @@
       var what = el.getAttribute('data-em');
       if (what === 'print') { window.print(); return; }
       if (what === 'save') { save(el, false); return; }
-      if (what === 'approve') { save(el, true); return; }
+      if (what === 'approve') {
+        if (!canApprove()) { window.alert('This role cannot approve a plan.'); return; }
+        save(el, true); return;
+      }
+      if (what === 'approve-plan') { approvePlan(el); return; }
     });
   }
 
