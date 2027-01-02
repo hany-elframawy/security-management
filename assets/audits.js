@@ -102,9 +102,9 @@
       state.checklists = r[0] || []; state.items = r[1] || []; state.rules = r[2] || [];
       state.plan = r[3] || []; state.audits = r[4] || []; state.results = r[5] || [];
       state.findings = r[6] || []; state.actions = r[7] || [];
-      state.runs = r[9] || [];
+      state.runs = r[8] || [];
       state.counts = {};
-      (r[8] || []).forEach(function (n, i) { state.counts[SOURCES[i][0]] = n; });
+      (r[9] || []).forEach(function (n, i) { state.counts[SOURCES[i][0]] = n; });
       state.loaded = true; state.err = '';
       return true;
     }).catch(function (e) { state.err = e.message; return false; });
