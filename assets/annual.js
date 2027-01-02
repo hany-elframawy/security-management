@@ -183,11 +183,11 @@
         '<button class="btn" data-ex="print">Print the annual summary</button>' +
       '</div>' +
       '<section class="card no-print"><div class="card-head"><div><h2>Registers for ' + esc(year()) + '</h2>' +
-        '<div class="sub">One file each, or all of them in one folder of files</div></div></div>' +
+        '<div class="sub" hidden>One file each, or all of them in one folder of files</div></div></div>' +
         '<div class="card-body"><div class="table-wrap"><table class="data"><thead><tr><th>Register</th><th>Rows</th><th></th></tr></thead><tbody>' +
         rowsHtml + '</tbody></table></div></div></section>' +
       '<section class="card"><div class="card-head"><div><h2>Annual summary · ' + esc(year()) + '</h2>' +
-        '<div class="sub">Counted from the registers, never typed</div></div>' +
+        '<div class="sub" hidden>Counted from the registers, never typed</div></div>' +
         '<div class="right"><span class="chip">' + esc(CLOCK().fmtDate(CLOCK().today())) + ' (' +
         esc(CLOCK().offsetLabel(new Date())) + ')</span></div></div>' +
         '<div class="card-body"><div class="table-wrap"><table class="data"><thead><tr><th>Register</th><th>Rows in ' + esc(year()) + '</th></tr></thead><tbody>' +
@@ -239,7 +239,7 @@
     return {
       title: 'Yearly export',
       html: '<div class="page-head"><div><p class="eyebrow">Output</p><h1>Yearly export</h1>' +
-        '<p class="lede">Every register for one year as a file, and a printable annual summary: what an inspector or an accountant asks for.</p></div></div>' +
+        '<p class="lede" hidden>Every register for one year as a file, and a printable annual summary: what an inspector or an accountant asks for.</p></div></div>' +
         '<div id="ex-root"><section class="card"><div class="card-body"><p>Counting the registers…</p></div></section></div>',
       actions: ''
     };
