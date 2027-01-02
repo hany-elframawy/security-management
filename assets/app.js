@@ -5018,7 +5018,7 @@
   function incState(archive) {
     if (archive) {
       if (!INC_CLOSED) INC_CLOSED = window.SMAO_PAGED.state({
-        table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id',
+        table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id,is_sample',
         order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'],
         dateCol: 'reported_at', dateLabel: 'Reported', key: 'inc-arch'
       });
@@ -5026,7 +5026,7 @@
       return INC_CLOSED;
     }
     if (!INC_OPEN) INC_OPEN = window.SMAO_PAGED.state({
-      table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id',
+      table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id,is_sample',
       order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'],
       dateCol: 'reported_at', dateLabel: 'Reported', key: 'inc-live'
     });
@@ -5040,7 +5040,7 @@
         '<th>Status</th><th>Incident code</th><th>Category</th><th>Zone</th><th>Incident title</th><th>Reported</th><th></th>' +
       '</tr></thead><tbody>' +
       st.rows.map(function (r) {
-        return '<tr><td>' + statusChip(r.status) + '</td>' +
+        return '<tr><td>' + statusChip(r.status) + (r.is_sample ? ' <span class="chip pending">Sample</span>' : '') + '</td>' +
           '<td class="mono">' + esc(r.reference) + '</td>' +
           '<td class="muted">' + esc([r.category_name, r.sub_name].filter(Boolean).join(' · ') || (typeOf(r.type) || {}).name || r.type) + '</td>' +
           '<td>' + xref('zone', r.location_id, r.location) + '</td>' +

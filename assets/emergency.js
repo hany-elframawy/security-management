@@ -85,7 +85,7 @@
           '<p class="em-none">No emergency plan yet.</p>' +
           (canEdit() ? '<a class="btn btn-sm btn-accent" href="#/emergency/' + esc(z.id) + '">Write the plan</a>' : '') + '</div>';
       }
-      return '<div class="em-card"><h3>' + esc(p.zone_name) + '</h3>' +
+      return '<div class="em-card"><h3>' + esc(p.zone_name) + (p.is_sample ? ' <span class="chip pending">Sample</span>' : '') + '</h3>' +
         '<div class="em-row"><span class="k">Assembly point</span><span class="v">' + esc(p.assembly || '—') + '</span></div>' +
         '<div class="em-row"><span class="k">Exits</span><span class="v">' + esc(p.exits || '—') + '</span></div>' +
         '<div class="em-row"><span class="k">Equipment</span><span class="v">' + esc(p.equipment || '—') + '</span></div>' +

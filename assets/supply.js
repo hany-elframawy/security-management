@@ -239,7 +239,8 @@
   function viewCatalogue() {
     var rows = state.items.map(function (it) {
       return '<tr><td class="mono">' + esc(it.code) + '</td>' +
-        '<td><b>' + esc(it.name) + '</b>' + (it.note ? '<div class="small muted">' + esc(it.note) + '</div>' : '') + '</td>' +
+        '<td><b>' + esc(it.name) + '</b>' + (it.is_sample ? ' <span class="chip pending">Sample</span>' : '') +
+          (it.note ? '<div class="small muted">' + esc(it.note) + '</div>' : '') + '</td>' +
         '<td>' + esc(it.unit) + '</td><td>' + esc(it.sizes || '—') + '</td>' +
         '<td class="num">' + num(it.minimum) + '</td>' +
         '<td>' + (it.stocked ? '<span class="chip ok">Stocked</span>' : '<span class="chip">Not stocked</span>') + '</td>' +
