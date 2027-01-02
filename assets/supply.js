@@ -244,7 +244,8 @@
     function tile(href, title, desc, chip) {
       return '<a class="tile" href="' + href + '"><span class="tile-icon">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-db"/></svg></span>' +
-        '<div style="min-width:0"><h3>' + esc(title) + '</h3><p>' + esc(desc) + '</p>' +
+        /* the tile description (desc) is kept in the data, never printed */
+        '<div style="min-width:0"><h3>' + esc(title) + '</h3>' +
         '<div class="tile-foot">' + chip + '</div></div></a>';
     }
     return {
