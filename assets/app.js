@@ -2481,6 +2481,12 @@
     });
     var chainTitles = titles.filter(function (t) { return t.scope === 'chain'; });
     var shiftTitles = titles.filter(function (t) { return t.scope !== 'chain'; });
+    /* Day work is not a branch in the chart: only the three 24-hour shifts
+       hang under the Security Manager as branches. The posts on Day work sit
+       under him as leaves of their own. */
+    var chartShifts = shiftList().filter(function (sh) { return sh.code !== 'DAY'; });
+    var onChart = {};
+    chartShifts.forEach(function (sh) { onChart[sh.code] = true; });
 
     var people = (DB.people || []).filter(function (p) {
       return !p.archived && !p.resigned_on && p.status !== 'resigned';
@@ -2500,7 +2506,7 @@
     var loose = people.filter(function (p) {
       if (!known[String(p.role || '').toLowerCase()]) return true;
       var t = titles.filter(function (x) { return sameTitle(p, x.name); })[0];
-      return t && t.scope !== 'chain' && !p.shift_code;
+      return t && t.scope !== 'chain' && !onChart[p.shift_code || ''];
     });
 
     function chainLevel(t) {
@@ -2509,7 +2515,7 @@
       return list.map(function (p) { return hNode(p, { title: t.name }); }).join('');
     }
 
-    var branches = shiftList().map(function (sh) {
+    var branches = chartShifts.map(function (sh) {
       var key = /night|n$/i.test(sh.code) ? 'is-night' : (/pm|even|e$/i.test(sh.code) ? 'is-pm' : 'is-am');
       var tiers = shiftTitles.map(function (t) {
         var list = ofTitle(t.name, sh.code);
