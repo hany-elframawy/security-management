@@ -416,12 +416,17 @@
     var res = resultsOf(id);
     var finds = findingsOf(id);
     var scored = res.length;
+    var nPass = res.filter(function (r) { return r.result === 'pass'; }).length;
+    var nFail = res.filter(function (r) { return r.result === 'fail'; }).length;
+    var passRate = (nPass + nFail) ? Math.round((nPass / (nPass + nFail)) * 100) + '%' : '—';
+    /* What the auditor was sent to do, from the plan row this audit came from. */
+    var plan = a.plan_id ? state.plan.filter(function (p) { return p.id === a.plan_id; })[0] : null;
     var sections = [];
     items.forEach(function (i) { if (sections.indexOf(i.section) < 0) sections.push(i.section); });
 
     var scoreCard = '<div class="kpis">' +
       '<div class="kpi"><div class="k-k">Scored</div><div class="k-v">' + scored + ' / ' + items.length + '</div><div class="k-s">of the checklist</div></div>' +
-      '<div class="kpi"><div class="k-k">Score</div><div class="k-v">' + (a.score == null ? '—' : num(a.score) + '%') + '</div><div class="k-s">pass against pass and fail</div></div>' +
+      '<div class="kpi"><div class="k-k">Pass rate</div><div class="k-v">' + passRate + '</div><div class="k-s">pass against pass and fail</div></div>' +
       '<div class="kpi"><div class="k-k">Findings</div><div class="k-v">' + finds.length + '</div><div class="k-s">' + finds.filter(function (f) { return f.repeated; }).length + ' repeated</div></div>' +
       '<div class="kpi"><div class="k-k">Open actions</div><div class="k-v">' + state.actions.filter(function (x) { return x.audit_id === id && x.status !== 'verified'; }).length + '</div><div class="k-s">with an owner and a date</div></div>' +
       '</div>';
@@ -437,7 +442,9 @@
         var live = state.counts[i.source_key];
         return '<tr><td class="mono">' + (n + 1) + '</td>' +
           '<td><b>' + esc(i.item) + '</b>' +
-          '<div class="small muted">Reads: ' + esc(i.verifies || '—') + (live == null ? '' : ' · ' + live + ' on record') + '</div></td>' +
+          '<div class="small muted">Reads: ' + (i.source_link
+            ? '<a href="' + esc(i.source_link) + '">' + esc(i.verifies || i.source_link) + '</a>'
+            : esc(i.verifies || '—')) + (live == null ? '' : ' · ' + live + ' on record') + '</div></td>' +
           '<td class="au-actions" style="white-space:nowrap">' + btn('pass', 'Pass', 'btn-primary') + ' ' +
             btn('fail', 'Fail', 'btn-primary') + ' ' + btn('na', 'N/A', 'btn-primary') + '</td>' +
           '<td><input class="inp" data-ev="' + esc(i.id) + '" value="' + esc(r.evidence || '') + '" placeholder="What the record shows"></td>' +
@@ -495,6 +502,33 @@
       (a.status === 'open' ? '<button class="btn btn-primary btn-sm" data-au="audit-close" data-id="' + esc(a.id) + '">Close the audit</button>' : '<span class="chip ok">closed</span>') +
       '</div>';
 
+    var actionCard = '<div class="card" style="margin-bottom:16px"><div class="card-head">' +
+        '<div><h2>Required action</h2></div>' +
+        '<div class="right">' + statusChip(a.status) + '</div></div>' +
+      '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><tbody>' +
+        '<tr><th scope="row">Audit</th><td class="mono">' + esc(a.number) + '</td></tr>' +
+        '<tr><th scope="row">Auditor</th><td>' + esc(a.auditor_name || '—') + '</td></tr>' +
+        '<tr><th scope="row">Date</th><td>' + day(a.audit_date) + '</td></tr>' +
+        '<tr><th scope="row">Area</th><td>' + esc(a.area || '—') + '</td></tr>' +
+        (plan ? '<tr><th scope="row">Month</th><td>' + esc(monthName(plan.month) + ' ' + plan.year) + '</td></tr>' : '') +
+        '<tr><th scope="row">Checklist</th><td>' + (cl ? '<span class="mono">' + esc(cl.code) + '</span> ' + esc(cl.name) : '—') + '</td></tr>' +
+        '<tr><th scope="row">Items</th><td>' + items.length + '</td></tr>' +
+        (cl && cl.note ? '<tr><th scope="row">Checks</th><td>' + esc(cl.note) + '</td></tr>' : '') +
+      '</tbody></table></div></div></div>';
+
+    var resultCard = '<div class="card" style="margin-bottom:16px"><div class="card-head">' +
+        '<div><h2>Score and notes</h2></div></div>' +
+      '<div class="card-body"><div class="grid2">' +
+        '<div class="fld"><label class="f-lbl" for="au-score">Score (%)</label>' +
+          '<input class="inp" id="au-score" type="number" min="0" max="100" step="1" value="' +
+            (a.score == null ? '' : Number(a.score)) + '"></div>' +
+      '</div>' +
+      '<div class="fld"><label class="f-lbl" for="au-notes">Notes</label>' +
+        '<textarea class="inp" id="au-notes" rows="4">' + esc(a.summary || '') + '</textarea></div>' +
+      '<div class="k-actions"><button class="btn btn-accent" data-au="score-save" data-id="' + esc(a.id) + '">Save score</button>' +
+        (a.score == null && !a.summary ? '' : '<span class="small muted">Saved ' + esc(stamp(a.closed_at || a.created_at)) + '</span>') +
+      '</div></div></div>';
+
     return {
       title: 'Audit ' + a.number,
       html: subBand('Audits', a.number, a.area || '') +
@@ -503,7 +537,7 @@
         '<div class="card" style="margin-bottom:16px"><div class="card-body"><div class="small">' +
         '<b>This audit reads the records; it does not repeat the inspection.</b> Each item names the record it verifies and shows how many there are. ' +
         'A failed item becomes a finding with an owner, a date and a re-check, and the audit cannot close until every finding has one.</div></div></div>' +
-        scoreCard + recordCard + table + findingsCard + auditSheet(a, cl, items, res, finds)
+        actionCard + scoreCard + recordCard + table + resultCard + findingsCard + auditSheet(a, cl, items, res, finds)
     };
   }
 
@@ -743,6 +777,20 @@
     if (what === 'action-new') { addAction(id); return; }
     if (what === 'action-done') { actionDone(id); return; }
     if (what === 'action-verify') { actionVerify(id); return; }
+    if (what === 'score-save') {
+      var sEl = document.getElementById('au-score');
+      var nEl = document.getElementById('au-notes');
+      var raw = sEl ? String(sEl.value || '').trim() : '';
+      var notes = nEl ? String(nEl.value || '').trim() : '';
+      var sc = raw === '' ? null : Number(raw);
+      if (sc !== null && (isNaN(sc) || sc < 0 || sc > 100)) { window.alert('The score is a number from 0 to 100.'); return; }
+      b.disabled = true;
+      req('audit_audits?id=eq.' + encodeURIComponent(id), {
+        method: 'PATCH', body: { score: sc, summary: notes || null }
+      }).then(load).then(function () { repaint(); })
+        .catch(function (e) { b.disabled = false; window.alert(e.message); });
+      return;
+    }
     if (what === 'audit-close') { closeAudit(id); return; }
     if (what === 'assign-now') {
       assignMonths().then(load).then(function () { paint(viewPlan().html); });
