@@ -5672,6 +5672,7 @@
         '</div><div class="actions">' + previewChip() + previewToggle() +
           '<a class="btn" href="#/reports/statistical">' + icon('i-chart') + 'Statistical report</a></div></div>' +
 
+        '<div id="dash-charts"></div>' +
         '<div class="kpis">' +
           kpi('Incidents recorded', s.total, s.byStatus.pending + ' pending · ' + s.byStatus.closed + ' closed',
               s.total ? Math.round(s.byStatus.closed / s.total * 100) : 0) +
