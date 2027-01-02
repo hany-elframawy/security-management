@@ -69,7 +69,9 @@
       order: 'from_day.desc', search: ['person_name', 'leave_kind'],
       dateCol: 'from_day', dateLabel: 'From', label: 'records',
       cols: [['Person', 'person_name'], ['Kind', 'leave_kind'], ['From', 'from_day', 'date'],
-             ['To', 'to_day', 'date'], ['Days', '', 'days'], ['Status', 'status', 'chip']],
+             ['To', 'to_day', 'date'], ['Days', '', 'days'], ['Status', 'status', 'chip'],
+             ['Approved by', 'approved_by']],
+      approvers: ['security_manager', 'administrator'],
       fields: [['person_name', 'Person', 'text'], ['leave_kind', 'Kind', 'text'],
                ['from_day', 'From', 'date'], ['to_day', 'To', 'date']],
       statuses: ['approved', 'pending', 'refused']
@@ -103,6 +105,13 @@
     return STATES[key];
   }
 
+  /* Who signs a leave record off. The approver's name and the moment are kept
+     on the row, so the record says who approved it. */
+  function canApproveReg(r) {
+    var s = sess() || {};
+    return !!(r && r.approvers && r.approvers.indexOf(s.role) >= 0);
+  }
+
   function canWrite() {
     var s = sess();
     return !!(s && s.token) && !!(window.SMAO.config.db.writesEnabled);
@@ -133,13 +142,19 @@
     var r = REGS[key];
     if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
     if (!st.rows.length) return '<p class="muted">No rows in the register.</p>';
+    var withActions = canApproveReg(r);
     return '<div class="table-wrap"><table class="data"><thead><tr>' +
       r.cols.map(function (c) { return '<th>' + esc(c[0]) + '</th>'; }).join('') +
+      (withActions ? '<th></th>' : '') +
       '</tr></thead><tbody>' +
       st.rows.map(function (row) {
         return '<tr>' + r.cols.map(function (c) {
           return '<td' + (c[2] === 'mono' ? ' class="mono"' : '') + '>' + cell(row, c) + '</td>';
-        }).join('') + '</tr>';
+        }).join('') +
+          (withActions ? '<td class="right">' +
+            '<button class="btn btn-sm btn-accent" data-rg="approve" data-key="' + esc(key) + '" data-id="' + esc(row.id) + '">Approve</button> ' +
+            '<button class="btn btn-sm" data-rg="refuse" data-key="' + esc(key) + '" data-id="' + esc(row.id) + '">Refuse</button></td>' : '') +
+          '</tr>';
       }).join('') + '</tbody></table></div>';
   }
 
@@ -204,6 +219,17 @@
       .catch(function (e) { s.err = e.message; paint(key); });
   }
 
+  function decide(key, id, approve) {
+    var s = stateOf(key), r = REGS[key], who = sess() || {};
+    s.err = ''; s.msg = '';
+    var row = { status: approve ? 'approved' : 'refused',
+      approved_by: approve ? (who.name || who.username || '') : null,
+      approved_at: approve ? new Date().toISOString() : null };
+    req(r.table + '?id=eq.' + encodeURIComponent(id), { method: 'PATCH', body: row })
+      .then(function () { s.msg = approve ? 'Approved.' : 'Refused.'; return load(key); })
+      .catch(function (e) { s.err = e.message; paint(key); });
+  }
+
   function view(key) {
     return function () {
       var s = stateOf(key);
@@ -228,6 +254,8 @@
     if (act === 'new') { s.form = true; s.msg = ''; s.err = ''; paint(key); }
     else if (act === 'cancel') { s.form = false; paint(key); }
     else if (act === 'save') { save(key); }
+    else if (act === 'approve') { decide(key, b.getAttribute('data-id'), true); }
+    else if (act === 'refuse') { decide(key, b.getAttribute('data-id'), false); }
   });
 
   window.SMAO_REGS = { view: view, keys: Object.keys(REGS) };
