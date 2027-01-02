@@ -1750,7 +1750,11 @@
        hands back a token every read and write carries. The local hash list is
        only a fallback for when the network itself is down. */
     signIn: function (username, password) {
-      var want = String(username || '').trim().toLowerCase();
+      var typed = String(username || '').trim().toLowerCase();
+      /* The person types the username or the address the account signs in with;
+         either one resolves to the same account. */
+      var given = typed.indexOf('@') >= 0 ? typed : '';
+      var want = given ? given.split('@')[0] : typed;
       var db = CONFIG.db;
       var domains = [ACCOUNT_DOMAIN, 'smao.local'];
       if (db.mode === 'supabase' && db.supabaseUrl) {
@@ -1758,7 +1762,7 @@
           return window.fetch(db.supabaseUrl + '/auth/v1/token?grant_type=password', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', apikey: db.supabaseAnonKey },
-            body: JSON.stringify({ email: want + '@' + domains[i], password: password })
+            body: JSON.stringify({ email: given || (want + '@' + domains[i]), password: password })
           }).then(function (r) {
             if (r.status === 400 || r.status === 401) {
               return (i + 1 < domains.length) ? attempt(i + 1) : null;
@@ -1857,7 +1861,7 @@
           '<h1>Sign in</h1>' +
           '<div class="login-form">' +
             '<div class="login-err" id="li-err" role="alert"></div>' +
-            '<div class="fld"><label class="f-lbl" for="li-user">Username</label>' +
+            '<div class="fld"><label class="f-lbl" for="li-user">Username or email</label>' +
               '<input class="inp" id="li-user" type="text" autocomplete="username" autocapitalize="none"></div>' +
             '<div class="fld"><label class="f-lbl" for="li-pass">Password</label>' +
               '<input class="inp" id="li-pass" type="password" autocomplete="current-password"></div>' +
