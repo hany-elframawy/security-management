@@ -417,10 +417,14 @@
     if (!b) return;
     b.addEventListener('click', function () {
       var val = function (i) { var e = document.getElementById(i); return e ? e.value : ''; };
+      /* An empty box is no value, not an empty string: the staff code points
+         at a row in the staff register, and '' points at nothing. */
+      var clean = function (i) { var v = String(val(i) || '').trim(); return v === '' ? null : v; };
       var body = {
-        full_name: val('pv-name'), badge_no: val('pv-badge'), kind: val('pv-kind'),
-        employer: val('pv-employer'), phone: val('pv-phone'), staff_code: val('pv-staff'),
-        notes: val('pv-notes')
+        full_name: String(val('pv-name') || '').trim(),
+        badge_no: clean('pv-badge'), kind: clean('pv-kind'),
+        employer: clean('pv-employer'), phone: clean('pv-phone'), staff_code: clean('pv-staff'),
+        notes: clean('pv-notes')
       };
       var m = document.getElementById('pv-msg');
       if (!String(body.full_name).trim()) { if (m) m.textContent = 'A name is needed.'; return; }
