@@ -2531,8 +2531,19 @@
        right above the shifts, and each title above it wraps it. So the CEO is
        the top of the chart and the Security Manager is the last one above the
        shifts. */
-    var inner = '<div class="oc-children">' + branches + '</div>';
-    for (var ci = chainTitles.length - 1; ci >= 0; ci--) {
+    /* The shifts hang under the Security Manager, whatever sits below him in
+       the chain: a title under him is a leaf of its own, not the stem the
+       shifts are tied to. */
+    var smAt = -1;
+    for (var si = 0; si < chainTitles.length; si++) {
+      if (/^security manager$/i.test(String(chainTitles[si].name || ''))) { smAt = si; break; }
+    }
+    if (smAt < 0) smAt = chainTitles.length - 1;
+    var leaves = chainTitles.slice(smAt + 1).map(function (t) {
+      return '<div class="oc-children"><div class="oc-child only">' + chainLevel(t) + '</div></div>';
+    }).join('');
+    var inner = '<div class="oc-children">' + branches + leaves + '</div>';
+    for (var ci = smAt; ci >= 0; ci--) {
       inner = '<div class="oc-children"><div class="oc-child only">' + chainLevel(chainTitles[ci]) + inner + '</div></div>';
     }
     var chainHtml = '';
