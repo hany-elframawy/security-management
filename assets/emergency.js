@@ -85,7 +85,7 @@
       var p = planFor(z.id);
       if (!p) {
         return '<div class="em-card"><h3>' + esc(z.name) + '</h3>' +
-          '<p class="em-none">No emergency plan yet.</p>' +
+          '<p class="em-none" hidden>No emergency plan yet.</p>' +
           (canEdit() ? '<a class="btn btn-sm btn-accent" href="#/emergency/' + esc(z.id) + '">Write the plan</a>' : '') + '</div>';
       }
       return '<div class="em-card"><h3>' + esc(p.zone_name) + (p.is_sample ? ' <span class="chip pending">Sample</span>' : '') + '</h3>' +
@@ -100,7 +100,7 @@
       (state.err ? '<section class="card"><div class="card-body"><p>The plans could not load: ' + esc(state.err) + '</p></div></section>' : '') +
       '<section class="card"><div class="card-head"><div><h2>Plans by zone</h2>' +
         '<div class="sub">' + state.plans.length + ' of ' + state.zones.length + ' zones have a plan</div></div></div>' +
-        '<div class="card-body"><div class="em-grid">' + (cards || '<p class="muted">No zones are registered yet.</p>') + '</div></div></section>';
+        '<div class="card-body"><div class="em-grid">' + (cards || '<p class="muted" hidden>No zones are registered yet.</p>') + '</div></div></section>';
   }
 
   function planView(zoneId) {
@@ -113,7 +113,7 @@
       return '<section class="card"><div class="card-head"><div><h2>' + esc(s[1]) + '</h2></div></div>' +
         '<div class="card-body">' + (text
           ? '<ol class="em-steps">' + text.split('\n').map(function (l) { return l.trim(); }).filter(Boolean).map(function (l) { return '<li>' + esc(l) + '</li>'; }).join('') + '</ol>'
-          : '<p class="muted">No steps written for this scenario.</p>') + '</div></section>';
+          : '<p class="muted" hidden>No steps written for this scenario.</p>') + '</div></section>';
     }).join('');
     return '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/emergency">All plans</a>' +
         (canEdit() ? '<a class="btn" href="#/emergency/' + esc(zoneId) + '?edit=1">Edit</a>' : '') +
@@ -146,7 +146,7 @@
     p = p || {};
     return '<div class="actions k-topact no-print"><a class="btn btn-ghost" href="#/emergency">All plans</a></div>' +
       '<section class="card"><div class="card-head"><div><h2>' + esc(z.name) + ' · emergency plan</h2>' +
-        '<div class="sub">One step per line in each scenario; they are numbered in the order written</div></div></div>' +
+        '<div class="sub" hidden>One step per line in each scenario; they are numbered in the order written</div></div></div>' +
         '<div class="card-body"><div class="em-form">' +
           field('Emergency exits', 'em-exits', p.exits, { hint: 'Every exit, with where it leads' }) +
           field('Assembly point', 'em-assembly', p.assembly, { hint: 'Where everyone gathers and who counts them' }) +
