@@ -258,15 +258,15 @@
           tile('#/supply/stock', 'Store stock', 'What is on site against the minimum for each item. Anything below its minimum surfaces here on its own.', below ? flag('low', below + ' below minimum') : '<span class="chip ok">All at minimum</span>') +
           tile('#/supply/issued', 'Issued to staff', 'What was handed to a named person, when it is due for replacement, and what a leaver still holds.', '<span class="chip">' + held + ' held</span>') +
           tile('#/supply/returns', 'Returns and replacements', 'Returned and replaced items with the reason kept: damaged, wrong size or expired.', '<span class="chip">' + state.returns.length + ' returned</span>') +
-        '</div>' +
-        '<div class="card"><div class="card-head"><h2>The three rules this section is built on</h2></div><div class="card-body">' +
-        '<ul class="rule-list">' +
-        '<li><span class="n">1</span><span><b>A receipt updates stock, not the request.</b> The receipt is compared to the request line by line, so a short delivery or a damaged item is recorded against that line.</span></li>' +
-        '<li><span class="n">2</span><span><b>An approved request is a commitment in the project budget.</b> It is written when the request is approved, not when the invoice arrives.</span></li>' +
-        '<li><span class="n">3</span><span><b>Issuing to a person links to the people registry.</b> You know who holds what, when it is due for replacement, and who held an item before it was damaged.</span></li>' +
-        '</ul></div></div>'
+        '</div>'
     };
   }
+
+  /* Taken off the Supply chain screen: a card titled "The three rules this
+     section is built on", with three numbered lines — a receipt updates stock
+     and not the request; an approved request is a commitment in the project
+     budget, written on approval and not when the invoice arrives; issuing to a
+     person links to the people registry. */
 
   /* ------------------------------------------------------------ catalogue */
   function viewCatalogue() {
