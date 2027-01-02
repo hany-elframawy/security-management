@@ -2108,7 +2108,10 @@
     { code: 'NIGHT', name: 'Overnight', starts: '23:00', ends: '07:00' },
     { code: 'DAY',   name: 'Day work',  starts: '09:00', ends: '17:00' }
   ];
-  var SHIFT_POSTS = [['manager', 'Security Manager'], ['deputy', 'Deputy manager'], ['supervisor', 'Shift supervisor']];
+  /* Day work is the shift the chain above the Security Manager sits on, so its
+     card carries their posts as well. */
+  var SHIFT_POSTS = [['manager', 'Security Manager'], ['deputy', 'Deputy manager'], ['supervisor', 'Shift supervisor'],
+    ['ceo', 'CEO'], ['gm', 'GM Operations'], ['om', 'Operations Manager']];
 
   function shiftList() {
     var rows = (DB.shifts && DB.shifts.length) ? DB.shifts : SHIFTS;
@@ -2254,6 +2257,7 @@
       var officers = dayOfficers(iso, sh.code);
       var posts = SHIFT_POSTS.map(function (post) {
         if (post[0] === 'manager' && sh.code !== 'AM' && sh.code !== 'DAY') return '';
+        if (['ceo', 'gm', 'om'].indexOf(post[0]) >= 0 && sh.code !== 'DAY') return '';
         var row = shiftTeamRow(sh.code, post[0]);
         var name = row ? row.person_name : 'Not set';
         var tag = row && row.placeholder ? '<span class="chip">placeholder</span>' : '';
