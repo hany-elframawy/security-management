@@ -208,6 +208,7 @@
     return function () {
       var s = stateOf(key);
       s.form = false;
+      if (window.SMAO_PAGED) window.SMAO_PAGED.css();
       window.setTimeout(function () { load(key); }, 0);
       return {
         title: REGS[key].title,
