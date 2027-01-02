@@ -2518,14 +2518,15 @@
     }).join('');
 
     /* The chain: each chain title in his order, nested under the one above. */
+    /* Built from the bottom up: the last title in his order sits innermost,
+       right above the shifts, and each title above it wraps it. So the CEO is
+       the top of the chart and the Security Manager is the last one above the
+       shifts. */
+    var inner = '<div class="oc-children">' + branches + '</div>';
+    for (var ci = chainTitles.length - 1; ci >= 0; ci--) {
+      inner = '<div class="oc-children"><div class="oc-child only">' + chainLevel(chainTitles[ci]) + inner + '</div></div>';
+    }
     var chainHtml = '';
-    var inner = '';
-    chainTitles.forEach(function (t, i) {
-      var node = chainLevel(t);
-      inner = '<div class="oc-children"><div class="oc-child only">' + node +
-        (i === chainTitles.length - 1 ? '<div class="oc-children">' + branches + '</div>' : '') +
-        inner + '</div></div>';
-    });
 
     var tree = H_CSS +
       '<div class="oc-tools no-print">' +
