@@ -5419,7 +5419,7 @@
       counts: counts,
       onRoll: onRoll,
       marked: Object.keys(att).filter(function (k) { return k.slice(-stamp.length) === stamp; }).length,
-      label: fmtDate(String(year) + '-' + String(month + 1).padStart(2, '0') + '-' + String(day).padStart(2, '0'))
+      label: fmtDate(stamp)
     };
   }
 
