@@ -40,7 +40,7 @@
 
   function chart(rows, color) {
     var W = 1040, H = 260, L = 40, R = 16, T = 18, B = 36;
-    if (!rows.length) return '<p class="muted">No runs yet.</p>';
+    if (!rows.length) return '<p class="muted" hidden>No runs yet.</p>';
     var n = rows.length;
     var step = n > 1 ? (W - L - R) / (n - 1) : 0;
     var x = function (i) { return n > 1 ? L + step * i : (L + R) / 2 + (W - L - R) / 2; };
