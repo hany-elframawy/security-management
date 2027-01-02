@@ -900,7 +900,7 @@
     var rows = state.issues.map(function (i) {
       return '<tr><td>' + (i.person_id
         ? '<a class="lnk" href="' + personHref(i.person_id) + '">' + esc(i.person_name || '—') + '</a>'
-        : esc(i.person_name || '—')) + '</td>' +
+        : esc(i.person_name || '—')) + (i.person_code ? ' <span class="mono small muted">' + esc(i.person_code) + '</span>' : '') + '</td>' +
         '<td><b>' + esc(i.item_name) + '</b><div class="small muted">' + esc(i.item_code || '') + '</div></td>' +
         '<td>' + esc(i.size || '—') + '</td><td class="num">' + num(i.qty) + '</td>' +
         '<td>' + day(i.issued_on) + '</td><td>' + day(i.replacement_due) + '</td>' +
