@@ -39,7 +39,7 @@
   }
 
   function chart(rows, color) {
-    var W = 720, H = 240, L = 38, R = 14, T = 14, B = 34;
+    var W = 1040, H = 260, L = 40, R = 16, T = 18, B = 36;
     if (!rows.length) return '<p class="muted">No runs yet.</p>';
     var n = rows.length;
     var step = n > 1 ? (W - L - R) / (n - 1) : 0;
@@ -57,7 +57,7 @@
     var labels = rows.map(function (r, i) {
       return '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10.5" fill="#64748b">' + esc(r.label) + '</text>';
     }).join('');
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="dash-svg" style="display:block;width:100%;height:' + H + 'px" role="img">' +
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="dash-svg" style="display:block;width:100%;height:auto" role="img">' +
       grid +
       '<path d="' + curve(pts) + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round"/>' +
       dots + labels + '</svg>';
