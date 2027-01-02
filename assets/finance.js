@@ -54,7 +54,7 @@
       q('equipment?select=*&order=code.asc'),
       q('equipment_moves?select=*&order=created_at.asc'),
       q('incidents?select=id,total_value,occurred_at,reported_at,is_sample,status'),
-      q('risk_items?select=id,title,area,likelihood,impact,score,status,kind')
+      q('risks?select=id,title,category,site,likelihood,impact,score,status')
     ]).then(function (r) {
       state.cases = r[0] || []; state.options = r[1] || []; state.risks = r[2] || [];
       state.budget = r[3] || []; state.planned = r[4] || []; state.equipment = r[5] || [];
@@ -109,10 +109,12 @@
   }
 
   function riskIndex(c) {
+    var area = String(c.area || '').trim().toLowerCase();
     var reg = (state.riskReg || []).filter(function (r) {
       if (r.status !== 'open') return false;
-      if (!c.area) return true;
-      return String(r.area || '') === String(c.area);
+      if (!area) return true;
+      return String(r.category || '').trim().toLowerCase() === area ||
+             String(r.site || '').trim().toLowerCase() === area;
     });
     var scores = reg.map(function (r) {
       return Number(r.score != null ? r.score : Number(r.likelihood || 0) * Number(r.impact || 0));
@@ -352,7 +354,7 @@
     }).join('');
     var riskRows = cal.risk.rows.map(function (r) {
       var sc = (r.score != null ? r.score : Number(r.likelihood || 0) * Number(r.impact || 0));
-      return '<tr><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.area || '—') + '</td>' +
+      return '<tr><td><b>' + esc(r.title) + '</b></td><td>' + esc(r.category || r.site || '—') + '</td>' +
         '<td class="num">' + (r.likelihood == null ? '—' : r.likelihood) + '</td>' +
         '<td class="num">' + (r.impact == null ? '—' : r.impact) + '</td>' +
         '<td class="num"><b>' + (sc || '—') + '</b></td></tr>';
