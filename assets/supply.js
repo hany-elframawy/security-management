@@ -28,7 +28,7 @@
      can sign it too. */
   var APPROVERS = ['security_manager', 'operation_manager', 'general_manager_operations', 'ceo', 'administrator'];
   function canApprove() { var s = sess() || {}; return APPROVERS.indexOf(s.role) >= 0; }
-  function approverChip() { return '<span class="chip">Approver: Operations Manager · Security Manager</span>'; }
+  function approverName() { return 'Operations Manager'; }
   function todayKey() { return CLOCK().parts(new Date()).key || new Date().toISOString().slice(0, 10); }
   function day(v) { return v ? CLOCK().fmtDate(String(v).slice(0, 10)) : '—'; }
   function stamp(v) { return v ? CLOCK().fmtStamp(v) : '—'; }
@@ -548,7 +548,7 @@
           actions) +
         printHead('Supply request', r.number) +
         '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Status</h2>' +
-        '<div class="right">' + (r.status === 'submitted' ? approverChip() + ' ' : '') + statusChip(r.status) + '</div></div><div class="card-body">' +
+        '<div class="right">' + statusChip(r.status) + '</div></div><div class="card-body">' +
         '<div class="steps">' + chain + '</div>' +
         (r.status === 'rejected' ? '<div class="small muted" style="margin-top:10px">Rejected by ' + esc(r.rejected_by || '—') +
           ' on ' + stamp(r.rejected_at) + '. The request stays readable: nothing is deleted.</div>' : '') +
@@ -562,6 +562,7 @@
         '<li><span class="k">Needed by</span><span class="v">' + day(r.needed_by) + '</span></li>' +
         '<li><span class="k">Reason</span><span class="v" style="max-width:60ch;text-align:right;white-space:normal">' + esc(r.reason || '—') + '</span></li>' +
         '<li><span class="k">Total</span><span class="v">EGP ' + money(total) + '</span></li>' +
+        (r.status === 'submitted' ? '<li><span class="k">Approver</span><span class="v">' + esc(approverName()) + '</span></li>' : '') +
         '</ul></div></div>' +
         '<div class="card"><div class="card-head"><h2>Lines</h2><div class="right"><span class="chip">' + ls.length + ' lines</span></div></div>' +
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
