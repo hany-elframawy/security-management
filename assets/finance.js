@@ -11,7 +11,7 @@
 
   var state = {
     cases: [], options: [], risks: [], budget: [], planned: [], equipment: [], moves: [],
-    incidents: [], riskReg: [],
+    incidents: [], riskReg: [], budgets: [], transfers: [],
     loaded: false, busy: false, err: ''
   };
 
@@ -54,11 +54,14 @@
       q('equipment?select=*&order=code.asc'),
       q('equipment_moves?select=*&order=created_at.asc'),
       q('incidents?select=id,total_value,occurred_at,reported_at,is_sample,status'),
-      q('risks?select=id,title,category,site,likelihood,impact,score,status')
+      q('risks?select=id,title,category,site,likelihood,impact,score,status'),
+      q('budgets?select=*&order=created_at.desc'),
+      q('budget_transfers?select=*&order=created_at.desc')
     ]).then(function (r) {
       state.cases = r[0] || []; state.options = r[1] || []; state.risks = r[2] || [];
       state.budget = r[3] || []; state.planned = r[4] || []; state.equipment = r[5] || [];
       state.moves = r[6] || []; state.incidents = r[7] || []; state.riskReg = r[8] || [];
+      state.budgets = r[9] || []; state.transfers = r[10] || [];
       state.loaded = true; state.err = '';
       return true;
     }).catch(function (e) { state.err = e.message; return false; });
@@ -226,6 +229,7 @@
         '</div>' +
         '<div class="tiles">' +
         tile('#/assets/cases', 'Business cases', 'The board template and the feasibility study: the problem, the options, the risk on ISO 31000, the money, the return and the recommendation.', '<span class="chip">' + state.cases.length + '</span>') +
+        tile('#/assets/budgets', 'Budgets', 'A budget for the year: its lines, the money moved between them, and the same money read month by month.', '<span class="chip">' + (state.budgets || []).length + ' budgets</span>') +
         tile('#/assets/budget', 'Project budget', 'Capex and opex, each line with planned, spent, committed and the variance. A supply request approved today lands here as a commitment.', '<span class="chip">' + state.budget.length + ' lines</span>') +
         tile('#/assets/equipment', 'Equipment register', 'Every item: code, serial, holder, state, purchase, warranty, value, and where it came from.', '<span class="chip">' + state.equipment.length + ' items</span>') +
         '</div>'
@@ -621,6 +625,230 @@
     };
   }
 
+  /* -------------------------------------------------------------- budgets
+     A budget is a named pot for a year: lines added by hand, money moved
+     between them, and the same money read again month by month. A transfer
+     never changes the pot: it only changes which line holds the money. */
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  function budgetById(id) { return (state.budgets || []).filter(function (b) { return b.id === id; })[0]; }
+  function linesOfBudget(id) { return (state.budget || []).filter(function (b) { return b.budget_id === id; }); }
+  function transfersOf(id) { return (state.transfers || []).filter(function (t) { return t.budget_id === id; }); }
+  function movedIn(lineId) {
+    return transfersOf().filter(function (t) { return t.to_line === lineId; })
+      .reduce(function (a, t) { return a + Number(t.amount || 0); }, 0);
+  }
+  function movedOut(lineId) {
+    return (state.transfers || []).filter(function (t) { return t.from_line === lineId; })
+      .reduce(function (a, t) { return a + Number(t.amount || 0); }, 0);
+  }
+  function lineLeft(l) { return Number(l.planned || 0) + movedIn(l.id) - movedOut(l.id); }
+  function sumOf(rows, k) { return rows.reduce(function (a, r) { return a + Number(r[k] || 0); }, 0); }
+
+  function canMove() {
+    var role = (sess() || {}).role || '';
+    return ['security_manager', 'deputy_security_manager', 'administrator',
+      'general_manager_operations', 'ceo'].indexOf(role) >= 0;
+  }
+
+  function budgetKpis(b, lines) {
+    var capex = lines.filter(function (l) { return l.kind === 'capex'; });
+    var opex = lines.filter(function (l) { return l.kind === 'opex'; });
+    return '<div class="kpis">' +
+      '<div class="kpi"><div class="k-k">Total approved budget</div><div class="k-v">' + num(b.approved) + '</div>' +
+        '<div class="k-s">' + esc(b.currency) + ' · ' + b.year + '</div></div>' +
+      '<div class="kpi"><div class="k-k">Capex</div><div class="k-v">' + num(sumOf(capex, 'planned')) + '</div>' +
+        '<div class="k-s">' + capex.length + ' lines</div></div>' +
+      '<div class="kpi"><div class="k-k">Opex</div><div class="k-v">' + num(sumOf(opex, 'planned')) + '</div>' +
+        '<div class="k-s">' + opex.length + ' lines</div></div>' +
+      '<div class="kpi"><div class="k-k">Lines</div><div class="k-v">' + lines.length + '</div>' +
+        '<div class="k-s">planned ' + num(sumOf(lines, 'planned')) + '</div></div>' +
+      '</div>';
+  }
+
+  function monthlyTable(b, lines) {
+    var rows = MONTHS.map(function (name, i) {
+      var m = i + 1;
+      var inMonth = lines.filter(function (l) { return Number(l.month) === m; });
+      var cx = sumOf(inMonth.filter(function (l) { return l.kind === 'capex'; }), 'planned');
+      var ox = sumOf(inMonth.filter(function (l) { return l.kind === 'opex'; }), 'planned');
+      return '<tr><td><b>' + name + '</b></td><td class="num">' + money(cx) + '</td>' +
+        '<td class="num">' + money(ox) + '</td><td class="num"><b>' + money(cx + ox) + '</b></td></tr>';
+    }).join('');
+    var loose = lines.filter(function (l) { return l.month == null; });
+    var lx = sumOf(loose.filter(function (l) { return l.kind === 'capex'; }), 'planned');
+    var lo = sumOf(loose.filter(function (l) { return l.kind === 'opex'; }), 'planned');
+    var allCx = sumOf(lines.filter(function (l) { return l.kind === 'capex'; }), 'planned');
+    var allOx = sumOf(lines.filter(function (l) { return l.kind === 'opex'; }), 'planned');
+    return '<div class="table-wrap"><table class="data"><thead><tr>' +
+      '<th>Month</th><th class="num">Capex</th><th class="num">Opex</th><th class="num">Total</th>' +
+      '</tr></thead><tbody>' + rows +
+      '<tr><td><b>Unassigned</b></td><td class="num">' + money(lx) + '</td><td class="num">' + money(lo) +
+        '</td><td class="num"><b>' + money(lx + lo) + '</b></td></tr>' +
+      '<tr><td><b>Total</b></td><td class="num"><b>' + money(allCx) + '</b></td>' +
+        '<td class="num"><b>' + money(allOx) + '</b></td>' +
+        '<td class="num"><b>' + money(allCx + allOx) + '</b></td></tr>' +
+      '</tbody></table></div>';
+  }
+
+  function viewBudgets() {
+    var rows = (state.budgets || []).map(function (b) {
+      var lines = linesOfBudget(b.id);
+      return '<tr><td class="mono">' + esc(b.code || '—') + '</td>' +
+        '<td><b>' + esc(b.name) + '</b></td><td class="num">' + b.year + '</td>' +
+        '<td>' + esc(b.currency) + '</td>' +
+        '<td class="num">' + money(b.approved) + '</td>' +
+        '<td class="num">' + money(sumOf(lines, 'planned')) + '</td>' +
+        '<td class="num">' + lines.length + '</td>' +
+        '<td><a class="btn btn-sm" href="#/assets/budgets/' + esc(b.id) + '">Open</a></td></tr>';
+    }).join('');
+    return {
+      title: 'Budgets',
+      html: subBand('Project budget', 'FIN-BUD-02', '') +
+        pageHead('Budgets', 'Each budget for a year, with its lines and its moves',
+          '<a class="btn btn-primary btn-sm" href="#/assets/budgets/new">New budget</a>') +
+        '<div class="card"><div class="card-head"><h2>Every budget</h2>' +
+        '<div class="right"><span class="chip">Showing every row — no cap</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Code</th><th>Budget</th><th class="num">Year</th><th>Currency</th>' +
+        '<th class="num">Approved</th><th class="num">Planned</th><th class="num">Lines</th><th></th>' +
+        '</tr></thead><tbody>' + (rows || '<tr><td colspan="8" class="muted">No budget yet.</td></tr>') +
+        '</tbody></table></div></div></div>'
+    };
+  }
+
+  function viewBudgetForm() {
+    var y = Number(CLOCK().parts(new Date()).year) || new Date().getFullYear();
+    return {
+      title: 'New budget',
+      html: subBand('Project budget', 'FIN-BUD-02', '') +
+        pageHead('New budget', 'Name, year and currency; the lines come next',
+          '<a class="btn btn-sm" href="#/assets/budgets">Cancel</a>' +
+          '<button class="btn btn-primary btn-sm" data-fa="budget-new">Save the budget</button>') +
+        '<div class="card"><div class="card-body"><div class="f-grid">' +
+        fld('Name', '<input class="inp" id="bg-name" placeholder="Security budget">', true) +
+        fld('Year', '<input class="inp" id="bg-year" type="number" step="1" value="' + y + '">') +
+        fld('Currency', '<input class="inp" id="bg-cur" value="EGP">') +
+        fld('Total approved budget', '<input class="inp" id="bg-approved" type="number" step="0.01" value="0">') +
+        '</div></div></div>'
+    };
+  }
+
+  function viewBudgetPage(id) {
+    var b = budgetById(id);
+    if (!b) return { title: 'Budget', html: '<div class="page-head"><h1>Budget not found</h1></div>' };
+    var lines = linesOfBudget(id);
+    var trs = transfersOf(id);
+    var lineRows = lines.map(function (l) {
+      return '<tr><td class="mono">' + esc(l.code) + '</td><td><b>' + esc(l.name) + '</b></td>' +
+        '<td>' + esc(l.kind) + '</td><td>' + (l.month == null ? 'Unassigned' : MONTHS[Number(l.month) - 1]) + '</td>' +
+        '<td class="num">' + money(l.planned) + '</td>' +
+        '<td class="num">' + money(movedIn(l.id)) + '</td>' +
+        '<td class="num">' + money(movedOut(l.id)) + '</td>' +
+        '<td class="num"><b>' + money(lineLeft(l)) + '</b></td></tr>';
+    }).join('');
+    var opts = lines.map(function (l) {
+      return '<option value="' + esc(l.id) + '">' + esc(l.code + ' · ' + l.name) + '</option>';
+    }).join('');
+    var moveForm = canMove() && lines.length > 1
+      ? '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Move money between lines</h2></div>' +
+        '<div class="card-body"><div class="f-grid">' +
+        fld('From', '<select class="inp" id="bg-from">' + opts + '</select>') +
+        fld('To', '<select class="inp" id="bg-to">' + opts + '</select>') +
+        fld('Amount', '<input class="inp" id="bg-amt" type="number" step="0.01">') +
+        fld('Reason', '<input class="inp" id="bg-why">') +
+        fld('Date', '<input class="inp" id="bg-on" type="date" value="' + todayKey() + '">') +
+        '</div><div style="margin-top:10px"><button class="btn btn-primary btn-sm" data-fa="budget-move" data-id="' + esc(b.id) + '">Move</button></div></div></div>'
+      : '';
+    var trRows = trs.map(function (t) {
+      var f = lines.filter(function (l) { return l.id === t.from_line; })[0] || {};
+      var to = lines.filter(function (l) { return l.id === t.to_line; })[0] || {};
+      return '<tr><td>' + esc(day(t.moved_on)) + '</td><td class="mono">' + esc(f.code || '—') + '</td>' +
+        '<td class="mono">' + esc(to.code || '—') + '</td><td class="num">' + money(t.amount) + '</td>' +
+        '<td>' + esc(t.reason || '—') + '</td><td>' + esc(t.moved_by || '—') + '</td>' +
+        '<td>' + esc(stamp(t.created_at)) + '</td></tr>';
+    }).join('');
+    var kindOpts = '<option value="capex">capex</option><option value="opex">opex</option>';
+    var monthOpts = '<option value="">Unassigned</option>' + MONTHS.map(function (m, i) {
+      return '<option value="' + (i + 1) + '">' + m + '</option>';
+    }).join('');
+    return {
+      title: b.name,
+      html: subBand('Project budget', b.code || 'FIN-BUD-02', '') +
+        pageHead(b.name, b.year + ' · ' + b.currency,
+          '<button class="btn btn-sm" data-fa="print">Print</button>' +
+          '<a class="btn btn-sm" href="#/assets/budgets">Budgets</a>') +
+        budgetKpis(b, lines) +
+        '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Lines</h2>' +
+        '<div class="right"><span class="chip">' + lines.length + '</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Code</th><th>Line</th><th>Kind</th><th>Month</th><th class="num">Planned</th>' +
+        '<th class="num">Moved in</th><th class="num">Moved out</th><th class="num">Remaining</th>' +
+        '</tr></thead><tbody>' + (lineRows || '<tr><td colspan="8" class="muted">No line yet.</td></tr>') +
+        '</tbody></table></div>' +
+        '<div style="padding:12px 18px;border-top:1px solid var(--line-2)">' +
+        '<input class="inp" id="bg-lname" placeholder="Line name" style="width:34%"> ' +
+        '<select class="inp" id="bg-lkind" style="width:12%">' + kindOpts + '</select> ' +
+        '<input class="inp" id="bg-lamt" type="number" step="0.01" placeholder="Planned" style="width:16%"> ' +
+        '<select class="inp" id="bg-lmonth" style="width:16%">' + monthOpts + '</select> ' +
+        '<button class="btn btn-sm" data-fa="budget-line" data-id="' + esc(b.id) + '">Add line</button></div>' +
+        '</div></div>' +
+        moveForm +
+        '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Month by month</h2></div>' +
+        '<div class="card-body" style="padding:0">' + monthlyTable(b, lines) + '</div></div>' +
+        '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Transfers</h2>' +
+        '<div class="right"><span class="chip">' + trs.length + '</span></div></div>' +
+        '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
+        '<th>Date</th><th>From</th><th>To</th><th class="num">Amount</th><th>Reason</th><th>By</th><th>Recorded</th>' +
+        '</tr></thead><tbody>' + (trRows || '<tr><td colspan="7" class="muted">No transfer yet.</td></tr>') +
+        '</tbody></table></div></div></div>'
+    };
+  }
+
+  function saveBudget() {
+    var name = ((document.getElementById('bg-name') || {}).value || '').trim();
+    if (!name) { window.alert('A budget needs a name.'); return; }
+    var body = {
+      name: name,
+      year: Number((document.getElementById('bg-year') || {}).value || new Date().getFullYear()),
+      currency: ((document.getElementById('bg-cur') || {}).value || 'EGP').trim(),
+      approved: Number((document.getElementById('bg-approved') || {}).value || 0),
+      created_by_name: me()
+    };
+    req('budgets', { method: 'POST', prefer: 'return=representation', body: body })
+      .then(function (rows) { return load().then(function () { location.hash = '#/assets/budgets/' + rows[0].id; }); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function addBudgetLine(id) {
+    var name = ((document.getElementById('bg-lname') || {}).value || '').trim();
+    if (!name) { window.alert('A line needs a name.'); return; }
+    var monthEl = document.getElementById('bg-lmonth');
+    var body = {
+      budget_id: id, name: name,
+      kind: ((document.getElementById('bg-lkind') || {}).value || 'opex'),
+      planned: Number((document.getElementById('bg-lamt') || {}).value || 0),
+      month: monthEl && monthEl.value ? Number(monthEl.value) : null,
+      code: 'BL-' + String(Date.now()).slice(-6)
+    };
+    req('budget_lines', { method: 'POST', body: body })
+      .then(load).then(function () { paint(viewBudgetPage(id).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function moveMoney(id) {
+    var v = function (k) { var el = document.getElementById(k); return el ? el.value : ''; };
+    var from = v('bg-from'), to = v('bg-to'), amt = Number(v('bg-amt') || 0);
+    if (!from || !to) { window.alert('Choose the line the money comes from and the line it goes to.'); return; }
+    if (from === to) { window.alert('A transfer needs two different lines.'); return; }
+    if (!(amt > 0)) { window.alert('The amount must be more than zero.'); return; }
+    req('rpc/smao_budget_transfer', { method: 'POST', body: {
+      p_budget: id, p_from: from, p_to: to, p_amount: amt,
+      p_reason: v('bg-why') || null, p_moved_on: v('bg-on') || null } })
+      .then(load).then(function () { paint(viewBudgetPage(id).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
   /* ----------------------------------------------------------------- writes */
   function saveCase() {
     var title = ((document.getElementById('fa-title') || {}).value || '').trim();
@@ -809,6 +1037,9 @@
     if (what === 'after-add') { addAfter(id); return; }
     if (what === 'case-numbers') { saveNumbers(id); return; }
     if (what === 'case-fund') { fundCase(id); return; }
+    if (what === 'budget-new') { saveBudget(); return; }
+    if (what === 'budget-line') { addBudgetLine(id); return; }
+    if (what === 'budget-move') { moveMoney(id); return; }
     if (what === 'equip-plan') { planEquipment(id); return; }
     if (what === 'equip-buy') { buyEquipment(id); return; }
     if (what === 'move-add') { addMove(id); return; }
@@ -846,6 +1077,9 @@
           '<section class="card"><div class="card-body"><p>The section could not load: ' + esc(state.err) + '</p></div></section>'
       };
     }
+    if (path === '/assets/budgets') return done(viewBudgets());
+    if (path === '/assets/budgets/new') return done(viewBudgetForm());
+    if ((m = path.match(/^\/assets\/budgets\/([0-9a-f-]{36})$/))) return done(viewBudgetPage(m[1]));
     if (path === '/assets/cases/new') return done(viewCaseForm());
     if ((m = path.match(/^\/assets\/cases\/([0-9a-f-]{36})$/))) return done(viewCase(m[1]));
     if (path === '/assets/cases') return done(viewCases());
