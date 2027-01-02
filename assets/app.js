@@ -1630,6 +1630,8 @@
     { re: /^\/(permits|training|compliance|leave|emergency-contacts)\/edit\/([^\/]+)$/,
       view: function (p) { return window.SMAO_REGS.edit(p[1], p[2]); },
       nav: 'manpower', title: 'Edit record', crumb: ['People management', 'Edit record'] },
+    { re: /^\/messages(\/.*)?$/,     view: viewMessages,   nav: 'messages',    title: 'Messages',
+      crumb: ['Workspace', 'Messages'] },
     { re: /^\/soon\/([a-z-]+)$/,     view: viewSoon,       nav: 'soon',        title: 'In progress',
       crumb: ['Workspace', 'In progress'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
@@ -1934,11 +1936,13 @@
     if (session) {
       top += '<button class="btn btn-sm no-print" data-action="print-page" title="Print this screen, or save it as a PDF">' +
         icon('i-print') + 'Print or save as PDF</button>';
-      top += '<span class="user-chip"><span class="uc-name">' + esc(session.name) + '</span>' +
+      top += '<span class="bell-slot" id="bell-slot"></span>' +
+        '<span class="user-chip"><span class="uc-name">' + esc(session.name) + '</span>' +
         '<span class="uc-role">' + esc(ROLE_LABEL[session.role] || session.role) + '</span>' +
         '<button class="btn btn-sm btn-ghost" data-action="sign-out">Sign out</button></span>';
     }
     document.getElementById('topbar-actions').innerHTML = top;
+    if (window.SMAO_MSG) window.SMAO_MSG.mount();
 
     var navEl = document.querySelector('.nav');
     Array.prototype.forEach.call(document.querySelectorAll('.nav a'), function (a) {
@@ -2046,6 +2050,8 @@
   function canSee(sec) {
     var s = AUTH.session();
     if (!s) return false;
+    /* Every signed-in user reads his own messages and his own notifications. */
+    if (sec === 'messages') return true;
     var allow = ROLE_SECTIONS[s.role];
     if (allow === '*') return true;
     if (!allow) return false;
@@ -3761,6 +3767,12 @@
      keeps the long-standing risk page. */
   /* A subcategory that has a place in the navigation and no register yet: it
      says so plainly instead of opening an empty page or a dead link. */
+  /* Messages and the bell live in assets/messages.js. */
+  function viewMessages(params) {
+    if (window.SMAO_MSG) return window.SMAO_MSG.view(location.hash || '');
+    return { title: 'Messages', html: '<section class="card"><div class="card-body"><p>The messages could not load.</p></div></section>', actions: '' };
+  }
+
   function viewSoon(params) {
     var slug = String((params && params[1]) || '').replace(/-/g, ' ');
     var label = slug.replace(/\b\w/g, function (c) { return c.toUpperCase(); });
