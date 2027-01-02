@@ -777,7 +777,7 @@
         '<div class="fld"><label class="f-lbl" for="ms-shift">Shift</label>' +
           '<select class="inp" id="ms-shift">' +
             '<option value=""' + (!p.shift ? ' selected' : '') + '>Not on a shift</option>' +
-            ['AM', 'PM', 'NIGHT'].map(function (c) {
+            ['AM', 'PM', 'NIGHT', 'DAY'].map(function (c) {
               return '<option value="' + c + '"' + (p.shift === c ? ' selected' : '') + '>' + c + '</option>';
             }).join('') +
           '</select></div>' +
