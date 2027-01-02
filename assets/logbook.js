@@ -49,10 +49,11 @@
     'Incident response', 'Radio check', 'Other'];
 
   var SHIFTS = [
-    /* one vocabulary with the shifts table and the roster: AM, PM, NIGHT */
+    /* one vocabulary with the shifts table and the roster: AM, PM, NIGHT, DAY */
     { code: 'AM', name: 'Morning', start: '07:00', end: '15:00' },
     { code: 'PM', name: 'Evening', start: '15:00', end: '23:00' },
-    { code: 'NIGHT', name: 'Night', start: '23:00', end: '07:00' }
+    { code: 'NIGHT', name: 'Night', start: '23:00', end: '07:00' },
+    { code: 'DAY', name: 'Day work', start: '09:00', end: '17:00' }
   ];
 
   var state = { logbook: null, entries: [], manager: [], tasks: [], trail: [], clock: null, msg: '', err: '', busy: false, editing: null };
