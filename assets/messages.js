@@ -74,7 +74,19 @@
       '.msg-write{min-height:240px;line-height:1.6;font-size:13.5px;resize:vertical;padding:10px 12px}' +
       '.msg-subject{font-size:14px;padding:10px 12px}' +
       '.msg-label{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}' +
-      '.msg-actions{display:flex;gap:8px;align-items:center}';
+      '.msg-actions{display:flex;gap:8px;align-items:center}' +
+      '.mail-tabs{display:flex;gap:6px;align-items:center;margin-bottom:12px}' +
+      '.mail-tab{padding:7px 12px;border:1px solid var(--line);border-radius:9px;background:#fff;text-decoration:none;color:#0f1a2b;font-size:12.5px;font-weight:700}' +
+      '.mail-tab.on{background:#0f1a2b;color:#fff;border-color:#0f1a2b}' +
+      '.mail-head{border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px}' +
+      '.mail-subject{margin:0 0 8px;font-size:20px;line-height:1.25}' +
+      '.mail-from{font-size:14px;font-weight:700}' +
+      '.mail-role{font-size:11px;font-weight:600;color:#64748b}' +
+      '.mail-meta{font-size:11.5px;color:#64748b;margin-top:3px}' +
+      '.mail-body{font-size:13.5px;line-height:1.65;white-space:pre-wrap;margin:0 0 16px}' +
+      '.mail-earlier{display:flex;flex-direction:column;gap:14px}' +
+      '.mail-earlier-item{border-left:3px solid #e2e8f0;padding-left:12px}' +
+      '.mail-fixed{padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:#f8fafc;font-size:13px}';
     document.head.appendChild(s);
   }
 
@@ -224,177 +236,229 @@
     return refresh();
   }
 
-  /* ---------------------------------------------------------- the messages */
+  /* --------------------------------------------------------------- the mail */
 
-  function viewInbox() {
+  var ROLE = {
+    security_manager: 'Security Manager', deputy_security_manager: 'Deputy Security Manager',
+    administrator: 'Administrator', admin: 'Administrator', supervisor: 'Shift supervisor',
+    security_officer: 'Security officer', operation_manager: 'Operations Manager',
+    general_manager_operations: 'General Manager – Operations', ceo: 'CEO'
+  };
+  function roleName(r) { return ROLE[r] || r || ''; }
+
+  function staffList() {
+    if (st.staff) return Promise.resolve(st.staff);
+    return req('rpc/smao_staff_list', { method: 'POST', body: {} }).then(function (rows) {
+      st.staff = rows || [];
+      return st.staff;
+    }).catch(function () { st.staff = []; return []; });
+  }
+
+  function who(list, id, fallbackName) {
+    var p = (list || []).filter(function (x) { return x.id === id; })[0];
+    if (p) return { name: p.full_name || p.username || '', role: roleName(p.role) };
+    return { name: fallbackName || '', role: '' };
+  }
+
+  function baseSubject(v) { return String(v || '(no subject)').replace(/^(Re|Fwd):\s*/i, ''); }
+
+  function personLine(p) { return p.name + (p.role ? ' · ' + p.role : ''); }
+
+  function mailTabs(kind, unread) {
+    return '<div class="mail-tabs">' +
+      '<a class="mail-tab' + (kind === 'inbox' ? ' on' : '') + '" href="#/messages">Inbox' +
+        (unread ? ' <span class="chip pending">' + unread + '</span>' : '') + '</a>' +
+      '<a class="mail-tab' + (kind === 'sent' ? ' on' : '') + '" href="#/messages/sent">Sent</a>' +
+      '<a class="btn btn-sm btn-accent" style="margin-left:auto" href="#/messages/new">New message</a>' +
+    '</div>';
+  }
+
+  function viewMail(kind) {
     var s = sess() || {};
-    var box = 'msg-root';
     window.setTimeout(function () {
-      req('app_messages?select=*&or=(sender_id.eq.' + s.uid + ',recipient_id.eq.' + s.uid + ')&order=sent_at.desc&limit=300')
-        .then(function (rows) {
-          var threads = [];
-          var byId = {};
-          (rows || []).forEach(function (m) {
-            if (!byId[m.thread_id]) { byId[m.thread_id] = { id: m.thread_id, last: m, unread: 0, count: 0 }; threads.push(byId[m.thread_id]); }
-            var t = byId[m.thread_id];
-            t.count += 1;
-            if (m.recipient_id === s.uid && !m.read_at) t.unread += 1;
-          });
-          var el = document.getElementById(box);
-          if (!el) return;
-          if (!threads.length) {
-            el.innerHTML = '<div class="card-body"><p class="muted">No messages yet.</p></div>';
-            return;
-          }
-          el.innerHTML = '<div class="msg-list">' + threads.map(function (t) {
-            var m = t.last;
-            var other = m.sender_id === s.uid ? (m.recipient_name || '—') : (m.sender_name || '—');
-            return '<a class="msg-row' + (t.unread ? ' unread' : '') + '" href="#/messages/' + esc(t.id) + '">' +
-              (t.unread ? '<span class="bell-dot" style="margin-top:6px"></span>' : '<span style="width:7px"></span>') +
-              '<div style="min-width:0;flex:1">' +
-                '<div class="msg-who">' + esc(other) + (t.unread ? ' <span class="chip pending">' + t.unread + '</span>' : '') + '</div>' +
-                '<div class="msg-sub">' + esc(m.subject || '(no subject)') + '</div>' +
-                '<div class="msg-snip">' + esc(String(m.body || '').replace(/\s+/g, ' ').slice(0, 90)) + '</div>' +
-              '</div>' +
-              '<div class="msg-time">' + esc(stamp(m.sent_at)) + '</div></a>';
-          }).join('') + '</div>';
-        })
-        .catch(function (e) {
-          var el = document.getElementById(box);
-          if (el) el.innerHTML = '<div class="card-body"><p>The inbox could not be read: ' + esc(e.message) + '</p></div>';
+      Promise.all([
+        req('app_messages?select=*&or=(sender_id.eq.' + s.uid + ',recipient_id.eq.' + s.uid + ')&order=sent_at.desc&limit=1000'),
+        staffList()
+      ]).then(function (r) {
+        var rows = r[0] || [];
+        var staff = r[1] || [];
+        var by = {}, order = [], unread = 0;
+        rows.forEach(function (m) {
+          if (m.recipient_id === s.uid && !m.read_at) unread += 1;
+          var mine = kind === 'sent' ? m.sender_id === s.uid : m.recipient_id === s.uid;
+          if (!mine) return;
+          var t = by[m.thread_id];
+          if (!t) { t = by[m.thread_id] = { id: m.thread_id, last: m, unread: 0 }; order.push(t); }
+          if (m.recipient_id === s.uid && !m.read_at) t.unread += 1;
+          if (String(m.sent_at) > String(t.last.sent_at)) t.last = m;
         });
+        var el = document.getElementById('msg-root');
+        if (!el) return;
+        el.innerHTML = mailTabs(kind, unread) + (order.length
+          ? '<section class="card" style="padding:0"><div class="msg-list">' + order.map(function (t) {
+              var m = t.last;
+              var party = kind === 'sent'
+                ? who(staff, m.recipient_id, m.recipient_name)
+                : who(staff, m.sender_id, m.sender_name);
+              return '<a class="msg-row' + (t.unread ? ' unread' : '') + '" href="#/messages/' + esc(t.id) + '">' +
+                (t.unread ? '<span class="bell-dot" style="margin-top:6px"></span>' : '<span style="width:7px"></span>') +
+                '<div style="min-width:0;flex:1">' +
+                  '<div class="msg-who">' + esc(party.name) + (party.role ? ' <span class="mail-role">' + esc(party.role) + '</span>' : '') + '</div>' +
+                  '<div class="msg-sub">' + esc(m.subject || '(no subject)') + '</div>' +
+                  '<div class="msg-snip">' + esc(String(m.body || '').replace(/\s+/g, ' ').slice(0, 100)) + '</div>' +
+                '</div>' +
+                '<div class="msg-time">' + esc(stamp(m.sent_at)) + '</div></a>';
+            }).join('') + '</div></section>'
+          : '<section class="card"><div class="card-body"><p class="muted">' +
+              (kind === 'sent' ? 'Nothing sent yet.' : 'Nothing in the inbox.') + '</p></div></section>');
+      }).catch(function (e) {
+        var el = document.getElementById('msg-root');
+        if (el) el.innerHTML = '<section class="card"><div class="card-body"><p>The mailbox could not be read: ' + esc(e.message) + '</p></div></section>';
+      });
     }, 0);
     return {
-      title: 'Messages',
-      html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Messages</h1></div>' +
-        '<div class="actions"><a class="btn btn-accent" href="#/messages/new">New message</a></div></div>' +
-        '<section class="card" style="padding:0"><div id="' + box + '"><div class="card-body"><p class="muted">Reading the messages…</p></div></div></section>',
+      title: kind === 'sent' ? 'Sent' : 'Inbox',
+      html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>' +
+        (kind === 'sent' ? 'Sent' : 'Inbox') + '</h1></div></div>' +
+        '<div id="msg-root"><section class="card"><div class="card-body"><p class="muted">Reading the mail…</p></div></section></div>',
       actions: ''
     };
   }
 
-  function viewThread(id) {
+  function viewMessage(id) {
     var s = sess() || {};
     window.setTimeout(function () {
-      req('app_messages?select=*&thread_id=eq.' + encodeURIComponent(id) + '&order=sent_at.asc')
-        .then(function (rows) {
-          rows = rows || [];
-          var el = document.getElementById('msg-root');
-          if (!el) return;
-          if (!rows.length) { el.innerHTML = '<div class="card-body"><p>That thread is not there.</p></div>'; return; }
-          var other = rows.filter(function (m) { return m.sender_id !== s.uid; })[0] || rows[0];
-          var otherName = other.sender_id === s.uid ? (other.recipient_name || '') : (other.sender_name || '');
-          var subject = (rows[0].subject || '(no subject)');
-          el.innerHTML =
-            '<div class="page-head"><div><p class="eyebrow">Messages</p><h1>' + esc(subject) + '</h1>' +
-              '<div class="small muted">' + esc(otherName) + '</div></div>' +
-              '<div class="actions"><a class="btn btn-ghost" href="#/messages">Inbox</a></div></div>' +
-            '<section class="card"><div class="card-body"><div class="msg-thread">' +
-              rows.map(function (m) {
-                var mine = m.sender_id === s.uid;
-                return '<div class="msg-bubble' + (mine ? ' mine' : '') + '">' +
-                  '<div class="msg-meta">' + esc(mine ? 'You' : (m.sender_name || '')) + ' · ' + esc(stamp(m.sent_at)) +
-                    (m.read_at && mine ? ' · read' : '') + '</div>' +
-                  '<div class="msg-body">' + esc(m.body || '') + '</div></div>';
-              }).join('') +
-            '</div></div></section>' +
-            '<section class="card"><div class="card-body"><div class="msg-form">' +
-              '<div class="fld"><label class="f-lbl" for="msg-body">Reply</label>' +
-                '<textarea class="inp msg-write" id="msg-body" rows="5" style="min-height:120px"></textarea></div>' +
-              '<div class="msg-actions"><button class="btn btn-accent" id="msg-send">Send</button>' +
-                '<span class="small" id="msg-out"></span></div>' +
-            '</div></div></section>';
-          /* The messages addressed to me in this thread are read now. */
-          req('app_messages?thread_id=eq.' + encodeURIComponent(id) + '&recipient_id=eq.' + s.uid + '&read_at=is.null', {
-            method: 'PATCH', prefer: 'return=minimal', body: { read_at: new Date().toISOString() }
-          }).catch(function () { return null; }).then(function () { return refresh(); });
-          var send = document.getElementById('msg-send');
-          send.addEventListener('click', function () {
-            var box = document.getElementById('msg-body');
-            var out = document.getElementById('msg-out');
-            var text = String(box.value || '').trim();
-            if (!text) { out.textContent = 'Write the message first.'; return; }
-            send.disabled = true;
-            var peer = rows.filter(function (m) { return m.sender_id !== s.uid; })[0] || rows[0];
-            var to = peer.sender_id === s.uid ? peer.recipient_id : peer.sender_id;
-            var toName = peer.sender_id === s.uid ? peer.recipient_name : peer.sender_name;
-            req('app_messages', {
-              method: 'POST', prefer: 'return=minimal',
-              body: [{ thread_id: id, sender_id: s.uid, sender_name: s.name || s.username || '',
-                recipient_id: to, recipient_name: toName || '', subject: subject, body: text }]
-            }).then(function () { location.hash = '#/messages/' + id; window.SMAO.route && window.SMAO.route(); })
-              .catch(function (e) { send.disabled = false; out.textContent = 'Not sent: ' + e.message; });
-          });
-        })
-        .catch(function (e) {
-          var el = document.getElementById('msg-root');
-          if (el) el.innerHTML = '<div class="card-body"><p>The thread could not be read: ' + esc(e.message) + '</p></div>';
-        });
+      Promise.all([
+        req('app_messages?select=*&thread_id=eq.' + encodeURIComponent(id) + '&order=sent_at.asc'),
+        staffList()
+      ]).then(function (r) {
+        var rows = r[0] || [];
+        var staff = r[1] || [];
+        var el = document.getElementById('msg-root');
+        if (!el) return;
+        if (!rows.length) { el.innerHTML = '<section class="card"><div class="card-body"><p>That message is not there.</p></div></section>'; return; }
+        var last = rows[rows.length - 1];
+        var earlier = rows.slice(0, -1).reverse();
+        var from = who(staff, last.sender_id, last.sender_name);
+        var to = who(staff, last.recipient_id, last.recipient_name);
+        el.innerHTML =
+          '<section class="card"><div class="card-body">' +
+            '<div class="mail-head">' +
+              '<h2 class="mail-subject">' + esc(last.subject || '(no subject)') + '</h2>' +
+              '<div class="mail-from">' + esc(from.name) + (from.role ? ' <span class="mail-role">' + esc(from.role) + '</span>' : '') + '</div>' +
+              '<div class="mail-meta">To ' + esc(personLine(to)) + ' · ' + esc(stamp(last.sent_at)) + '</div>' +
+            '</div>' +
+            '<div class="mail-body">' + esc(last.body || '') + '</div>' +
+            '<div class="msg-actions"><a class="btn btn-accent" href="#/messages/reply/' + esc(id) + '">Reply</a>' +
+              '<a class="btn btn-ghost" href="#/messages/forward/' + esc(id) + '">Forward</a>' +
+              '<a class="btn btn-ghost" href="#/messages">Inbox</a></div>' +
+          '</div></section>' +
+          (earlier.length ? '<section class="card"><div class="card-head"><h2>Earlier in this conversation</h2></div>' +
+            '<div class="card-body"><div class="mail-earlier">' + earlier.map(function (m) {
+              var f = who(staff, m.sender_id, m.sender_name);
+              return '<div class="mail-earlier-item">' +
+                '<div class="mail-meta">' + esc(personLine(f)) + ' · ' + esc(stamp(m.sent_at)) + '</div>' +
+                '<div class="mail-body" style="margin:6px 0 0">' + esc(m.body || '') + '</div></div>';
+            }).join('') + '</div></div></section>' : '');
+        req('app_messages?thread_id=eq.' + encodeURIComponent(id) + '&recipient_id=eq.' + s.uid + '&read_at=is.null', {
+          method: 'PATCH', prefer: 'return=minimal', body: { read_at: new Date().toISOString() }
+        }).catch(function () { return null; }).then(function () { return refresh(); });
+      }).catch(function (e) {
+        var el = document.getElementById('msg-root');
+        if (el) el.innerHTML = '<section class="card"><div class="card-body"><p>The message could not be read: ' + esc(e.message) + '</p></div></section>';
+      });
     }, 0);
     return {
       title: 'Message',
-      html: '<div id="msg-root"><section class="card"><div class="card-body"><p class="muted">Reading the thread…</p></div></section></div>',
+      html: '<div id="msg-root"><section class="card"><div class="card-body"><p class="muted">Reading the message…</p></div></section></div>',
       actions: ''
     };
   }
 
-  function viewNew() {
+  function viewCompose(mode, threadId) {
     var s = sess() || {};
     window.setTimeout(function () {
-      req('rpc/smao_staff_list', { method: 'POST', body: {} }).then(function (rows) {
-        st.staff = rows || [];
+      Promise.all([
+        staffList(),
+        threadId ? req('app_messages?select=*&thread_id=eq.' + encodeURIComponent(threadId) + '&order=sent_at.asc') : Promise.resolve([])
+      ]).then(function (r) {
+        var staff = r[0] || [];
+        var rows = r[1] || [];
         var el = document.getElementById('msg-root');
         if (!el) return;
-        var others = st.staff.filter(function (p) { return p.id !== s.uid; });
+        var last = rows.length ? rows[rows.length - 1] : null;
+        var replyTo = null, subject = '', quoted = '';
+        if (last) {
+          var from = who(staff, last.sender_id, last.sender_name);
+          var otherId = last.sender_id === s.uid ? last.recipient_id : last.sender_id;
+          var otherName = last.sender_id === s.uid ? last.recipient_name : last.sender_name;
+          replyTo = who(staff, otherId, otherName);
+          replyTo.id = otherId;
+          subject = (mode === 'forward' ? 'Fwd: ' : 'Re: ') + baseSubject(last.subject);
+          quoted = '\n\n----- Original message -----\nFrom: ' + personLine(from) +
+            '\nSent: ' + stamp(last.sent_at) + '\nSubject: ' + (last.subject || '(no subject)') +
+            '\n\n' + String(last.body || '');
+        }
+        var options = staff.filter(function (p) { return p.id !== s.uid; }).map(function (p) {
+          return '<option value="' + esc(p.id) + '" data-name="' + esc(p.full_name || p.username || '') + '">' +
+            esc((p.full_name || p.username || '') + ' · ' + roleName(p.role)) + '</option>';
+        }).join('');
+        var toField = (mode === 'reply' && replyTo)
+          ? '<div class="mail-fixed" id="msg-to-fixed">' + esc(personLine(replyTo)) + '</div>'
+          : '<select class="inp" id="msg-to">' + options + '</select>';
         el.innerHTML =
           '<section class="card"><div class="card-body"><div class="msg-form">' +
-            '<div class="fld"><label class="f-lbl" for="msg-to">To</label>' +
-              '<select class="inp" id="msg-to">' + others.map(function (p) {
-                return '<option value="' + esc(p.id) + '" data-name="' + esc(p.full_name || p.username || '') + '">' +
-                  esc((p.full_name || p.username || '') + ' · ' + (p.role || '')) + '</option>';
-              }).join('') + '</select></div>' +
+            '<div class="fld"><label class="msg-label" for="msg-to">To</label>' + toField + '</div>' +
             '<div class="fld"><label class="msg-label" for="msg-subject">Subject</label>' +
-              '<input class="inp msg-subject" id="msg-subject" autocomplete="off"></div>' +
+              '<input class="inp msg-subject" id="msg-subject" autocomplete="off" value="' + esc(subject) + '"></div>' +
             '<div class="fld"><label class="msg-label" for="msg-body">Message</label>' +
-              '<textarea class="inp msg-write" id="msg-body" rows="12"></textarea></div>' +
+              '<textarea class="inp msg-write" id="msg-body" rows="14"></textarea></div>' +
             '<div class="msg-actions"><button class="btn btn-accent" id="msg-send">Send</button>' +
               '<span class="small" id="msg-out"></span></div>' +
           '</div></div></section>';
-        /* Enter is a new line in the message. Only the Send button sends. */
         var bodyBox = document.getElementById('msg-body');
+        bodyBox.value = quoted;
         var grow = function () {
           bodyBox.style.height = 'auto';
-          bodyBox.style.height = Math.max(240, bodyBox.scrollHeight + 4) + 'px';
+          bodyBox.style.height = Math.max(260, bodyBox.scrollHeight + 4) + 'px';
         };
         bodyBox.addEventListener('input', grow);
         grow();
+        bodyBox.focus();
+        try { bodyBox.setSelectionRange(0, 0); } catch (e) {}
         var send = document.getElementById('msg-send');
         send.addEventListener('click', function () {
-          var sel = document.getElementById('msg-to');
           var out = document.getElementById('msg-out');
           var body = String((document.getElementById('msg-body') || {}).value || '').trim();
-          var subject = String((document.getElementById('msg-subject') || {}).value || '').trim();
-          if (!sel || !sel.value) { out.textContent = 'Choose who the message goes to.'; return; }
+          var subj = String((document.getElementById('msg-subject') || {}).value || '').trim();
+          var to = '', toName = '';
+          if (mode === 'reply' && replyTo) { to = replyTo.id; toName = replyTo.name; }
+          else {
+            var sel = document.getElementById('msg-to');
+            if (!sel || !sel.value) { out.textContent = 'Choose who the message goes to.'; return; }
+            var opt = sel.options[sel.selectedIndex];
+            to = sel.value; toName = opt.getAttribute('data-name') || opt.textContent;
+          }
           if (!body) { out.textContent = 'Write the message first.'; return; }
-          var opt = sel.options[sel.selectedIndex];
-          var threadId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-x';
+          var id = (mode === 'reply' && threadId) ? threadId
+            : ((window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-x');
           send.disabled = true;
           req('app_messages', {
             method: 'POST', prefer: 'return=minimal',
-            body: [{ thread_id: threadId, sender_id: s.uid, sender_name: s.name || s.username || '',
-              recipient_id: sel.value, recipient_name: opt.getAttribute('data-name') || opt.textContent,
-              subject: subject || null, body: body }]
-          }).then(function () { location.hash = '#/messages/' + threadId; window.SMAO.route && window.SMAO.route(); })
+            body: [{ thread_id: id, sender_id: s.uid, sender_name: s.name || s.username || '',
+              recipient_id: to, recipient_name: toName, subject: subj || null, body: body }]
+          }).then(function () { location.hash = '#/messages/' + id; window.SMAO.route && window.SMAO.route(); })
             .catch(function (e) { send.disabled = false; out.textContent = 'Not sent: ' + e.message; });
         });
       }).catch(function (e) {
         var el = document.getElementById('msg-root');
-        if (el) el.innerHTML = '<div class="card-body"><p>The people list could not be read: ' + esc(e.message) + '</p></div>';
+        if (el) el.innerHTML = '<section class="card"><div class="card-body"><p>The people list could not be read: ' + esc(e.message) + '</p></div></section>';
       });
     }, 0);
+    var title = mode === 'reply' ? 'Reply' : (mode === 'forward' ? 'Forward' : 'New message');
     return {
-      title: 'New message',
-      html: '<div class="page-head"><div><p class="eyebrow">Messages</p><h1>New message</h1></div>' +
+      title: title,
+      html: '<div class="page-head"><div><p class="eyebrow">Messages</p><h1>' + title + '</h1></div>' +
         '<div class="actions"><a class="btn btn-ghost" href="#/messages">Inbox</a></div></div>' +
         '<div id="msg-root"><section class="card"><div class="card-body"><p class="muted">Reading the people…</p></div></section></div>',
       actions: ''
@@ -403,11 +467,15 @@
 
   function view(hash) {
     css();
+    st.staff = null;
     var path = String(hash || '').replace(/^#/, '');
     var m;
-    if (path === '/messages/new') return viewNew();
-    if ((m = path.match(/^\/messages\/([0-9a-fA-F-]{8,})$/))) return viewThread(m[1]);
-    return viewInbox();
+    if (path === '/messages/new') return viewCompose('new', '');
+    if (path === '/messages/sent') return viewMail('sent');
+    if ((m = path.match(/^\/messages\/reply\/([0-9a-fA-F-]{8,})$/))) return viewCompose('reply', m[1]);
+    if ((m = path.match(/^\/messages\/forward\/([0-9a-fA-F-]{8,})$/))) return viewCompose('forward', m[1]);
+    if ((m = path.match(/^\/messages\/([0-9a-fA-F-]{8,})$/))) return viewMessage(m[1]);
+    return viewMail('inbox');
   }
 
   window.SMAO_MSG = { view: view, mount: mount, refresh: refresh };
