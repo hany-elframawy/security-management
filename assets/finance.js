@@ -11,7 +11,7 @@
 
   var state = {
     cases: [], options: [], risks: [], budget: [], planned: [], equipment: [], moves: [],
-    incidents: [], riskReg: [], budgets: [], transfers: [],
+    incidents: [], riskReg: [], budgets: [], transfers: [], actuals: {},
     loaded: false, busy: false, err: ''
   };
 
@@ -56,12 +56,15 @@
       q('incidents?select=id,total_value,occurred_at,reported_at,is_sample,status'),
       q('risks?select=id,title,category,site,likelihood,impact,score,status'),
       q('budgets?select=*&order=created_at.desc'),
-      q('budget_transfers?select=*&order=created_at.desc')
+      q('budget_transfers?select=*&order=created_at.desc'),
+      req('rpc/smao_budget_actuals', { method: 'POST', body: {} })
     ]).then(function (r) {
       state.cases = r[0] || []; state.options = r[1] || []; state.risks = r[2] || [];
       state.budget = r[3] || []; state.planned = r[4] || []; state.equipment = r[5] || [];
       state.moves = r[6] || []; state.incidents = r[7] || []; state.riskReg = r[8] || [];
       state.budgets = r[9] || []; state.transfers = r[10] || [];
+      state.actuals = {};
+      (r[11] || []).forEach(function (a) { state.actuals[a.line_id] = Number(a.actual || 0); });
       state.loaded = true; state.err = '';
       return true;
     }).catch(function (e) { state.err = e.message; return false; });
@@ -643,6 +646,13 @@
       .reduce(function (a, t) { return a + Number(t.amount || 0); }, 0);
   }
   function lineLeft(l) { return Number(l.planned || 0) + movedIn(l.id) - movedOut(l.id); }
+  function lineActual(l) { return Number((state.actuals || {})[l.id] || 0); }
+  function lineCommitted(l) { return l.status === 'committed' ? Number(l.planned || 0) : 0; }
+  function lineRemaining(l) { return lineLeft(l) - lineActual(l); }
+  function shareUsed(l) {
+    var base = lineLeft(l);
+    return base > 0 ? Math.round(lineActual(l) / base * 1000) / 10 : null;
+  }
   function sumOf(rows, k) { return rows.reduce(function (a, r) { return a + Number(r[k] || 0); }, 0); }
 
   function canMove() {
@@ -662,7 +672,20 @@
       '<div class="kpi"><div class="k-k">Opex</div><div class="k-v">' + num(sumOf(opex, 'planned')) + '</div>' +
         '<div class="k-s">' + opex.length + ' lines</div></div>' +
       '<div class="kpi"><div class="k-k">Lines</div><div class="k-v">' + lines.length + '</div>' +
-        '<div class="k-s">planned ' + num(sumOf(lines, 'planned')) + '</div></div>' +
+        '<div class="k-s">' + lines.filter(function (l) { return l.status === 'committed'; }).length + ' committed</div></div>' +
+      '</div>' +
+      '<div class="kpis">' +
+      '<div class="kpi"><div class="k-k">Planned</div><div class="k-v">' + num(sumOf(lines, 'planned')) + '</div>' +
+        '<div class="k-s">all lines</div></div>' +
+      '<div class="kpi"><div class="k-k">Committed</div><div class="k-v">' +
+        num(lines.reduce(function (a, l) { return a + lineCommitted(l); }, 0)) + '</div>' +
+        '<div class="k-s">activated lines</div></div>' +
+      '<div class="kpi"><div class="k-k">Actual</div><div class="k-v">' +
+        num(lines.reduce(function (a, l) { return a + lineActual(l); }, 0)) + '</div>' +
+        '<div class="k-s">from the records</div></div>' +
+      '<div class="kpi"><div class="k-k">Remaining</div><div class="k-v">' +
+        num(lines.reduce(function (a, l) { return a + lineRemaining(l); }, 0)) + '</div>' +
+        '<div class="k-s">left on the lines</div></div>' +
       '</div>';
   }
 
@@ -740,12 +763,21 @@
     var lines = linesOfBudget(id);
     var trs = transfersOf(id);
     var lineRows = lines.map(function (l) {
+      var st = l.status === 'committed'
+        ? '<span class="chip ok">committed</span>'
+        : '<span class="chip">planned</span>';
+      var act = canMove() && l.status !== 'committed'
+        ? ' <button class="btn btn-sm" data-fa="line-activate" data-id="' + esc(l.id) + '" data-budget="' + esc(b.id) + '">Activate</button>'
+        : '';
+      var sh = shareUsed(l);
       return '<tr><td class="mono">' + esc(l.code) + '</td><td><b>' + esc(l.name) + '</b></td>' +
         '<td>' + esc(l.kind) + '</td><td>' + (l.month == null ? 'Unassigned' : MONTHS[Number(l.month) - 1]) + '</td>' +
+        '<td>' + st + act + '</td>' +
         '<td class="num">' + money(l.planned) + '</td>' +
-        '<td class="num">' + money(movedIn(l.id)) + '</td>' +
-        '<td class="num">' + money(movedOut(l.id)) + '</td>' +
-        '<td class="num"><b>' + money(lineLeft(l)) + '</b></td></tr>';
+        '<td class="num">' + money(lineCommitted(l)) + '</td>' +
+        '<td class="num">' + money(lineActual(l)) + '</td>' +
+        '<td class="num"><b>' + money(lineRemaining(l)) + '</b></td>' +
+        '<td class="num">' + (sh == null ? '—' : sh + '%') + '</td></tr>';
     }).join('');
     var opts = lines.map(function (l) {
       return '<option value="' + esc(l.id) + '">' + esc(l.code + ' · ' + l.name) + '</option>';
@@ -782,9 +814,10 @@
         '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Lines</h2>' +
         '<div class="right"><span class="chip">' + lines.length + '</span></div></div>' +
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
-        '<th>Code</th><th>Line</th><th>Kind</th><th>Month</th><th class="num">Planned</th>' +
-        '<th class="num">Moved in</th><th class="num">Moved out</th><th class="num">Remaining</th>' +
-        '</tr></thead><tbody>' + (lineRows || '<tr><td colspan="8" class="muted">No line yet.</td></tr>') +
+        '<th>Code</th><th>Line</th><th>Kind</th><th>Month</th><th>Status</th>' +
+        '<th class="num">Planned</th><th class="num">Committed</th><th class="num">Actual</th>' +
+        '<th class="num">Remaining</th><th class="num">Used</th>' +
+        '</tr></thead><tbody>' + (lineRows || '<tr><td colspan="10" class="muted">No line yet.</td></tr>') +
         '</tbody></table></div>' +
         '<div style="padding:12px 18px;border-top:1px solid var(--line-2)">' +
         '<input class="inp" id="bg-lname" placeholder="Line name" style="width:34%"> ' +
@@ -833,6 +866,12 @@
     };
     req('budget_lines', { method: 'POST', body: body })
       .then(load).then(function () { paint(viewBudgetPage(id).html); })
+      .catch(function (e) { window.alert(e.message); });
+  }
+
+  function activateLine(lineId, budgetId) {
+    req('rpc/smao_line_activate', { method: 'POST', body: { p_line: lineId } })
+      .then(load).then(function () { paint(viewBudgetPage(budgetId).html); })
       .catch(function (e) { window.alert(e.message); });
   }
 
@@ -1040,6 +1079,7 @@
     if (what === 'budget-new') { saveBudget(); return; }
     if (what === 'budget-line') { addBudgetLine(id); return; }
     if (what === 'budget-move') { moveMoney(id); return; }
+    if (what === 'line-activate') { activateLine(id, b.getAttribute('data-budget')); return; }
     if (what === 'equip-plan') { planEquipment(id); return; }
     if (what === 'equip-buy') { buyEquipment(id); return; }
     if (what === 'move-add') { addMove(id); return; }
