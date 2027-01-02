@@ -172,10 +172,10 @@
     return '<div class="sub-band"><span class="sub-k">Main category</span><span class="sub-v">Business and assets</span>' +
       '<span class="sub-code">' + esc(code) + '</span>' +
       '<span class="sub-k">Subcategory</span><span class="sub-v">' + esc(sub) + '</span>' +
-      (note ? '<span class="sub-main">' + esc(note) + '</span>' : '') + '</div>';
+      '' + '</div>';
   }
   function pageHead(title, sub, actions) {
-    return '<div class="page-head"><div><h1>' + esc(title) + '</h1><p class="muted">' + esc(sub) + '</p></div>' +
+    return '<div class="page-head"><div><h1>' + esc(title) + '</h1></div>' +
       '<div class="actions">' + (actions || '') + '</div></div>';
   }
   function fld(label, control, required) {
@@ -217,7 +217,7 @@
     var sum = function (rows, k) { return rows.reduce(function (a, r) { return a + Number(r[k] || 0); }, 0); };
     var tile = function (href, title, desc, chip) {
       return '<a class="tile" href="' + href + '"><div class="tile-top"><span class="tile-t">' + esc(title) + '</span>' + (chip || '') + '</div>' +
-        '<p class="tile-d">' + esc(desc) + '</p></a>';
+        '</a>';
     };
     return {
       title: 'Business and assets',
@@ -290,7 +290,7 @@
         '</div></div>' +
         '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Recommendation</h2></div><div class="card-body">' +
         '<textarea class="inp" id="fa-reco" rows="3" placeholder="Which option is recommended, and why"></textarea>' +
-        '<div class="small muted" style="margin-top:8px">The options and the ISO 31000 risk table are added on the case itself, once it exists.</div>' +
+        '<div class="small muted" style="margin-top:8px" hidden>The options and the ISO 31000 risk table are added on the case itself, once it exists.</div>' +
         '</div></div>'
     };
   }
@@ -470,7 +470,7 @@
             '<td class="num">' + (v < 0 ? '<b style="color:#b91c1c">' + money(v) + '</b>' : money(v)) + '</td>' +
             '<td><a class="btn btn-sm" href="#/assets/budget/' + esc(b.code) + '">Open</a></td></tr>';
         }).join('') || '<tr><td colspan="8" class="muted">No line yet.</td></tr>') +
-        '</tbody></table></div><div class="card-foot"><span class="chip">Variance = planned − spent − committed. A negative variance is over the line.</span></div></div></div>';
+        '</tbody></table></div><div class="card-foot" hidden><span class="chip">Variance = planned − spent − committed. A negative variance is over the line.</span></div></div></div>';
     };
     return {
       title: 'Project budget',
@@ -571,7 +571,7 @@
         '<th>Code</th><th>Item</th><th>Serial</th><th class="num">Qty</th><th>Location</th><th>Held by</th>' +
         '<th>State</th><th>Bought</th><th>Warranty</th><th class="num">Value</th><th></th></tr></thead><tbody>' +
         (rows || '<tr><td colspan="11" class="muted">Nothing on the register yet. Items arrive from a budget line.</td></tr>') +
-        '</tbody></table></div><div class="card-foot"><span class="chip">Nothing is deleted: a written-off item keeps its history</span></div></div></div>'
+        '</tbody></table></div><div class="card-foot" hidden><span class="chip">Nothing is deleted: a written-off item keeps its history</span></div></div></div>'
     };
   }
 
@@ -595,7 +595,7 @@
           return '<tr><td><b>' + esc(m.kind.replace('_', ' ')) + '</b></td><td>' + esc(m.person_name || '—') + '</td>' +
             '<td>' + day(m.on_date) + '</td><td class="small">' + esc(m.note || '') + '</td></tr>';
         }).join('') || '<tr><td colspan="4" class="muted">No movement recorded.</td></tr>') +
-        '</tbody></table></div><div class="card-foot"><span class="chip">Nothing is deleted: a written-off item keeps its history</span></div></div></div>' +
+        '</tbody></table></div><div class="card-foot" hidden><span class="chip">Nothing is deleted: a written-off item keeps its history</span></div></div></div>' +
         '<div class="card" style="margin-top:16px"><div class="card-head"><h2>Record a movement</h2></div><div class="card-body">' +
         '<div class="f-grid">' +
         fld('Movement', '<select class="inp" id="fa-mv-kind"><option value="issued">Issued to a person</option>' +
@@ -623,7 +623,7 @@
         '<li><span class="k">Business case</span><span class="v">' + esc(c ? c.number : '—') + '</span></li>' +
         '<li><span class="k">Budget line</span><span class="v">' + esc(line ? line.code : '—') + '</span></li>' +
         '<li><span class="k">Committed on the line</span><span class="v">EGP ' + money(line ? line.committed : 0) + '</span></li>' +
-        '</ul><div class="small muted" style="margin-top:10px">The chain runs both ways: from the case to the kit on the shelf, and from the kit back to the decision that bought it.</div>' +
+        '</ul><div class="small muted" style="margin-top:10px" hidden>The chain runs both ways: from the case to the kit on the shelf, and from the kit back to the decision that bought it.</div>' +
         '</div></div></div></div>'
     };
   }
@@ -1104,7 +1104,7 @@
       return {
         title: 'Business and assets',
         html: '<div class="page-head"><div><h1>Business and assets</h1></div></div>' +
-          '<section class="card"><div class="card-body"><p class="muted">Reading the business and asset records…</p></div></section>',
+          '<section class="card"><div class="card-body"><p class="muted" hidden>Reading the business and asset records…</p></div></section>',
         after: function () {
           load().then(function () { if (window.SMAO && window.SMAO.route) window.SMAO.route(); });
         }
