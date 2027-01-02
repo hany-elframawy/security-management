@@ -96,7 +96,7 @@
 
   function load() {
     var root = document.getElementById('due-root');
-    if (root) root.innerHTML = '<section class="card"><div class="card-body"><p>Reading the registers…</p></div></section>';
+    if (root) root.innerHTML = loading();
     return req('app_clock?select=today').catch(function () { return []; }).then(function (c) {
       state.today = (c && c[0] && c[0].today) ? String(c[0].today).slice(0, 10) : iso(new Date());
       var until = addDays(state.today, WINDOW_DAYS);
@@ -240,6 +240,21 @@
       '</tbody></table></div></div></section>';
   }
 
+  /* While the registers are read, the page says so and turns a ring, so the
+     screen is never a blank square. */
+  function loading() {
+    if (!document.getElementById('due-spin-style')) {
+      var st = document.createElement('style');
+      st.id = 'due-spin-style';
+      st.textContent = '@keyframes due-spin{to{transform:rotate(360deg)}}' +
+        '.due-spin{width:22px;height:22px;border:3px solid #cbd5e1;border-top-color:#1d4ed8;border-radius:50%;' +
+        'display:inline-block;animation:due-spin .8s linear infinite}';
+      document.head.appendChild(st);
+    }
+    return '<section class="card"><div class="card-body" style="display:flex;align-items:center;gap:12px">' +
+      '<span class="due-spin" aria-hidden="true"></span><p style="margin:0">Reading the registers…</p></div></section>';
+  }
+
   function paint(html) {
     var root = document.getElementById('due-root');
     if (root) root.innerHTML = html;
@@ -255,7 +270,7 @@
         html: '<div class="page-head"><div><p class="eyebrow">Output</p><h1>The next 60 days</h1>' +
           '<p class="lede">What the registers already carry a date for, that comes due inside sixty days or is already past: ' +
           'policies due for review, training, documents and certificates about to expire, and handover tasks with a deadline.</p></div></div>' +
-          '<div id="due-root"><section class="card"><div class="card-body"><p>Reading the registers…</p></div></section></div>',
+          '<div id="due-root">' + loading() + '</div>',
         actions: ''
       };
     }
@@ -267,7 +282,7 @@
       html: '<div class="page-head"><div><p class="eyebrow">Output</p><h1>The next 60 days</h1>' +
         '<p class="lede">What the registers already carry a date for, that comes due inside sixty days or is already past: ' +
         'policies due for review, training, documents and certificates about to expire, and handover tasks with a deadline.</p></div></div>' +
-        '<div id="due-root"><section class="card"><div class="card-body"><p>Reading the registers…</p></div></section></div>',
+        '<div id="due-root">' + loading() + '</div>',
       actions: ''
     };
   }
@@ -283,5 +298,6 @@
     }
   });
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.err = ''; });
   window.SMAO_DUE = { view: view, reload: function () { state.loaded = false; } };
 })();

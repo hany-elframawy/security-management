@@ -262,5 +262,6 @@
     else if (a === 'print') window.print();
   });
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.msg = ''; state.err = ''; });
   window.SMAO_EXPORT = { view: view, reload: function () { state.loaded = false; } };
 })();

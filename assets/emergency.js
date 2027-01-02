@@ -198,6 +198,7 @@
     });
   }
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.err = ''; });
   window.SMAO_EMERGENCY = {
     state: state, load: load, bind: bind,
     view: function () {

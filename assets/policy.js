@@ -224,6 +224,7 @@
     return { today: String(t).slice(0, 10), add60: d.toISOString().slice(0, 10) };
   }
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.msg = ''; state.err = ''; });
   window.SMAO_POLICY = { state: state, load: load, listView: listView, esc: esc, chip: chip, day: day, stamp: stamp, req: req, canEdit: canEdit, sess: sess, todayKey: todayKey };
 })();
 /* ── the document, the form, and the actions ────────────────────────────── */

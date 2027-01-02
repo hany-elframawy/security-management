@@ -421,6 +421,7 @@
       '</div></section>';
   }
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.err = ''; });
   window.SMAO_PEOPLE = {
     attachAll: attachAll, resolve: resolve, record: record, register: register,
     resolveCompany: resolveCompany, registerCompany: registerCompany,

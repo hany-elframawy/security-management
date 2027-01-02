@@ -199,5 +199,6 @@
     else if (a === 'print') { window.print(); }
   });
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.msg = ''; state.err = ''; });
   window.SMAO_INSPECTIONS = { view: view, reload: function () { state.list = null; } };
 })();

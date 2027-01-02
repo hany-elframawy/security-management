@@ -886,5 +886,6 @@
     return { title: 'Keys Management', html: viewRegister() };
   }
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.notice = ''; });
   window.SMAO_KEYS = { view: view, stockOf: stockOf, records: KEYS };
 })();

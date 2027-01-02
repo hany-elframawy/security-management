@@ -55,7 +55,7 @@
     { code: 'NIGHT', name: 'Night', start: '23:00', end: '07:00' }
   ];
 
-  var state = { logbook: null, entries: [], manager: [], tasks: [], trail: [], clock: null, msg: '', err: '', busy: false };
+  var state = { logbook: null, entries: [], manager: [], tasks: [], trail: [], clock: null, msg: '', err: '', busy: false, editing: null };
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -168,10 +168,15 @@
     var chip = lb.status === 'open' ? 'Open · not submitted' :
       lb.status === 'submitted' ? 'Submitted · waiting for the Security Manager' :
       lb.status === 'approved' ? 'Reviewed by the Security Manager' : 'Returned to the deputy';
+    var open = lb.status === 'open';
     var rows = e.map(function (r) {
+      var acts = open
+        ? '<td class="right no-print"><button class="btn btn-sm btn-ghost" data-lb="edit-entry" data-id="' + esc(r.id) + '">Edit</button> ' +
+          '<button class="btn btn-sm btn-ghost" data-lb="del-entry" data-id="' + esc(r.id) + '">Delete</button></td>'
+        : '<td class="no-print"></td>';
       return '<tr><td class="mono">' + esc(r.start_time) + '</td><td>' + esc(r.action) + '</td><td>' + esc(r.description) +
         '</td><td class="mono">' + esc(r.end_time) + '</td><td>' + esc(r.reported_by || '—') + '</td><td class="muted">' +
-        esc(r.remarks || '—') + '</td></tr>';
+        esc(r.remarks || '—') + '</td>' + acts + '</tr>';
     }).join('');
     var open = lb.status === 'open';
     /* A returned shift is not open. It carries the reason it came back, and the
@@ -186,18 +191,20 @@
       '<button class="btn" data-lb="print">Print this shift</button></div>' +
       (state.err ? '<p style="color:#991b1b;font-size:12px">' + esc(state.err) + '</p>' : '') +
       (state.msg ? '<p style="color:#166534;font-size:12px">' + esc(state.msg) + '</p>' : '') + '</div>';
-    var form = open ? '<div class="lb-submit"><h3>Add an entry</h3>' +
+    var ed = state.editing ? e.filter(function (x) { return x.id === state.editing; })[0] : null;
+    var form = open ? '<div class="lb-submit"><h3>' + (ed ? 'Correct this entry' : 'Add an entry') + '</h3>' +
       '<div class="ho-form" style="margin-top:8px">' +
-      '<div><label>Start time (24 hour)</label><input class="inp" id="lb-start" placeholder="07:15"></div>' +
+      '<div><label>Start time (24 hour)</label><input class="inp" id="lb-start" placeholder="07:15" value="' + esc(ed ? ed.start_time : '') + '"></div>' +
       '<div><label>Action</label><select class="inp" id="lb-action">' + ACTIONS.map(function (a) {
-        return '<option>' + esc(a) + '</option>'; }).join('') + '</select></div>' +
-      '<div><label>End time (24 hour)</label><input class="inp" id="lb-end" placeholder="07:40"></div>' +
-      '<div class="full"><label>Description</label><textarea class="inp" id="lb-desc" rows="2"></textarea></div>' +
-      '<div><label>Reported by</label><input class="inp" id="lb-by" value="' + esc((sess() || {}).name || '') + '"></div>' +
-      '<div><label>Remarks</label><input class="inp" id="lb-rem"></div>' +
+        return '<option' + (ed && ed.action === a ? ' selected' : '') + '>' + esc(a) + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>End time (24 hour)</label><input class="inp" id="lb-end" placeholder="07:40" value="' + esc(ed ? ed.end_time : '') + '"></div>' +
+      '<div class="full"><label>Description</label><textarea class="inp" id="lb-desc" rows="2">' + esc(ed ? ed.description : '') + '</textarea></div>' +
+      '<div><label>Reported by</label><input class="inp" id="lb-by" value="' + esc(ed ? (ed.reported_by || '') : ((sess() || {}).name || '')) + '"></div>' +
+      '<div><label>Remarks</label><input class="inp" id="lb-rem" value="' + esc(ed ? (ed.remarks || '') : '') + '"></div>' +
       '<div><label>Person involved: name</label><input class="inp" id="lb-person" autocomplete="off" data-person-picker="1" data-person-badge-target="lb-badge" placeholder="Start typing a name"></div>' +
       '<div><label>Badge or ID number (optional)</label><input class="inp" id="lb-badge" placeholder="Leave empty if there is none"></div></div>' +
-      '<div class="lb-actions"><button class="btn btn-accent" data-lb="add-entry">Save entry</button>' +
+      '<div class="lb-actions"><button class="btn btn-accent" data-lb="add-entry">' + (ed ? 'Save changes' : 'Save entry') + '</button>' +
+      (ed ? '<button class="btn" data-lb="cancel-edit">Cancel</button>' : '') +
       '<button class="btn" data-lb="submit">Submit this shift to the Security Manager</button>' +
       '<button class="btn" data-lb="print">Print this shift</button></div>' +
       (state.err ? '<p style="color:#991b1b;font-size:12px">' + esc(state.err) + '</p>' : '') +
@@ -219,7 +226,7 @@
       '<section class="card"><div class="card-head"><div><h2>Entries, in the order they happened</h2>' +
       '<div class="sub">' + e.length + ' entries · from the database</div></div></div>' +
       '<div class="table-wrap"><table class="data"><thead><tr><th>Start</th><th>Action</th><th>Description</th>' +
-      '<th>End</th><th>Reported by</th><th>Remarks</th></tr></thead><tbody>' +
+      '<th>End</th><th>Reported by</th><th>Remarks</th><th class="no-print"></th></tr></thead><tbody>' +
       (rows || '<tr><td colspan="6" class="muted">No entries yet on this shift.</td></tr>') +
       '</tbody></table></div>' + form + '</section>';
   }
@@ -234,6 +241,7 @@
     if (!desc) { state.err = 'A description is needed.'; paint(renderShift()); return; }
     var who = document.getElementById('lb-person');
     var lb = state.logbook || {};
+    if (state.editing) { saveEntryEdit(); return; }
     req('logbook_entries', { method: 'POST', prefer: 'return=representation', body: [{
       logbook_id: lb.id, start_time: start, end_time: end, action: action,
       description: desc, reported_by: g('lb-by'), remarks: g('lb-rem'),
@@ -256,6 +264,44 @@
         });
       }).catch(function (e) { window.console.warn('person: ' + e.message); return null; });
     }).then(function () { state.msg = 'Entry saved.'; loadShift(); })
+      .catch(function (e) { state.err = e.message; paint(renderShift()); });
+  }
+
+  /* Correcting an entry: the row is changed in place, so the shift keeps its
+     order and the record keeps the times that were typed. */
+  function saveEntryEdit() {
+    var g = function (id) { var el = document.getElementById(id); return el ? el.value.trim() : ''; };
+    var start = g('lb-start'), end = g('lb-end'), action = g('lb-action'), desc = g('lb-desc');
+    state.err = ''; state.msg = '';
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(start) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(end)) {
+      state.err = 'The times must be 24-hour, like 07:15.'; paint(renderShift()); return;
+    }
+    if (!desc) { state.err = 'A description is needed.'; paint(renderShift()); return; }
+    var id = state.editing;
+    req('logbook_entries?id=eq.' + encodeURIComponent(id), {
+      method: 'PATCH', prefer: 'return=minimal',
+      body: { start_time: start, end_time: end, action: action, description: desc,
+              reported_by: g('lb-by'), remarks: g('lb-rem') }
+    }).then(function () {
+      state.editing = null;
+      state.msg = 'Entry corrected.';
+      loadShift();
+    }).catch(function (e) { state.err = e.message; paint(renderShift()); });
+  }
+
+  /* Deleting an entry: the deputy says yes first, and the row leaves the shift
+     for good. The register above it is read again from the database after. */
+  function deleteEntry(id) {
+    var row = (state.entries || []).filter(function (x) { return x.id === id; })[0];
+    var what = row ? (row.start_time + ' · ' + row.description) : 'this entry';
+    if (!window.confirm('Delete ' + what + '? This cannot be undone.')) return;
+    state.err = ''; state.msg = '';
+    req('logbook_entries?id=eq.' + encodeURIComponent(id), { method: 'DELETE', prefer: 'return=minimal' })
+      .then(function () {
+        if (state.editing === id) state.editing = null;
+        state.msg = 'Entry deleted.';
+        loadShift();
+      })
       .catch(function (e) { state.err = e.message; paint(renderShift()); });
   }
 
@@ -762,6 +808,9 @@
     if (act === 'add-entry') { addEntry(); }
     else if (act === 'submit') { submitShift(); }
     else if (act === 'reopen') { reopenShift(); }
+    else if (act === 'edit-entry') { state.editing = el.getAttribute('data-id'); state.msg = ''; state.err = ''; paint(renderShift()); }
+    else if (act === 'del-entry') { deleteEntry(el.getAttribute('data-id')); }
+    else if (act === 'cancel-edit') { state.editing = null; paint(renderShift()); }
     else if (act === 'print') { window.print(); }
     else if (act === 'review') { reviewShift(b.getAttribute('data-id'), b.getAttribute('data-to')); }
     else if (act === 'new-task') {
@@ -776,6 +825,7 @@
     else if (act === 'counts') { counts(); }
   });
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.msg = ''; state.err = ''; });
   window.SMAO_LOGBOOK = { view: view, rerender: rerender, counts: counts, ACTIONS: ACTIONS, SHIFTS: SHIFTS };
 })();
 

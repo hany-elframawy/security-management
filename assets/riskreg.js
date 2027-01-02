@@ -575,5 +575,6 @@
     if (act === 'save') { save(t); }
   });
 
+  if (window.SMAO_NOTICES) window.SMAO_NOTICES.onClear(function () { state.msg = ''; state.err = ''; });
   window.SMAO_RISKREG = { view: view, kinds: KINDS };
 })();
