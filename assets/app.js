@@ -2001,14 +2001,12 @@
     administrator: ['home', 'permissions', 'manpower', 'attendance', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'lean', 'password'],
     supervisor: ['home', 'roster', 'logbook', 'policy', 'emergency', 'due', 'inspections', 'people', 'export', 'supply', 'audits', 'assets', 'lean', 'password'],
     security_officer: ['home'],
-    /* The two approval levels. They sign documents and hold no operational
-       screen: the Operation Manager signs first, the CEO signs after him. */
-    /* The three levels above the Security Manager sit in the chain of command
-       only. They hold no screen until the user maps their permissions: no
-       incidents, no roster, no policies. */
-    operation_manager: [],
-    general_manager_operations: [],
-    ceo: []
+    /* The three levels above the Security Manager approve, so they hold the
+       screens an approval is given from: policies, supply requests, emergency
+       plans and the hierarchy. Nothing operational. */
+    operation_manager: ['home', 'policy', 'supply', 'emergency', 'hierarchy', 'password'],
+    general_manager_operations: ['home', 'policy', 'supply', 'emergency', 'hierarchy', 'password'],
+    ceo: ['home', 'policy', 'supply', 'emergency', 'hierarchy', 'password']
   };
 
   function canSee(sec) {
@@ -5006,6 +5004,7 @@
        sees every draft, and nothing here counts as submitted. */
     var drafts = rows.filter(function (r) { return r.status === 'draft'; });
     var canSubmit = sess && ['deputy_security_manager', 'security_manager', 'administrator'].indexOf(sess.role) >= 0;
+    var canClose = sess && sess.role === 'security_manager';
     var draftBlock = drafts.length
       ? '<section class="card"><div class="card-head"><div><h2>Drafts</h2>' +
           '<div class="sub">' + drafts.length + (drafts.length === 1 ? ' report is' : ' reports are') +
@@ -5018,6 +5017,7 @@
             '<td class="right"><a class="btn btn-sm btn-accent" href="#/incidents/edit/' + esc(r.dbId) + '">Continue editing</a> ' +
             '<a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(r.id) + '">View</a> ' +
             (canSubmit ? '<button class="btn btn-sm btn-accent" data-action="incident-submit" data-id="' + esc(r.dbId) + '">Submit for review</button>' : '') +
+            (canClose ? ' <button class="btn btn-sm" data-action="incident-close" data-id="' + esc(r.dbId) + '">Close it</button>' : '') +
             '</td></tr>';
         }).join('') + '</tbody></table></div>' +
         '<div class="card-foot"><span class="small muted">A draft is visible to the person who wrote it and to the Security Manager, and it reaches the review queue only when it is submitted.</span></div></section>'
