@@ -151,9 +151,9 @@
         return '<tr>' + r.cols.map(function (c) {
           return '<td' + (c[2] === 'mono' ? ' class="mono"' : '') + '>' + cell(row, c) + '</td>';
         }).join('') +
-          (withActions ? '<td class="right">' +
+          (withActions && row.status !== 'approved' ? '<td class="right">' +
             '<button class="btn btn-sm btn-accent" data-rg="approve" data-key="' + esc(key) + '" data-id="' + esc(row.id) + '">Approve</button> ' +
-            '<button class="btn btn-sm" data-rg="refuse" data-key="' + esc(key) + '" data-id="' + esc(row.id) + '">Refuse</button></td>' : '') +
+            '<button class="btn btn-sm" data-rg="refuse" data-key="' + esc(key) + '" data-id="' + esc(row.id) + '">Refuse</button></td>' : (withActions ? '<td></td>' : '')) +
           '</tr>';
       }).join('') + '</tbody></table></div>';
   }
