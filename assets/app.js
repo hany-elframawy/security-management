@@ -2269,7 +2269,7 @@
       var nm = [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ') || p.name || p.code;
       return { name: nm, code: p.code };
     }).sort(function (a, b) { return a.name.localeCompare(b.name); });
-    if (!people.length) return '<p class="small muted" style="margin:4px 0">Nobody on the staff register yet.</p>';
+    if (!people.length) return '<p class="small muted" style="margin:4px 0" hidden>Nobody on the staff register yet.</p>';
     return people.map(function (p) {
       var on = !!already[p.name.toLowerCase()];
       return '<label class="ros-pick-row"><input type="checkbox" data-ros-pick="' + shiftCode + '" value="' + esc(p.name) +
@@ -2315,7 +2315,7 @@
                 ? ' <span class="mono small muted">' + esc(o.person_code) + '</span>'
                 : ' <span class="chip warn">not on the staff register</span>') + '</li>';
           }).join('') + '</ul>'
-        : '<p class="small muted" style="margin:6px 0 0">No officers rostered on this shift yet.</p>';
+        : '<p class="small muted" style="margin:6px 0 0" hidden>No officers rostered on this shift yet.</p>';
 
       var st = dayState(iso, sh.code);
       var approvedNote = st.status === 'approved'
@@ -2380,7 +2380,7 @@
           '<a class="btn" href="#/roster/' + prev + '">' + icon('i-back') + 'Previous day</a>' +
           '<a class="btn" href="#/roster/' + today + '">Today</a>' +
           '<a class="btn" href="#/roster/' + next + '">Next day' + '</a></div></div>' +
-        '<div class="notice info">' + icon('i-report') +
+        '<div class="notice info" hidden>' + icon('i-report') +
           '<div><strong>' + esc(dayTitle(iso)) + ' · ' + total + (total === 1 ? ' officer' : ' officers') + ' across three shifts</strong>' +
           '<p>The shifts are defined once: ' + shifts.map(function (sh) { return esc(sh.name) + ' ' + esc(shiftHours(sh)); }).join(' · ') +
           '. The standing team is set per shift, and the officers are set per day.' +
@@ -2795,7 +2795,7 @@
             (hierHideExamples ? 'Example accounts are hidden.' : 'Accounts marked as examples are sample rows, not people.') + '</span></div>' +
         '</section>' + outBox +
         (archived.length ? '<section class="card"><div class="card-head"><div><h2>Archived accounts</h2>' +
-          '<div class="sub">Kept for the record, not in the reporting line</div></div></div>' +
+          '<div class="sub" hidden>Kept for the record, not in the reporting line</div></div></div>' +
           '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Role</th><th>Status</th><th></th></tr></thead><tbody>' +
           archived.map(function (a) {
             return '<tr><td><strong>' + esc(a.name || a.username) + '</strong></td><td>' + esc(ROLE_LABEL[a.role] || a.role) + '</td>' +
@@ -2941,13 +2941,13 @@
       '<div class="card-body"><div class="f-grid">' +
         '<div class="fld"><label class="f-lbl" for="u-name">Full name</label>' +
           '<input class="inp" id="u-name" type="text" placeholder="Hassan Ragab"' + (canManage ? '' : ' disabled') + '>' +
-          '<p class="f-hint">The username follows the name: H for Hassan, plus Ragab.</p></div>' +
+          '<p class="f-hint" hidden>The username follows the name: H for Hassan, plus Ragab.</p></div>' +
         '<div class="fld"><label class="f-lbl" for="u-login">Username</label>' +
           '<input class="inp" id="u-login" type="text" placeholder="Hragab" autocapitalize="none"' + (canManage ? '' : ' disabled') + '>' +
-          '<p class="f-hint" id="u-login-note">Case does not matter: Hragab and hragab are the same account.</p></div>' +
+          '<p class="f-hint" id="u-login-note" hidden>Case does not matter: Hragab and hragab are the same account.</p></div>' +
         '<div class="fld"><label class="f-lbl" for="u-pass">Password</label>' +
           '<input class="inp" id="u-pass" type="password" autocomplete="new-password"' + (canManage ? '' : ' disabled') + '>' +
-          '<p class="f-hint">8 characters or more, letters and digits.</p></div>' +
+          '<p class="f-hint" hidden>8 characters or more, letters and digits.</p></div>' +
         '<div class="fld"><label class="f-lbl" for="u-person">Person in the register</label>' +
           '<select class="inp" id="u-person"' + (canManage ? '' : ' disabled') + '>' +
           '<option value="">No person (a system account)</option>' +
@@ -2971,10 +2971,10 @@
       '<div class="priv-wrap"><div class="priv-title">Privileges for this account</div>' + privilegeList([], !canManage) + '</div>' +
       '<div class="u-err" id="u-err" role="alert"></div></div>' +
       '<div class="card-foot"><button class="btn btn-accent" data-action="account-create"' + (canManage ? '' : ' disabled') + '>Create the account</button>' +
-      '<span class="small muted">The account is created in the database with its own sign-in, and the person can use it straight away.</span></div></section>';
+      '<span class="small muted" hidden>The account is created in the database with its own sign-in, and the person can use it straight away.</span></div></section>';
 
     var matrix = '<section class="card"><div class="card-head"><div><h2>What each role can do</h2>' +
-        '<div class="sub">Read from the same list the menu and the pages use, so it cannot drift</div></div>' +
+        '<div class="sub" hidden>Read from the same list the menu and the pages use, so it cannot drift</div></div>' +
         '<div class="right"><span class="chip ok">Enforced on every page</span></div></div>' +
       '<div class="table-wrap"><table class="data"><thead><tr><th>Section</th>' +
         ['security_manager', 'deputy_security_manager', 'admin'].map(function (r) {
@@ -3032,7 +3032,7 @@
           '<div class="u-err" id="u-err" role="alert"></div>' +
           '<div class="k-actions"><button class="btn btn-accent" data-action="account-save" data-id="' + esc(a.id) + '"' +
             (canManage ? '' : ' disabled') + '>Save privileges</button>' +
-            '<span class="small muted">Saved in this session only.</span></div></div></section>',
+            '<span class="small muted" hidden>Saved in this session only.</span></div></div></section>',
       actions: ''
     };
   }
@@ -3327,14 +3327,14 @@
       title: 'Risk Assessment',
       html: '<div class="page-head"><div>' +
           '<p class="eyebrow">Risk</p><h1>Risk Assessment</h1>' +
-          '<p class="lede">A register of risks with their likelihood and impact. The priority is calculated from the two scores, never typed.</p>' +
+          '<p class="lede" hidden>A register of risks with their likelihood and impact. The priority is calculated from the two scores, never typed.</p>' +
         '</div><div class="actions">' +
           (set.example ? '<span class="chip">Example register</span>' : '<span class="chip ok">Live register</span>') +
           '<a class="btn btn-accent" href="#/risk/new">' + icon('i-alert') + 'New risk</a>' +
           '<a class="btn btn-ghost" href="#/dashboard">' + icon('i-chart') + 'Dashboard</a></div></div>' +
 
         '<section class="card heatmap-card"><div class="card-head"><div><h2>Risk heat map</h2>' +
-          '<div class="sub">Every risk on one grid. Click a cell to filter the register; print it on its own for a report.</div></div>' +
+          '<div class="sub" hidden>Every risk on one grid. Click a cell to filter the register; print it on its own for a report.</div></div>' +
           '<div class="right"><span class="chip">' + openHigh + ' High or Critical still open</span>' +
           '<button class="btn btn-sm" data-action="print-heatmap">' + icon('i-print') + 'Print heat map</button></div></div>' +
           '<div class="card-body">' + mx +
@@ -3365,15 +3365,15 @@
                     '<td class="num">' + esc(r.resolution_date || '—') + '</td>' +
                     '<td class="muted">' + esc(r.resolved_by || '—') + '</td></tr>';
                 }).join('') + '</tbody></table></div>'
-            : '<div class="card-body"><p class="muted small">No risk has been resolved yet.</p></div>') +
+            : '<div class="card-body"><p class="muted small" hidden>No risk has been resolved yet.</p></div>') +
         '</section>' +
 
         '<section class="card"><div class="card-head"><div><h2>Risk records</h2>' +
-          '<div class="sub">Each record carries its mitigations, its action owner and the incident it came from</div></div></div>' +
+          '<div class="sub" hidden>Each record carries its mitigations, its action owner and the incident it came from</div></div></div>' +
           '<div class="card-body">' + records + '</div></section>' +
 
         '<section class="card"><div class="card-head"><div><h2>Scoring scales</h2>' +
-          '<div class="sub">Plain language, so two people score the same thing the same way</div></div></div>' +
+          '<div class="sub" hidden>Plain language, so two people score the same thing the same way</div></div></div>' +
           '<div class="card-body">' + scales + '</div></section>',
       actions: ''
     };
@@ -3444,7 +3444,7 @@
   function viewRiskForm() {
     var head = '<div class="page-head"><div>' +
         '<p class="eyebrow">Risk</p><h1>New risk</h1>' +
-        '<p class="lede">Record a risk, score it, and see its priority before anything is saved.</p>' +
+        '<p class="lede" hidden>Record a risk, score it, and see its priority before anything is saved.</p>' +
       '</div><div class="actions">' +
         '<button class="btn" data-action="blank-pdf" data-type="risk">' + icon('i-print') + 'Blank form (PDF)</button>' +
         '<a class="btn btn-ghost" href="#/risk">' + icon('i-back') + 'Risk Assessment</a></div></div>';
@@ -3458,7 +3458,7 @@
           'Saving writes the risk to the database, so it appears in the register and both risk reports.</p></div></div>' +
         '<div class="form-body" data-form="risk">' + renderForm({ code: 'RSK' }, RISK_FORM) + '</div>' +
         '<section class="card" id="risk-priority-card"><div class="card-head"><div><h2>Result</h2>' +
-          '<div class="sub">Shown before saving, so the score is never a surprise</div></div></div>' +
+          '<div class="sub" hidden>Shown before saving, so the score is never a surprise</div></div></div>' +
           '<div class="card-body"><div id="risk-priority">' + priorityPanel() + '</div></div></section>' +
         '<div class="form-actions">' +
           (CONFIG.db.writesEnabled
@@ -3676,7 +3676,7 @@
     return {
       title: 'Risk dashboard',
       html: '<div class="page-head"><div><p class="eyebrow">Risk</p><h1>Risk dashboard</h1>' +
-          '<p class="lede">The register at a glance: bands, categories, status, places, trends, and what is overdue.</p></div>' +
+          '<p class="lede" hidden>The register at a glance: bands, categories, status, places, trends, and what is overdue.</p></div>' +
           '<div class="actions"><a class="btn" href="#/risk">' + icon('i-back') + 'Risk Assessment</a>' +
           '<a class="btn btn-accent" href="#/risk/new">' + icon('i-alert') + 'New risk</a></div></div>' +
 
@@ -3694,13 +3694,13 @@
         '</div>' +
 
         '<section class="card"><div class="card-head"><div><h2>Raised over time</h2>' +
-          '<div class="sub">Risks raised per month, last 12 months</div></div></div>' +
+          '<div class="sub" hidden>Risks raised per month, last 12 months</div></div></div>' +
           '<div class="card-body"><div class="cols">' + trend + '</div>' +
           '<div class="col-labels">' + months.map(function (m) { return '<span>' + esc(m.label.charAt(0)) + '</span>'; }).join('') + '</div>' +
           '</div></section>' +
 
         '<section class="card heatmap-card"><div class="card-head"><div><h2>Heat map</h2>' +
-          '<div class="sub">Current risks only; click a cell to open it in the register</div></div>' +
+          '<div class="sub" hidden>Current risks only; click a cell to open it in the register</div></div>' +
           '<div class="right"><button class="btn btn-sm" data-action="print-heatmap">' + icon('i-print') + 'Print heat map</button></div></div>' +
           '<div class="card-body">' + riskHeatMap(current) + '</div></section>' +
 
@@ -3737,7 +3737,7 @@
           '<div class="sub">' + esc(s.username || '') + (s.role ? ' · ' + esc(ROLE_LABEL[s.role] || s.role) : '') + '</div></div></div>' +
         '<div class="card-body"><div class="fld"><label class="f-lbl" for="pw-new">New password</label>' +
           '<input class="inp" id="pw-new" type="password" autocomplete="new-password" spellcheck="false">' +
-          '<p class="f-hint">It is saved to your account, not to this page. Nobody can read it back.</p></div>' +
+          '<p class="f-hint" hidden>It is saved to your account, not to this page. Nobody can read it back.</p></div>' +
         '<div class="k-actions" style="margin-top:10px"><button class="btn btn-accent" data-action="password-save">Save the new password</button>' +
         '<span class="small muted" id="pw-msg"></span></div></div></section>'
     };
@@ -3782,7 +3782,7 @@
     return {
       title: label,
       html: '<div class="page-head"><div><p class="eyebrow">In progress</p><h1>' + esc(label) + '</h1>' +
-        '<p class="lede">This register is part of the workspace and its screen is being built. Nothing is recorded here yet.</p></div></div>' +
+        '<p class="lede" hidden>This register is part of the workspace and its screen is being built. Nothing is recorded here yet.</p></div></div>' +
         '<section class="card"><div class="card-body"><p class="muted">The fields for ' + esc(label) +
         ' have not been agreed yet, so the register opens empty rather than with guessed fields.</p></div></section>',
       actions: ''
@@ -3948,7 +3948,7 @@
         '<div class="kpi"><div class="k-k">Keys</div><div class="k-v">' + keys.length + '</div></div>' +
         '<div class="kpi"><div class="k-k">Inspections</div><div class="k-v">' + inspections.length + '</div></div>' +
         '<div class="kpi"><div class="k-k">Permits</div><div class="k-v">' + permits.length + '</div></div>' +
-      '</div><p class="small muted" style="margin:10px 0 0">Everything below is attached to this zone by its reference, not by a typed name.</p></div></section>' +
+      '</div><p class="small muted" style="margin:10px 0 0" hidden>Everything below is attached to this zone by its reference, not by a typed name.</p></div></section>' +
       card('Incidents in this zone', incidents.length, 'Read from the incident register by zone reference',
         '<th>Code</th><th>Incident</th><th>Status</th><th>Reported</th><th></th>', incidentRows, 'No incident is recorded against this zone.') +
       card('Keys for this zone', keys.length, 'Read from the key register by zone reference',
@@ -3986,7 +3986,7 @@
           '<p class="lede">These are the buildings and properties the workspace covers. Every form that records a place uses this one list, ' +
           'so the same zone is never spelled two ways. A retired zone stays on old records but leaves the dropdowns.</p></div></div>' +
         '<section class="card"><div class="card-head"><div><h2>Add a zone</h2>' +
-          '<div class="sub">Only an admin can change this list</div></div>' +
+          '<div class="sub" hidden>Only an admin can change this list</div></div>' +
           '<div class="right"><span class="chip">Not saved yet</span></div></div>' +
           '<div class="card-body"><div class="loc-add">' +
             '<input class="inp" id="loc-new" placeholder="Building or property name, for example “National Sky”" aria-label="New zone name">' +
@@ -4140,7 +4140,6 @@
         '<span class="tile-icon">' + icon(m.icon) + '</span>' +
         '<div style="min-width:0">' +
           '<h3>' + esc(m.title) + '</h3>' +
-          '<p>' + esc(m.blurb) + '</p>' +
           '<div class="cat-sub-list">' + m.items.map(function (it) {
             return '<span><i></i>' + esc(it[0]) + '</span>';
           }).join('') + '</div>' +
@@ -4162,7 +4161,6 @@
         '<span class="tile-icon">' + icon(t.icon) + '</span>' +
         '<div style="min-width:0">' +
           '<h3>' + esc(t.title) + '</h3>' +
-          '<p>' + esc(t.desc) + '</p>' +
           '<div class="tile-foot">' + t.chip + '</div>' +
         '</div>' +
         '<span class="go">' + icon('i-back') + '</span></a>';
@@ -4193,16 +4191,16 @@
           '</div>' +
         '</section>' +
         '<div class="page-head"><div><h1>Main categories</h1>' +
-          '<p class="lede">Every category, in three bands, each with its subcategories inside.</p></div>' +
+          '<p class="lede" hidden>Every category, in three bands, each with its subcategories inside.</p></div>' +
           '<div class="actions">' + previewToggle() + '</div></div>' +
         mainHtml +
         '<div class="page-head"><div><h1>Sections</h1>' +
-          '<p class="lede">Everything else in the workspace.</p></div></div>' +
+          '<p class="lede" hidden>Everything else in the workspace.</p></div></div>' +
         '<div class="tiles">' + tilesHtml + '</div>' +
         '<div class="two-col">' +
           '<section class="card">' +
             '<div class="card-head"><div><h2>Recent incidents</h2>' +
-              '<div class="sub">Newest five records in the workspace</div></div>' +
+              '<div class="sub" hidden>Newest five records in the workspace</div></div>' +
               '<div class="right">' + previewChip() + '<a class="btn btn-sm" href="#/dashboard">Open dashboard</a></div></div>' +
             recentTable +
           '</section>' +
@@ -4255,13 +4253,13 @@
         '<span class="sub-k">Subcategory</span>' +
         '<span class="sub-v">' + esc(sub.name) + '</span>' +
         '<span class="sub-code">' + esc(sub.code) + '</span>' +
-        '<span class="sub-main">' + esc(main ? main.name : '') +
+        '<span class="sub-main" hidden>' + esc(main ? main.name : '') +
           (schema ? ' · ' + countFields(schema) + ' fields in ' + schema.length + ' sections' : '') + '</span>' +
         '</div>';
     };
 
     var picker = '<section class="card"><div class="card-head"><div><h2>Choose the incident type</h2>' +
-      '<div class="sub">The main category, then the subcategory: its form opens here</div></div>' +
+      '<div class="sub" hidden>The main category, then the subcategory: its form opens here</div></div>' +
       '<div class="right"><span class="chip">' + mainCats().length + ' categories · ' +
       cats().filter(function (c) { return c.parent_id; }).length + ' subcategories</span></div></div>' +
       '<div class="card-body"><div class="cat-mains">' + mainRow + '</div>' + subRow + '</div></section>';
@@ -4308,7 +4306,7 @@
         picker + inlineForm +
         '<section class="card">' +
           '<div class="card-head"><div><h2>All incidents</h2>' +
-            '<div class="sub">Every record in the workspace</div></div>' +
+            '<div class="sub" hidden>Every record in the workspace</div></div>' +
             '<div class="right">' + previewChip() + '</div></div>' +
           table +
         '</section>',
@@ -4436,7 +4434,7 @@
         '<option value="">Whole site</option>' +
         activeLocations().map(function (l) { return '<option value="' + esc(l.id) + '">' + esc(l.name) + '</option>'; }).join('') +
         '</select>' +
-        '<p class="f-hint">Required: an entry permission is issued for a zone. Whole site when it covers the whole site.</p></div>';
+        '<p class="f-hint" hidden>Required: an entry permission is issued for a zone. Whole site when it covers the whole site.</p></div>';
     var signs = ['Requester', 'HOD', 'Security Manager'].map(function (role) {
       return '<div class="perm-sign">' +
         '<div class="sig-line"></div>' +
@@ -4474,7 +4472,6 @@
       return '<a class="tile" href="#/permissions/' + p.id + '">' +
         '<span class="tile-icon">' + icon('i-file') + '</span>' +
         '<div style="min-width:0"><h3>' + esc(p.title) + '</h3>' +
-          '<p>' + esc(p.blurb) + '</p>' +
           '<div class="tile-foot"><span class="chip ok">' + p.prefix + ' serial</span></div></div>' +
         '<span class="go">' + icon('i-back') + '</span></a>';
     }).join('');
@@ -4496,7 +4493,7 @@
     var last = null;
     DB.perms.forEach(function (r) { if (r.prefix === p.prefix && (!last || r.serial > last.serial)) last = r; });
     if (!last) return '';
-    return '<div class="notice ok">' + icon('i-check') +
+    return '<div class="notice ok" hidden>' + icon('i-check') +
       '<div><strong>' + esc(permCodeOf(last)) + ' is the last one signed</strong>' +
       '<p>' + esc(last.holder || 'No holder recorded') + ' · signed by ' + esc(last.signed_by || '—') +
       ' on ' + esc(fmtStamp(last.signed_at)) + '. The next one takes the following number.</p></div></div>';
@@ -4526,7 +4523,7 @@
   function permRegister() {
     window.setTimeout(loadPermPage, 0);
     return '<section class="card"><div class="card-head"><div><h2>Issued permissions</h2>' +
-      '<div class="sub">Read from the database a page at a time</div></div>' +
+      '<div class="sub" hidden>Read from the database a page at a time</div></div>' +
       '<div class="right">' + yearPicker('perm-year') + '</div></div>' +
       '<div class="card-body" id="perm-live"><p class="muted">Reading the register…</p></div></section>';
   }
@@ -4600,7 +4597,7 @@
                   return '<tr><td class="mono">' + (i + 1) + '</td>' +
                     row.map(function (v) { return '<td>' + esc(v || '') + '</td>'; }).join('') + '</tr>';
                 }).join('') + '</tbody></table></div>'
-            : '<p class="muted">No lines recorded.</p>';
+            : '<p class="muted" hidden>No lines recorded.</p>';
           box.innerHTML =
             '<div class="page-head"><div><p class="eyebrow">Security permissions</p><h1>' + esc(permCodeOf(r)) + '</h1></div>' +
               '<div class="actions">' +
@@ -4729,7 +4726,7 @@
     var row = records().filter(function (r) { return String(r.dbId) === want || String(r.id) === want; })[0];
     if (!row) {
       return { title: 'Draft not found', html: '<div class="page-head"><div><p class="eyebrow">Security incident report</p>' +
-        '<h1>Draft not found</h1><p class="lede">That report is no longer on the register.</p></div>' +
+        '<h1>Draft not found</h1><p class="lede" hidden>That report is no longer on the register.</p></div>' +
         '<div class="actions"><a class="btn" href="#/incidents/all">All incidents</a></div></div>' };
     }
     editingDraft = { dbId: row.dbId, type: row.type, data: row.fields || row.data || {} };
@@ -4784,7 +4781,7 @@
     var head = '<div class="page-head"><div>' +
         '<p class="eyebrow">Security incident report</p>' +
         '<h1>' + esc(sub ? sub.name : t.name) + '</h1>' +
-        '<p class="lede">' + esc(mainCat ? mainCat.name + ' · ' + sub.name : t.blurb) +
+        '<p class="lede" hidden>' + esc(mainCat ? mainCat.name + ' · ' + sub.name : t.blurb) +
           (sub ? ' · reference code ' + esc(sub.code) : '') + '</p>' +
       '</div><div class="actions">' +
         (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="incident-save" data-type="' + t.id +
@@ -4803,7 +4800,7 @@
             '<p>The field list is taken from your incident template and confirmed with you before anything is fixed here. ' +
             'Until then the form cannot be saved, and no incident data is stored.</p></div></div>' +
           '<section class="card"><div class="card-head"><div><h2>Form fields</h2>' +
-            '<div class="sub">Populated from the incident template</div></div>' +
+            '<div class="sub" hidden>Populated from the incident template</div></div>' +
             '<div class="right"><span class="chip pending">Pending</span></div></div>' +
             '<div class="card-body"><div class="pending-box">' +
               '<div class="pb-icon">' + icon('i-report') + '</div>' +
@@ -5021,7 +5018,7 @@
       case 'files':
         group = true;
         control = '<div class="file-drop"><input type="file" multiple disabled id="' + id + '">' +
-          '<span class="small muted">Photo and document upload is not open yet</span></div>';
+          '<span class="small muted" hidden>Photo and document upload is not open yet</span></div>';
         break;
     }
     return '<div class="fld' + (f.wide ? ' wide' : '') + '"' + when + '>' +
@@ -5240,7 +5237,7 @@
     var head = '<div class="page-head"><div>' +
         '<p class="eyebrow">Security incident report</p>' +
         '<h1>All incidents</h1>' +
-        '<p class="lede">Every incident, newest first: status, incident code and title. A deputy sees the reports he made; the Security Manager sees all of them.</p>' +
+        '<p class="lede" hidden>Every incident, newest first: status, incident code and title. A deputy sees the reports he made; the Security Manager sees all of them.</p>' +
       '</div><div class="actions"><a class="btn btn-ghost" href="#/incidents">' + icon('i-back') + 'All forms</a></div></div>';
 
     if (!rows.length) {
@@ -5265,7 +5262,7 @@
             '<td class="right"><a class="btn btn-sm btn-ghost" href="#/incidents/edit/' + esc(r.dbId) + '">Edit</a> ' +
             '<button class="btn btn-sm btn-accent" data-action="incident-close" data-id="' + esc(r.dbId) + '">Close it</button></td></tr>';
         }).join('') + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="small muted">Closing a report marks it reviewed. Only the Security Manager closes a report.</span></div></section>'
+        '<div class="card-foot" hidden><span class="small muted" hidden>Closing a report marks it reviewed. Only the Security Manager closes a report.</span></div></section>'
       : '';
 
     /* Drafts: written, not sent. The author sees his own, the Security Manager
@@ -5287,7 +5284,7 @@
             (canClose ? ' <button class="btn btn-sm" data-action="incident-close" data-id="' + esc(r.dbId) + '">Close it</button>' : '') +
             '</td></tr>';
         }).join('') + '</tbody></table></div>' +
-        '<div class="card-foot"><span class="small muted">A draft is visible to the person who wrote it and to the Security Manager, and it reaches the review queue only when it is submitted.</span></div></section>'
+        '<div class="card-foot" hidden><span class="small muted" hidden>A draft is visible to the person who wrote it and to the Security Manager, and it reaches the review queue only when it is submitted.</span></div></section>'
       : '';
 
     /* The register itself is read a page at a time, from the database, with
@@ -5298,11 +5295,11 @@
     return { title: 'All incidents',
       html: head + draftBlock + queue +
         '<section class="card"><div class="card-head"><div><h2>Incidents</h2>' +
-          '<div class="sub">Open work, newest first · read from the database a page at a time</div></div>' +
+          '<div class="sub" hidden>Open work, newest first · read from the database a page at a time</div></div>' +
           '<div class="right">' + yearPicker('inc-year') + '</div></div>' +
         '<div class="card-body" id="inc-live"><p class="muted">Reading the register…</p></div></section>' +
         '<section class="card"><div class="card-head"><div><h2>Closed reports</h2>' +
-          '<div class="sub">The archive: readable, never on the working list</div></div></div>' +
+          '<div class="sub" hidden>The archive: readable, never on the working list</div></div></div>' +
         '<div class="card-body" id="inc-archive"><p class="muted">Reading the archive…</p></div></section>',
       actions: '' };
   }
@@ -5442,8 +5439,10 @@
     var links = (o.links || []).map(function (l) {
       return '<a class="btn btn-sm btn-ghost" href="' + l[1] + '">' + esc(l[0]) + '</a>';
     }).join(' ');
-    return '<section class="card"><div class="card-head"><div><h2>' + esc(o.title) + '</h2>' +
-      '<div class="sub">' + o.sub + '</div></div><div class="right">' + (o.chip || '') + links + '</div></div>' +
+    /* The card description (o.sub) is kept in the data but never printed:
+       no explanatory line under a card title. */
+    return '<section class="card"><div class="card-head"><div><h2>' + esc(o.title) + '</h2></div>' +
+      '<div class="right">' + (o.chip || '') + links + '</div></div>' +
       '<div class="card-body">' + o.body + '</div></section>';
   }
 
@@ -5603,7 +5602,7 @@
       links: [['Open', '#/keys']],
       body: dashStrip([['Records', keyReg.length], ['Total keys', kTotal], ['Delivered', kDeliv],
           ['Lost', kLost], ['Broken', kBroken], ['In stock', kStock]]) +
-        '<p class="small muted" style="margin:10px 0 0">Stock is what is left once the delivered, lost and broken keys come off the total.</p>'
+        '<p class="small muted" style="margin:10px 0 0" hidden>Stock is what is left once the delivered, lost and broken keys come off the total.</p>'
     });
 
     var siteCard = dashCard({
@@ -5612,7 +5611,7 @@
       chip: builtChip,
       links: [['Open', '#/locations']],
       body: dashStrip([['Active zones', sitesActive], ['Retired', siteList.length - sitesActive]]) +
-        '<p class="small muted" style="margin:10px 0 0">A retired zone stays on old records and leaves the dropdowns.</p>'
+        '<p class="small muted" style="margin:10px 0 0" hidden>A retired zone stays on old records and leaves the dropdowns.</p>'
     });
 
     var riskCard = dashCard({
@@ -5678,7 +5677,7 @@
         '<div class="page-head"><div>' +
           '<p class="eyebrow">Overview</p>' +
           '<h1>General dashboard</h1>' +
-          '<p class="lede">Every sector in one screen: what each one holds and where it stands. Each block opens its own section.</p>' +
+          '<p class="lede" hidden>Every sector in one screen: what each one holds and where it stands. Each block opens its own section.</p>' +
           '<div class="demo-note small muted"><strong>What these figures are.</strong> ' +
             'Every figure here is counted from the database and shared by everyone signed in: a record saved on one device shows on every other, ' +
             'and a count moves the moment a record is added, edited or deleted. Permission counts are split by type, and each type keeps its own running serial.</div>' +
@@ -5707,8 +5706,7 @@
         '</div>' +
 
         '<section class="card">' +
-          '<div class="card-head"><div><h2>Recent incidents</h2>' +
-            '<div class="sub">Newest eight records</div></div>' +
+          '<div class="card-head"><div><h2>Recent incidents</h2></div>' +
             '<div class="right"><a class="btn btn-sm" href="#/incidents/all">All incidents</a></div></div>' +
           recentTable +
         '</section>',
@@ -5774,7 +5772,7 @@
         '<div class="page-head"><div>' +
           '<p class="eyebrow">Output</p>' +
           '<h1>Individual report</h1>' +
-          '<p class="lede">One incident as a formal report. Print it or save it as a PDF from the print dialog.</p>' +
+          '<p class="lede" hidden>One incident as a formal report. Print it or save it as a PDF from the print dialog.</p>' +
         '</div><div class="actions">' + previewChip() + previewToggle() + '</div></div>' +
 
         '<div class="report-toolbar no-print">' +
@@ -6059,7 +6057,7 @@
     return '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="month-title">' +
       '<div class="modal-card">' +
         '<h2 id="month-title">Choose the month</h2>' +
-        '<p class="small muted">The report is only built after you confirm. Nothing is read before that.</p>' +
+        '<p class="small muted" hidden>The report is only built after you confirm. Nothing is read before that.</p>' +
         '<div class="f-grid">' +
           '<div class="fld"><label class="f-lbl" for="month-year">Year</label>' +
             '<select class="inp" id="month-year">' + yearOpts + '</select></div>' +
@@ -6098,7 +6096,7 @@
         '<td class="num"><strong>' + avgAll.toFixed(1) + '</strong></td><td class="num"><strong>' + fmt(rateAll) + '%</strong></td></tr></tfoot></table>';
 
     var note = totalLeft === 0
-      ? '<p class="small muted">No resignations were recorded in these twelve months, so every rate reads 0.0%.</p>'
+      ? '<p class="small muted" hidden>No resignations were recorded in these twelve months, so every rate reads 0.0%.</p>'
       : '';
 
     return {
@@ -6149,7 +6147,7 @@
     return {
       title: 'Monthly incidents',
       html: '<div class="page-head"><div><p class="eyebrow">Output</p><h1>Monthly incidents</h1>' +
-          '<p class="lede">One month at a time: pick the year and the month first, then confirm, and the report is built for that month only.</p></div>' +
+          '<p class="lede" hidden>One month at a time: pick the year and the month first, then confirm, and the report is built for that month only.</p></div>' +
           '<div class="actions">' + previewChip() +
             (chosen ? '<button class="btn btn-primary" data-action="print">' + icon('i-print') + 'Print / Save as PDF</button>' +
               '<button class="btn" data-action="report-word" data-report="month">Word</button>' : '') +
@@ -6157,7 +6155,7 @@
               (chosen ? 'Change the month' : 'Choose the month') + '</button>' +
             previewToggle() + '</div></div>' +
         (chosen ? '' : '<section class="card"><div class="card-head"><div><h2>Nothing extracted yet</h2>' +
-          '<div class="sub">The month is chosen first, in a dialog box</div></div></div>' +
+          '<div class="sub" hidden>The month is chosen first, in a dialog box</div></div></div>' +
           '<div class="card-body">' + emptyState('Choose a month to begin',
             'Pick the year and the month in the dialog box, then confirm. The report appears after that, for that month only.', 'i-chart') +
           '</div></section>') +
@@ -6206,7 +6204,7 @@
         '<div class="page-head"><div>' +
           '<p class="eyebrow">Output</p>' +
           '<h1>Statistical report</h1>' +
-          '<p class="lede">Aggregate figures for the selected period, ready to print or save as PDF.</p>' +
+          '<p class="lede" hidden>Aggregate figures for the selected period, ready to print or save as PDF.</p>' +
         '</div><div class="actions">' + previewChip() + previewToggle() + '</div></div>' +
 
         '<div class="report-toolbar no-print">' +
