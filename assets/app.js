@@ -2253,7 +2253,7 @@
     var cards = shifts.map(function (sh) {
       var officers = dayOfficers(iso, sh.code);
       var posts = SHIFT_POSTS.map(function (post) {
-        if (post[0] === 'manager' && sh.code !== 'AM') return '';
+        if (post[0] === 'manager' && sh.code !== 'AM' && sh.code !== 'DAY') return '';
         var row = shiftTeamRow(sh.code, post[0]);
         var name = row ? row.person_name : 'Not set';
         var tag = row && row.placeholder ? '<span class="chip">placeholder</span>' : '';
@@ -6294,7 +6294,7 @@
       var placeholder = fld('ros-' + shCode + '-placeholder');
       if (placeholder) officers.push(placeholder);
       var team = [['deputy', fld('ros-' + shCode + '-deputy')], ['supervisor', fld('ros-' + shCode + '-supervisor')]];
-      if (shCode === 'AM') team.unshift(['manager', fld('ros-' + shCode + '-manager')]);
+      if (shCode === 'AM' || shCode === 'DAY') team.unshift(['manager', fld('ros-' + shCode + '-manager')]);
       el.disabled = true;
       Promise.all(team.filter(function (t) { return t[1]; }).map(function (t) {
         return DB.saveShiftTeam(shCode, t[0], t[1], null);
