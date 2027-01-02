@@ -981,14 +981,16 @@ table.data td,table.data th{white-space:normal}
 .kpis{gap:16px}
 .kpi{display:flex;flex-direction:column}
 .kpi .k-bar{margin-top:auto}
-.tiles{gap:16px}
-.tiles>.card{display:flex;flex-direction:column;height:100%;min-height:220px}
+.tiles{gap:16px;grid-auto-rows:auto}
+.tiles>.card{display:flex;flex-direction:column;height:100%}
 .tiles>.card>.card-head{align-items:center}
 .tiles>.card>.card-body{flex:1;display:flex;flex-direction:column;gap:12px}
-.tiles>.card .k-counts{grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:10px;margin:0}
+.tiles>.card .k-counts{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:0}
+.tiles>.card .k-count{min-height:64px;justify-content:center}
 .tiles>.card table.data td,.tiles>.card table.data th{padding:9px 10px}
 .tiles>.card table.data td:nth-child(2),.tiles>.card table.data th:nth-child(2){min-width:0}
 .tiles>.card table.data td:first-child{white-space:nowrap}
 .charts{gap:16px;align-items:stretch}
 .chart-card{display:flex;flex-direction:column;min-height:250px}
 .chart-card .hbars,.chart-card .cols,.chart-card .col-labels{margin-top:auto}
+.tiles>.card .tv-chart{height:96px}
