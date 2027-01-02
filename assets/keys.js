@@ -133,7 +133,7 @@
   function rowsHtml(list) {
     if (!list.length) {
       return '<div class="k-empty"><p><strong>No key record matches those filters.</strong></p>' +
-        '<p class="small muted">Clear the filters to see the whole register.</p></div>';
+        '<p class="small muted" hidden>Clear the filters to see the whole register.</p></div>';
     }
     return '<div class="table-wrap"><table class="data k-table"><thead><tr>' +
       '<th>Key usage</th><th>Zone</th><th>Key serial</th><th>Layout serial</th>' +
@@ -388,7 +388,7 @@
           fld('ke-u3', 'User name 3', r.users[2]) +
         '</div></div></section>' +
       '<section class="card"><div class="card-head"><div><h2>The count</h2>' +
-        '<div class="sub">Stock follows the numbers as you change them</div></div></div>' +
+        '<div class="sub" hidden>Stock follows the numbers as you change them</div></div></div>' +
         '<div class="card-body"><div class="grid2">' +
           fld('ke-total', 'Total keys', r.total, 'How many keys the layout holds.', 'number') +
           fld('ke-delivered', 'Delivered keys', r.delivered, '', 'number') +
@@ -399,7 +399,7 @@
           '<p class="mono k-math-line" id="ke-math-line">' + esc(arithmetic(r)) + '</p></div>' +
         '<div class="k-actions"><button class="btn btn-accent" data-kaction="save" data-id="' + esc(r.id) + '">Save changes</button>' +
           '<a class="btn btn-ghost" href="#/keys/' + encodeURIComponent(r.id) + '">Cancel</a>' +
-          '<span class="small muted">Saved to the register in this session. Nothing is written to the database yet.</span></div>' +
+          '<span class="small muted" hidden>Saved to the register in this session. Nothing is written to the database yet.</span></div>' +
         '</div></section>';
   }
 
@@ -562,7 +562,7 @@
         'The fields are the ones you named, in your order. Total and stock are not typed: stock is worked out from the counts as you fill them in.') +
       '<div class="actions k-topact"><a class="btn btn-ghost" href="#/keys">Back to the register</a></div>' +
       '<section class="card"><div class="card-head"><div><h2>The key</h2>' +
-        '<div class="sub">What it opens, and which layout it belongs to</div></div>' +
+        '<div class="sub" hidden>What it opens, and which layout it belongs to</div></div>' +
         '<div class="right"><span class="chip ok">Saved to the database</span></div></div>' +
         '<div class="card-body"><div class="grid2">' +
           sel('kf-usage', 'Key usage', USAGES, 'What the key opens.') +
@@ -578,7 +578,7 @@
           fld('kf-u3', 'User name 3', '') +
         '</div></div></section>' +
       '<section class="card"><div class="card-head"><div><h2>The count</h2>' +
-        '<div class="sub">Stock is worked out from the total and the three losses</div></div></div>' +
+        '<div class="sub" hidden>Stock is worked out from the total and the three losses</div></div></div>' +
         '<div class="card-body"><div class="grid2">' +
           fld('kf-total', 'Total keys', '', 'How many keys the layout holds.', 'number') +
           fld('kf-delivered', 'Delivered keys', '', 'Handed out and held by a user.', 'number') +
@@ -591,7 +591,7 @@
         (canEditKeys() ? '<button class="btn btn-accent" data-kaction="create">Add to the register</button>'
                        : '<button class="btn btn-accent" disabled aria-disabled="true">Only the Security Manager adds a key record</button>') +
         '<button class="btn" data-kaction="validate">Review the fields</button>' +
-        '<span class="small muted">The record is written to the database, and the stock line is worked out from the numbers you enter.</span></div>' +
+        '<span class="small muted" hidden>The record is written to the database, and the stock line is worked out from the numbers you enter.</span></div>' +
         '</div></section>';
   }
 
@@ -664,7 +664,7 @@
       body.innerHTML = (st.error
         ? '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>'
         : window.SMAO_PAGED.controls(st, { label: 'records', placeholder: 'Search serial, layout, usage' }) +
-          (st.rows.length ? rowsHtml(KEYS) : '<p class="muted">No key record matches.</p>'));
+          (st.rows.length ? rowsHtml(KEYS) : '<p class="muted" hidden>No key record matches.</p>'));
       paintCounts(st);
       window.SMAO_PAGED.wire(body, st, loadKeyPage);
     });
