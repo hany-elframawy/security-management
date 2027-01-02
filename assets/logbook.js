@@ -228,7 +228,7 @@
       '<div class="lb-submit"><h3>' + esc(chip) + '</h3><p>This shift is locked. Only the Security Manager can return it with a reason.</p>' +
       '<div class="lb-actions"><button class="btn" data-lb="print">Print this shift</button></div></div>');
 
-    return '<div class="notice info"><div><strong>' + esc(dayName(lb.day_date)) + ' · ' +
+    return '<div class="notice info" hidden><div><strong>' + esc(dayName(lb.day_date)) + ' · ' +
       esc(shiftByCode(lb.shift_code).name) + ' shift ' + esc(lb.shift_start) + '–' + esc(lb.shift_end) +
       '</strong><p>Deputy manager on this shift: <strong>' + esc(lb.deputy_name || 'not recorded') +
       '</strong>. The day runs 07:00 to 07:00 the next morning, so the night shift belongs to the day that began this morning.</p></div></div>' +
@@ -434,7 +434,7 @@
       '<p>Reading is open to the administrator, the deputy manager, the Security Manager and the supervisors. Only the Security Manager reviews, comments and returns.</p></div></div>' +
       window.SMAO_PAGED.controls(st, { label: 'shifts', placeholder: 'Search the deputy manager' }) +
       '<section class="card"><div class="card-head"><div><h2>Shift logbooks</h2>' +
-        '<div class="sub">Read from the database a page at a time</div></div>' +
+        '<div class="sub" hidden>Read from the database a page at a time</div></div>' +
         '<div class="right">' + yearSelect('lb-year') + '</div></div>' +
       '<div class="card-body">' + (body || '<p class="muted">No shifts' + (LB_YEAR ? ' in ' + esc(LB_YEAR) : '') + '.</p>') + '</div></section>';
   }
@@ -727,7 +727,7 @@
 
   function figuresCard(title, total, pending, closed) {
     return '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>' + esc(title) +
-      '</h2><div class="sub">Counted by the database, not by the rows on screen</div></div></div><div class="card-body">' +
+      '</h2><div class="sub" hidden>Counted by the database, not by the rows on screen</div></div></div><div class="card-body">' +
       '<div class="lb-day"><div class="cell"><div class="k">Total</div><div class="v" style="font-size:22px;font-weight:700">' +
       total + '</div></div><div class="cell"><div class="k">Pending</div><div class="v" style="font-size:22px;font-weight:700">' +
       pending + '</div></div><div class="cell"><div class="k">Closed</div><div class="v" style="font-size:22px;font-weight:700">' +
@@ -738,7 +738,7 @@
     var c = state.clock || {}, k = HO_COUNTS;
     var monthLabel = c.this_month ? dayName(c.this_month + '-01').replace(/^\w+, /, '') : '';
     var openNow = '<section class="card" style="margin-bottom:14px"><div class="card-head"><div><h2>Open now</h2>' +
-      '<div class="sub">Every task still open, whenever it was raised</div></div></div>' +
+      '<div class="sub" hidden>Every task still open, whenever it was raised</div></div></div>' +
       '<div class="card-body"><div class="lb-day">' +
       '<div class="cell"><div class="k">Open</div><div class="v" style="font-size:22px;font-weight:700">' + k.pending + '</div></div>' +
       '<div class="cell"><div class="k">Overdue</div><div class="v" style="font-size:22px;font-weight:700">' + k.overdue + '</div></div></div>' +
