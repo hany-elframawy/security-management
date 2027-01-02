@@ -22,6 +22,13 @@
   function sess() { return window.SMAO.auth ? window.SMAO.auth.session() : null; }
   function CLOCK() { return window.SMAO_CLOCK; }
   function me() { var s = sess() || {}; return s.name || s.username || 'Signed-in user'; }
+  /* Approval of a request is a budget commitment, so it is held by the roles
+     above the requester: the Operations Manager signs it, and the Security
+     Manager, the GM Operations, the Executive Director and the Administrator
+     can sign it too. */
+  var APPROVERS = ['security_manager', 'operation_manager', 'general_manager_operations', 'ceo', 'administrator'];
+  function canApprove() { var s = sess() || {}; return APPROVERS.indexOf(s.role) >= 0; }
+  function approverChip() { return '<span class="chip">Approver: Operations Manager · Security Manager</span>'; }
   function todayKey() { return CLOCK().parts(new Date()).key || new Date().toISOString().slice(0, 10); }
   function day(v) { return v ? CLOCK().fmtDate(String(v).slice(0, 10)) : '—'; }
   function stamp(v) { return v ? CLOCK().fmtStamp(v) : '—'; }
@@ -498,7 +505,7 @@
     var actions = '<button class="btn btn-sm" data-sc="print">Print</button>';
     if (canEdit) actions += '<a class="btn btn-sm" href="#/supply/requests/' + esc(r.id) + '/edit">Edit</a>';
     if (r.status === 'draft') actions += '<button class="btn btn-sm" data-sc="req-submit-one" data-id="' + esc(r.id) + '">Submit</button>';
-    if (r.status === 'submitted') actions += '<button class="btn btn-primary btn-sm" data-sc="req-approve" data-id="' + esc(r.id) + '">Approve</button>' +
+    if (r.status === 'submitted' && canApprove()) actions += '<button class="btn btn-primary btn-sm" data-sc="req-approve" data-id="' + esc(r.id) + '">Approve</button>' +
       '<button class="btn btn-sm" data-sc="req-reject" data-id="' + esc(r.id) + '">Reject</button>';
     if (r.status === 'approved') actions += '<button class="btn btn-primary btn-sm" data-sc="req-send" data-id="' + esc(r.id) + '">Send to HQ</button>';
     if (r.status === 'approved' || r.status === 'sent_to_hq' || r.status === 'received') {
@@ -541,7 +548,7 @@
           actions) +
         printHead('Supply request', r.number) +
         '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Status</h2>' +
-        '<div class="right">' + statusChip(r.status) + '</div></div><div class="card-body">' +
+        '<div class="right">' + (r.status === 'submitted' ? approverChip() + ' ' : '') + statusChip(r.status) + '</div></div><div class="card-body">' +
         '<div class="steps">' + chain + '</div>' +
         (r.status === 'rejected' ? '<div class="small muted" style="margin-top:10px">Rejected by ' + esc(r.rejected_by || '—') +
           ' on ' + stamp(r.rejected_at) + '. The request stays readable: nothing is deleted.</div>' : '') +
@@ -1127,6 +1134,7 @@
     if (what === 'req-approve') {
       var r2 = requestById(id);
       if (!r2) return;
+      if (!canApprove()) { window.alert('This role cannot approve a request.'); return; }
       setStatus(r2, 'approved', { approved_by: me(), approved_at: new Date().toISOString(), committed: itemTotal(r2) })
         .then(function () { return commitBudget(r2, 1); })
         .then(load).then(function () { paint(viewRequest(id).html); })
