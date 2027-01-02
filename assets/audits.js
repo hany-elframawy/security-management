@@ -160,10 +160,10 @@
     return '<div class="sub-band"><span class="sub-k">Main category</span><span class="sub-v">Audits</span>' +
       '<span class="sub-code">' + esc(code) + '</span>' +
       '<span class="sub-k">Subcategory</span><span class="sub-v">' + esc(sub) + '</span>' +
-      (note ? '<span class="sub-main">' + esc(note) + '</span>' : '') + '</div>';
+      '' + '</div>';
   }
   function pageHead(title, sub, actions) {
-    return '<div class="page-head"><div><h1>' + esc(title) + '</h1><p class="muted">' + esc(sub) + '</p></div>' +
+    return '<div class="page-head"><div><h1>' + esc(title) + '</h1></div>' +
       '<div class="actions">' + (actions || '') + '</div></div>';
   }
   function fld(label, control, req2) {
@@ -266,7 +266,7 @@
     });
     var tile = function (href, title, desc, chip) {
       return '<a class="tile" href="' + href + '"><div class="tile-top"><span class="tile-t">' + esc(title) + '</span>' + (chip || '') + '</div>' +
-        '<p class="tile-d">' + esc(desc) + '</p></a>';
+        '</a>';
     };
     return {
       title: 'Audits',
@@ -332,7 +332,7 @@
         '<div class="card"><div class="card-head"><h2>The standing rules</h2></div>' +
         '<div class="card-body" style="padding:0"><div class="table-wrap"><table class="data"><thead><tr>' +
         '<th>Area</th><th>Checklist</th><th>Auditor</th></tr></thead><tbody>' + (rules || '<tr><td colspan="3" class="muted">No rules.</td></tr>') +
-        '</tbody></table></div><div class="card-foot"><span class="chip">One rule per area: the same audit, the same person, every month</span></div></div></div>'
+        '</tbody></table></div><div class="card-foot" hidden><span class="chip">One rule per area: the same audit, the same person, every month</span></div></div></div>'
     };
   }
 
@@ -500,13 +500,13 @@
                 statusChip(x.status) +
                 (x.status !== 'verified' ? ' <button class="btn btn-sm" data-au="action-done" data-id="' + esc(x.id) + '">Done</button>' +
                   ' <button class="btn btn-sm" data-au="action-verify" data-id="' + esc(x.id) + '">Re-checked</button>' : '') + '</div>';
-            }).join('') : '<div class="small muted">No action yet. A finding without an owner and a date is not a finding.</div>') +
+            }).join('') : '<div class="small muted" hidden>No action yet. A finding without an owner and a date is not a finding.</div>') +
             '<div class="small" style="margin-top:6px"><input class="inp" id="au-act-' + esc(f.id) + '" placeholder="What will be done" style="width:46%"> ' +
             '<input class="inp" id="au-own-' + esc(f.id) + '" placeholder="Owner" style="width:22%"> ' +
             '<input class="inp" id="au-due-' + esc(f.id) + '" type="date" style="width:22%"> ' +
             '<button class="btn btn-sm" data-au="action-new" data-id="' + esc(f.id) + '">Add action</button></div></td>' +
             '<td>' + (f.status === 'open' ? '<button class="btn btn-sm" data-au="finding-close" data-id="' + esc(f.id) + '">Close</button>' : '<span class="chip ok">closed</span>') + '</td></tr>';
-        }).join('') + '</tbody></table></div>' : '<div class="card-body"><p class="muted">No findings yet. A clean audit is still a result: it says the records exist and they are working.</p></div>') +
+        }).join('') + '</tbody></table></div>' : '<div class="card-body"><p class="muted" hidden>No findings yet. A clean audit is still a result: it says the records exist and they are working.</p></div>') +
       '</div></div>';
 
     var actions = '<div class="actions">' +
@@ -723,7 +723,7 @@
         pageHead('My audits', me() + ' · ' + esc(monthName(d.m)) + ' ' + d.y,
           '<button class="btn btn-sm" data-au="print">Print</button>' +
           '<a class="btn btn-sm" href="#/audits/plan">The whole plan</a>') +
-        (cards || '<div class="card"><div class="card-body"><p class="muted">Nothing is assigned to you this month. The assignment is made by the database at the start of the month.</p></div></div>') +
+        (cards || '<div class="card"><div class="card-body"><p class="muted" hidden>Nothing is assigned to you this month. The assignment is made by the database at the start of the month.</p></div></div>') +
         '<div class="card"><div class="card-head"><h2>Your open findings</h2><div class="right"><span class="chip">' + myFindings.length + '</span></div></div>' +
         '<div class="card-body" style="padding:0">' + (myFindings.length ? '<div class="table-wrap"><table class="data"><thead><tr>' +
           '<th style="width:120px">Severity</th><th>Finding</th><th>Action</th></tr></thead><tbody>' +
@@ -731,7 +731,7 @@
             var acts = actionsOf(f.id);
             return '<tr><td>' + sevFlag(f.severity) + '</td><td>' + esc(f.description) + '</td>' +
               '<td>' + (acts.length ? esc(acts[0].owner_name) + ' · due ' + day(acts[0].due_on) : '<span class="flag warn">no action</span>') + '</td></tr>';
-          }).join('') + '</tbody></table></div>' : '<div class="card-body"><p class="muted">No open finding under your name.</p></div>') +
+          }).join('') + '</tbody></table></div>' : '<div class="card-body"><p class="muted" hidden>No open finding under your name.</p></div>') +
         '</div></div>'
     };
   }
