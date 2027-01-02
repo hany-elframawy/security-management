@@ -210,7 +210,7 @@
       '<button class="btn btn-ghost" data-due="reload">Read again</button></div>' +
       '<section class="card" style="margin-bottom:14px"><div class="card-body"><div class="k-counts">' +
       cell('Due in total', rows.length) + cell('Overdue', late) + cell('Next 7 days', week) + cell('8 to ' + WINDOW_DAYS + ' days', rest) +
-      '</div><p class="small muted" style="margin:10px 0 0">Every figure is counted from the rows below it.</p></div></section>' +
+      '</div><p class="small muted" style="margin:10px 0 0" hidden>Every figure is counted from the rows below it.</p></div></section>' +
       section('Policies and procedures', 'Policies and procedures', 'review due, by the review date on the document') +
       section('Training', 'Training', 'expiry of a course a person has taken') +
       section('Documents', 'Documents', 'expiry of a document held for a person') +
