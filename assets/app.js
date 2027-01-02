@@ -733,7 +733,7 @@
       if (el.closest('button, a, label, select')) return;
       /* A message and a bell notice are what the system carries, not a
          sentence written to explain a screen. */
-      if (el.closest('.msg-thread, .bell-panel, .narrative')) return;
+      if (el.closest('.msg-thread, .bell-panel, .narrative, .msg-list, .mail-body, .mail-meta, .mail-earlier, .mail-fixed, .mail-subject')) return;
       var style = el.getAttribute('style') || '';
       if (style.indexOf('color') >= 0) return;
       var t = (el.textContent || '').trim();
