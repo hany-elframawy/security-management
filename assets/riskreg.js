@@ -278,7 +278,7 @@
         break;
       case 'file':
         control = '<input class="inp" type="text"' + attrs + ' value="' + esc(v) + '" placeholder="Name of the document held on file">' +
-          '<p class="f-hint">The document is named here. The file itself is not stored yet, so its verification is declared below.</p>';
+          '<p class="f-hint" hidden>The document is named here. The file itself is not stored yet, so its verification is declared below.</p>';
         break;
       case 'money':
         control = '<div class="money"><input class="inp" type="number" step="0.01" min="0"' + attrs + ' value="' + esc(v) + '">' +
@@ -326,7 +326,7 @@
         }).join('') + '</select></div>' +
         '<div class="fld"><label class="f-lbl">Score</label><div class="inp auto" id="rr-score">' +
         (row && row.score != null ? row.score : '—') + '</div>' +
-        '<p class="f-hint">Likelihood times impact. The database computes it; it is never typed.</p></div>' +
+        '<p class="f-hint" hidden>Likelihood times impact. The database computes it; it is never typed.</p></div>' +
         '</div></div>' : '') +
       '</div>' +
       '<div class="actions" style="margin-top:12px">' +
@@ -360,7 +360,7 @@
     if (!st) return '<p>Reading…</p>';
     if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
     if (!st.rows.length) {
-      return '<p class="muted">No entries in this register yet. Press “New entry” to record the first one.</p>';
+      return '<p class="muted" hidden>No entries in this register yet. Press “New entry” to record the first one.</p>';
     }
     return window.SMAO_PAGED.controls(st, { label: k.name.toLowerCase(), placeholder: 'Search this register' }) +
       '<div class="table-wrap"><table class="data"><thead><tr>' +
