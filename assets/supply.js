@@ -672,9 +672,9 @@
           '<button class="btn btn-sm" data-sc="print">Print</button>' +
           '<button class="btn btn-primary btn-sm" data-sc="rcpt-save" data-id="' + esc(r.id) + '">Post to stock</button>') +
         printHead('Receiving from HQ', r.number) +
-        '<div class="card" style="margin-bottom:16px;border-left:5px solid #0f766e"><div class="card-body" style="padding:14px 18px">' +
-        '<div class="small"><b>The receipt updates stock, not the request.</b> A shortage or a damaged item is recorded against its own line, ' +
-        'and the request stays open with the short quantity still outstanding.</div></div></div>' +
+        /* Removed from the screen, kept here: "The receipt updates stock, not the request.
+           A shortage or a damaged item is recorded against its own line, and the request
+           stays open with the short quantity still outstanding." */
         '<div class="card" style="margin-bottom:16px"><div class="card-head"><h2>Delivery</h2></div><div class="card-body"><div class="f-grid">' +
         fld('Received on', '<input class="inp" id="sc-rc-on" type="date" value="' + esc(todayKey()) + '">') +
         fld('Received by', '<input class="inp" id="sc-rc-by" value="' + esc(me()) + '">') +
