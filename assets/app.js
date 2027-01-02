@@ -727,9 +727,12 @@
     Array.prototype.forEach.call(chips, function (el) {
       if ((el.textContent || '').trim().length > 22) el.style.display = 'none';
     });
-    var maybe = box.querySelectorAll('.sub, p');
+    var maybe = box.querySelectorAll('p, div, span, h1, h2, h3, h4');
     Array.prototype.forEach.call(maybe, function (el) {
       if (el.style.display === 'none') return;
+      if (el.children.length) return;
+      if (el.closest('table')) return;
+      if (el.closest('button, a, label, select')) return;
       var style = el.getAttribute('style') || '';
       if (style.indexOf('color') >= 0) return;
       var t = (el.textContent || '').trim();
