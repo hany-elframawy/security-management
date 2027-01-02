@@ -719,8 +719,14 @@
   function stripProse(root) {
     var box = root || document.getElementById('view');
     if (!box || box.getAttribute('data-prose') === 'done') return;
-    var kill = box.querySelectorAll('.lede, .f-hint, .card-foot, .em-none, .notice');
+    var kill = box.querySelectorAll('.lede, .f-hint, .card-foot, .em-none, .notice, .sub-main');
     Array.prototype.forEach.call(kill, function (el) { el.style.display = 'none'; });
+    var heads = box.querySelectorAll('.page-head h1');
+    Array.prototype.forEach.call(heads, function (el, i) { if (i > 0) el.style.display = 'none'; });
+    var chips = box.querySelectorAll('.chip');
+    Array.prototype.forEach.call(chips, function (el) {
+      if ((el.textContent || '').trim().length > 22) el.style.display = 'none';
+    });
     var maybe = box.querySelectorAll('.sub, p');
     Array.prototype.forEach.call(maybe, function (el) {
       if (el.style.display === 'none') return;
