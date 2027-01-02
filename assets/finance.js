@@ -343,6 +343,10 @@
     }).join('<span class="step-arrow">›</span>');
 
     var actions = '<button class="btn btn-sm" data-fa="print">Print</button>';
+    var role = (sess() || {}).role || '';
+    var canFund = ['security_manager', 'deputy_security_manager', 'administrator',
+      'general_manager_operations', 'ceo'].indexOf(role) >= 0;
+    if (canFund) actions += '<button class="btn btn-primary btn-sm" data-fa="case-fund" data-id="' + esc(c.id) + '">Fund and create budget lines</button>';
     if (c.status === 'draft') actions += '<button class="btn btn-primary btn-sm" data-fa="case-submit" data-id="' + esc(c.id) + '">Submit</button>';
     if (c.status === 'submitted') actions += '<button class="btn btn-primary btn-sm" data-fa="case-sign1" data-id="' + esc(c.id) + '">Sign as Operations Manager</button>';
     if (c.status === 'operations_manager') actions += '<button class="btn btn-primary btn-sm" data-fa="case-sign2" data-id="' + esc(c.id) + '">Sign as Executive Director and fund</button>';
@@ -677,6 +681,22 @@
       .catch(function (e) { window.alert(e.message); });
   }
 
+  function fundCase(id) {
+    var b = document.querySelector('[data-fa="case-fund"]');
+    if (b) b.disabled = true;
+    req('rpc/smao_case_fund', { method: 'POST', body: { p_case: id } })
+      .then(function (res) {
+        var out = Array.isArray(res) ? res[0] : res;
+        return load().then(function () {
+          paint(viewCase(id).html);
+          if (out && out.funded === false) {
+            window.alert('The budget lines are written. Both signatures are needed before the case is funded.');
+          }
+        });
+      })
+      .catch(function (e) { if (b) b.disabled = false; window.alert(e.message); });
+  }
+
   function saveNumbers(id) {
     var v = function (k) {
       var el = document.getElementById(k);
@@ -788,6 +808,7 @@
     if (what === 'risk-add') { addRisk(id); return; }
     if (what === 'after-add') { addAfter(id); return; }
     if (what === 'case-numbers') { saveNumbers(id); return; }
+    if (what === 'case-fund') { fundCase(id); return; }
     if (what === 'equip-plan') { planEquipment(id); return; }
     if (what === 'equip-buy') { buyEquipment(id); return; }
     if (what === 'move-add') { addMove(id); return; }
