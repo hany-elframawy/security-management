@@ -1548,6 +1548,16 @@
       crumb: ['Workspace', 'Business and assets'] },
     { re: /^\/lean(\/.*)?$/,        view: viewLean,       nav: 'lean',        title: 'Lean',
       crumb: ['Workspace', 'Lean'] },
+    { re: /^\/permits$/,            view: function (p) { return window.SMAO_REGS.view('permits')(); },
+      nav: 'manpower', title: 'Permits', crumb: ['People management', 'Permits'] },
+    { re: /^\/training$/,           view: function (p) { return window.SMAO_REGS.view('training')(); },
+      nav: 'manpower', title: 'Training and certifications', crumb: ['People management', 'Training and certifications'] },
+    { re: /^\/compliance$/,         view: function (p) { return window.SMAO_REGS.view('compliance')(); },
+      nav: 'manpower', title: 'Compliance', crumb: ['People management', 'Compliance'] },
+    { re: /^\/leave$/,              view: function (p) { return window.SMAO_REGS.view('leave')(); },
+      nav: 'manpower', title: 'Leave and absence', crumb: ['People management', 'Leave and absence'] },
+    { re: /^\/emergency-contacts$/, view: function (p) { return window.SMAO_REGS.view('emergency-contacts')(); },
+      nav: 'manpower', title: 'Emergency contacts', crumb: ['People management', 'Emergency contacts'] },
     { re: /^\/soon\/([a-z-]+)$/,     view: viewSoon,       nav: 'soon',        title: 'In progress',
       crumb: ['Workspace', 'In progress'] },
     { re: /^\/reports\/inventory$/, view: viewKeys,        nav: 'inventory',   title: 'General inventory report',
@@ -3888,7 +3898,7 @@
         ['Security incident report', '#/incidents'], ['All incidents', '#/incidents/all'],
         ['Security permissions', '#/permissions'], ['Shift logbook', '#/logbook'],
         ['Shift handover', '#/handover'], ['Inspections', '#/inspections'],
-        ['Keys Management', '#/keys'], ['Permits', '#/soon/permits']
+        ['Keys Management', '#/keys'], ['Permits', '#/permits']
       ] },
     { title: 'People management', band: 'People and governance', icon: 'i-grid',
       blurb: 'Everyone the project deals with: the register and each person history, the staff list, the reporting line, accounts, roster, attendance, training, compliance, leave and emergency contacts.',
@@ -3896,8 +3906,8 @@
         ['People and their history', '#/people'], ['Project staff management', '#/manpower'],
         ['Hierarchy', '#/hierarchy'], ['Users & accounts', '#/users'],
         ['Daily roster', '#/roster'], ['Attendance', '#/attendance'],
-        ['Training and certifications', '#/soon/training'], ['Compliance', '#/soon/compliance'],
-        ['Leave and absence', '#/soon/leave'], ['Emergency contacts', '#/soon/emergency-contacts']
+        ['Training and certifications', '#/training'], ['Compliance', '#/compliance'],
+        ['Leave and absence', '#/leave'], ['Emergency contacts', '#/emergency-contacts']
       ] },
     { title: 'Risk Management', band: 'Operations', icon: 'i-alert',
       blurb: 'The risk register and everything that feeds it: the actions taken, the near misses, the method statements, the substances on site, the fire risk, the insurance and the reviews.',
