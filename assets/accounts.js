@@ -14,8 +14,8 @@ window.SMAO_ACCOUNTS = [
     role: 'security_manager',
     reserved: true,
     iterations: 210000,
-    salt: 'rB2aRungWSl6KGFibb/9MA==',
-    hash: 'XjutqjO5oGHE8TvIqXoKix6MBAIx835XXSsgN6PCN24='
+    salt: 'aHBCvjtCs8dRlLUwja41Yw==',
+    hash: 'sScfzq2rUuF78Q4sOm6NI/d0MlEsjM9yxT3l/tuI4w4='
   },
   {
     username: 'manager',
