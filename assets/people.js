@@ -318,7 +318,7 @@
     var st = state.list;
     if (!st) return '<p class="muted">Reading…</p>';
     if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
-    if (!st.rows.length) return '<p class="muted">Nobody is registered yet. A person registers the first time they are named in an incident or a log entry.</p>';
+    if (!st.rows.length) return '<p class="muted" hidden>Nobody is registered yet. A person registers the first time they are named in an incident or a log entry.</p>';
     return window.SMAO_PAGED.controls(st, { label: 'people', placeholder: 'Search name, badge or employer' }) +
       '<div class="table-wrap"><table class="data"><thead><tr><th>Name</th><th>Badge</th><th>Kind</th><th>Employer</th><th></th></tr></thead><tbody>' +
       st.rows.map(function (p) {
@@ -342,7 +342,7 @@
     return {
       title: 'People and their history',
       html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>People and their history</h1>' +
-        '<p class="lede">Everyone the system has a record for, with the badge number they are known by and the history behind them.</p></div></div>' +
+        '<p class="lede" hidden>Everyone the system has a record for, with the badge number they are known by and the history behind them.</p></div></div>' +
         '<div id="pp-root"><section class="card"><div class="card-body"><p>Reading the register…</p></div></section></div>',
       actions: ''
     };
@@ -378,7 +378,7 @@
     return {
       title: 'Person history',
       html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Person history</h1>' +
-        '<p class="lede">Every incident and every log entry recorded against this person, newest first.</p></div>' +
+        '<p class="lede" hidden>Every incident and every log entry recorded against this person, newest first.</p></div>' +
         '<div class="actions">' + (canEditPerson()
           ? '<a class="btn btn-accent" href="#/people/' + encodeURIComponent(id) + '/edit">Edit</a>' : '') +
           '<a class="btn btn-ghost" href="#/people">Everyone</a></div></div>' +
@@ -491,7 +491,7 @@
                 ? '<a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(e.reference) + '">Open report</a>' : '') +
               '</td></tr>';
           }).join('') + '</tbody></table></div>'
-        : '<p class="muted">Nothing recorded against this person yet.</p>') +
+        : '<p class="muted" hidden>Nothing recorded against this person yet.</p>') +
       '</div></section>';
   }
 
