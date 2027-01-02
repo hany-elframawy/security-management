@@ -4935,6 +4935,19 @@
     var when = f.when ? ' data-when="' + f.when.field + ':' +
       (f.when.in ? f.when.in.join('|') : f.when.is) + '"' : '';
     if (f.picker === 'person') attrs += ' data-person-picker="1"';
+    /* A person is chosen from the manpower register: the name, with the
+       employee number beside it. The name is what the record keeps. */
+    var personSelect = '';
+    if (f.picker === 'person') {
+      var reg = (window.SMAO && window.SMAO.db && window.SMAO.db.people) || [];
+      if (reg.length) {
+        personSelect = '<select class="inp"' + attrs + '><option value="">— choose a person —</option>' +
+          reg.map(function (p) {
+            var nm = [p.first_name, p.middle_name, p.family_name].filter(Boolean).join(' ');
+            return '<option value="' + esc(nm) + '">' + esc(nm + (p.code ? ' · ' + p.code : '')) + '</option>';
+          }).join('') + '</select>';
+      }
+    }
     if (f.picker === 'company') attrs += ' data-person-picker="1" data-registry="company"';
     var control = '', group = false;
     switch (f.type) {
@@ -4942,7 +4955,7 @@
         control = '<div class="inp auto" id="' + id + '">' + esc(f.value || ref) + '</div>';
         break;
       case 'text':
-        control = '<input class="inp" type="text" autocomplete="off"' + attrs + '>';
+        control = personSelect || ('<input class="inp" type="text" autocomplete="off"' + attrs + '>');
         break;
       case 'date':
         control = '<input class="inp" type="date"' + attrs + '>';
