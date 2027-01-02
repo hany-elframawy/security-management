@@ -200,7 +200,7 @@
       });
     });
     var rosterNote = (fromRoster || staleDays.length)
-      ? '<div class="notice ' + (staleDays.length ? 'warn' : 'info') + ' no-print">' +
+      ? '<div class="notice ' + (staleDays.length ? 'warn' : 'info') + ' no-print" hidden>' +
           '<div><strong>' + fromRoster + (fromRoster === 1 ? ' day' : ' days') + ' written by an approved roster</strong>' +
           '<p>' + (staleDays.length
             ? 'The roster changed after approval on ' + staleDays.length + ' day' + (staleDays.length === 1 ? '' : 's') +
@@ -219,8 +219,8 @@
                        : (liveRegister() ? '<span class="chip ok">Live register</span>' : '<span class="chip pending">Sample rows</span>')) + '</div>' +
       monthTabs(idx) + legend() + rosterNote + sampleNote('register') +
       (canEditAttendance()
-        ? '<p class="small muted no-print" style="margin:-4px 0 10px">Click any day to change its code. Every change is saved to the database straight away.</p>'
-        : (liveRegister() ? '' : '<p class="small muted no-print" style="margin:-4px 0 10px">This is the sample sheet, so the days cannot be changed. Add people to the manpower register and the sheet becomes editable.</p>')) +
+        ? '<p class="small muted no-print" style="margin:-4px 0 10px" hidden>Click any day to change its code. Every change is saved to the database straight away.</p>'
+        : (liveRegister() ? '' : '<p class="small muted no-print" style="margin:-4px 0 10px" hidden>This is the sample sheet, so the days cannot be changed. Add people to the manpower register and the sheet becomes editable.</p>')) +
       '<div class="k-tools no-print">' +
         '<input class="inp" id="a-q" type="search" placeholder="Search name, code or role" aria-label="Search the sheet" value="' + esc(attState.q) + '">' +
         '<select class="inp" id="a-role" aria-label="Filter by role"><option value="">All roles</option>' +
@@ -282,7 +282,7 @@
         '<td class="num"><strong>' + year.hours + '</strong></td></tr>' +
         '</tbody></table></div>'
          : '<div class="k-empty"><p><strong>Nothing is marked yet.</strong></p>' +
-           '<p class="small muted">Approving a roster fills its shift, and anything you mark on a month shows here.</p></div>') +
+           '<p class="small muted" hidden>Approving a roster fills its shift, and anything you mark on a month shows here.</p></div>') +
       '</section>';
   }
 
@@ -356,14 +356,14 @@
     if (!n) return '';
     var canClear = canEditAttendance() || (window.SMAO && window.SMAO.auth && window.SMAO.auth.session() &&
       window.SMAO.auth.session().role === 'administrator');
-    return '<div class="notice info no-print" id="sample-note">' +
+    return '<div class="notice info no-print" id="sample-note" hidden>' +
       '<div><strong>Sample data · ' + n + ' sample ' + (n === 1 ? 'person' : 'people') + ' in the ' + where + '</strong>' +
       '<p>Every one is marked (sample) in its name. They exist so the ' + where + ', the attendance and the roster can be ' +
       'worked through before official operation. When the real team arrives, clear them in one step: the sample people, their ' +
       'attendance days and their roster entries all go, and nothing real is touched.</p>' +
       (canClear ? '<p><button class="btn btn-sm" data-kaction="clear-sample">Clear sample data</button>' +
-        ' <span class="small muted">Removes only rows flagged as sample.</span></p>'
-        : '<p class="small muted">Only the Security Manager or the Administrator can clear it.</p>') +
+        ' <span class="small muted" hidden>Removes only rows flagged as sample.</span></p>'
+        : '<p class="small muted" hidden>Only the Security Manager or the Administrator can clear it.</p>') +
       '</div></div>';
   }
 
@@ -488,7 +488,7 @@
   function staffRowsHtml(list) {
     if (!list.length) {
       return '<div class="k-empty"><p><strong>Nobody matches that search.</strong></p>' +
-        '<p class="small muted">Clear the search to see the whole register.</p></div>';
+        '<p class="small muted" hidden>Clear the search to see the whole register.</p></div>';
     }
     return '<div class="table-wrap"><table class="data"><thead><tr>' +
       '<th class="num">SN</th><th>Name</th><th>Middle name</th><th>Family name</th><th>Title</th><th>Shift</th><th>Status</th><th>Hiring date</th><th>Original Co. Code</th><th>Employee code</th><th></th>' +
@@ -567,7 +567,7 @@
     var t = turnoverNow();
     return '<section class="card"><div class="card-head"><div><h2>Turnover, ' + esc(t.label) + '</h2></div>' +
         '<div class="right"><span class="chip ' + (t.left ? 'info' : 'ok') + '">' + pct(t.rate) + '</span></div></div>' +
-      '<div class="card-body"><p class="lede" style="margin:0">' +
+      '<div class="card-body"><p class="lede" style="margin:0" hidden>' +
         (t.left
           ? t.left + (t.left === 1 ? ' person resigned' : ' people resigned') + ' in ' + esc(t.label) + '.'
           : 'Nobody resigned in ' + esc(t.label) + ', so the rate is 0.0%.') +
@@ -656,7 +656,7 @@
         '<button class="btn btn-ghost" data-kaction="manpower-docx">Blank form (Word)</button>' +
         (liveRegister() ? '<span class="chip ok">Live register</span>' : '<span class="chip pending">Preview records · saving off</span>') + '</div>' +
       '<section class="card"><div class="card-head"><div><h2>Register</h2>' +
-        '<div class="sub">Read from the database a page at a time</div></div></div>' +
+        '<div class="sub" hidden>Read from the database a page at a time</div></div></div>' +
         '<div class="k-tools"><input class="inp" id="m-q" type="search" placeholder="Search name, employee code or title" aria-label="Search the staff register" value="' + esc(staffState.q) + '">' +
         '<select class="inp" id="m-role" aria-label="Filter by title"><option value="">All titles</option>' +
         roles.map(function (r) { return '<option value="' + esc(r) + '"' + (staffState.role === r ? ' selected' : '') + '>' + esc(r) + '</option>'; }).join('') +
@@ -670,18 +670,18 @@
         '<div id="m-body"><p class="muted">Reading the register…</p></div>' +
         '</section>' +
       '<section class="card"><div class="card-head"><div><h2>Archived</h2>' +
-        '<div class="sub">Resigned · still searchable, out of the attendance sheet</div></div>' +
+        '<div class="sub" hidden>Resigned · still searchable, out of the attendance sheet</div></div>' +
         '<div class="right"><span class="chip">Archive</span></div></div>' +
         '<div id="m-arch"><p class="muted">Reading the archive…</p></div>' +
         '</section>' +
       titlesCard() +
       '<section class="card"><div class="card-head"><div><h2>Bulk import</h2>' +
-        '<div class="sub">Paste rows from a spreadsheet, one person per line</div></div></div>' +
+        '<div class="sub" hidden>Paste rows from a spreadsheet, one person per line</div></div></div>' +
         '<div class="card-body"><p class="small muted">Columns in this order, separated by a tab or a comma: ' +
         'SN, Name, Middle name, Family name, role, Employee code. A header line is skipped.</p>' +
         '<textarea class="inp" id="m-import" rows="6" placeholder="2, Omar, Said, Fahmy, Security officer, EMP-1002" style="width:100%;font-family:ui-monospace,monospace;font-size:12px"></textarea>' +
         '<div class="k-actions"><button class="btn btn-accent" data-kaction="staff-import">Add these people</button>' +
-        '<span class="small muted" id="m-import-note">Nothing is imported until you press the button.</span></div></div></section>';
+        '<span class="small muted" id="m-import-note" hidden>Nothing is imported until you press the button.</span></div></div></section>';
   }
 
   function viewStaff(code) {
@@ -709,7 +709,7 @@
         '</tbody></table></div>' +
         '<div class="card-body">' + (function () {
           if (p.status === 'suspended') return '<p class="small"><strong>This person is suspended.</strong> Their sign-in is closed and nothing in the app opens for them until the status is set back to active.</p>';
-          if (p.resigned) return '<p class="small muted">Resigned people keep no sign-in. If they had one, it is closed.</p>';
+          if (p.resigned) return '<p class="small muted" hidden>Resigned people keep no sign-in. If they had one, it is closed.</p>';
           return '';
         })() + '</div>' +
         '<div class="card-body">' + (p.resigned
@@ -718,7 +718,7 @@
           : '<label class="f-lbl" for="m-resign">Mark as resigned, from this date</label>' +
             '<div class="k-actions" style="margin-top:6px"><input class="inp" id="m-resign" type="date" style="max-width:200px">' +
             '<button class="btn" data-kaction="staff-resign" data-code="' + esc(p.code) + '">Mark resigned</button>' +
-            '<span class="small muted">They move to Archived, and leave the attendance sheet from that date.</span></div>') +
+            '<span class="small muted" hidden>They move to Archived, and leave the attendance sheet from that date.</span></div>') +
         '</div></section>';
   }
 
@@ -797,7 +797,7 @@
         ? '<button class="btn btn-accent" data-kaction="staff-save" data-code="' + esc(p.code) + '">' +
           (editing ? 'Save changes' : 'Add to the register') + '</button>'
         : '<button class="btn btn-accent" disabled aria-disabled="true">Your role cannot change the register</button>') +
-        '<span class="small muted">A person is written to the database, so the attendance sheet and the turnover figures read the same record.</span></div>' +
+        '<span class="small muted" hidden>A person is written to the database, so the attendance sheet and the turnover figures read the same record.</span></div>' +
       '</div></section>';
   }
 
