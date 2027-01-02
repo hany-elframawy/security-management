@@ -57,7 +57,7 @@
     var labels = rows.map(function (r, i) {
       return '<text x="' + x(i) + '" y="' + (H - 12) + '" text-anchor="middle" font-size="10.5" fill="#64748b">' + esc(r.label) + '</text>';
     }).join('');
-    return '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" height="' + H + '" role="img">' +
+    return '<svg viewBox="0 0 ' + W + ' ' + H + '" class="dash-svg" style="display:block;width:100%;height:' + H + 'px" role="img">' +
       grid +
       '<path d="' + curve(pts) + '" fill="none" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round"/>' +
       dots + labels + '</svg>';
