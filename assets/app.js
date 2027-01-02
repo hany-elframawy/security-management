@@ -721,7 +721,7 @@
     if (!box || box.getAttribute('data-prose') === 'done') return;
     var kill = box.querySelectorAll('.lede, .f-hint, .card-foot, .em-none, .notice, .sub-main');
     Array.prototype.forEach.call(kill, function (el) { el.style.display = 'none'; });
-    var heads = box.querySelectorAll('.page-head h1');
+    var heads = box.querySelectorAll('h1');
     Array.prototype.forEach.call(heads, function (el, i) { if (i > 0) el.style.display = 'none'; });
     var chips = box.querySelectorAll('.chip');
     Array.prototype.forEach.call(chips, function (el) {
