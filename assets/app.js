@@ -802,6 +802,7 @@
         category_name: r.category_name || '', sub_name: r.sub_name || '',
         category_code: r.category_code || '', sub_code: r.sub_code || '',
         created_at: r.reported_at, site: r.site, location: r.location,
+        location_id: r.location_id || null, occurred_at: r.occurred_at || null,
         narrative: d.narrative || r.summary || '',
         fields: d, total_value: r.total_value
       };
@@ -1546,6 +1547,8 @@
       crumb: ['Workspace', 'Security incident report', 'Edit draft'] },
     { re: /^\/incidents\/new\/([A-Za-z0-9]+)$/, view: viewForm, nav: 'incidents', title: 'Incident form',
       crumb: ['Security incident report', 'Form'] },
+    { re: /^\/incidents\/record\/([^\/]+)$/, view: viewIncidentRecord, nav: 'incidents', title: 'Incident record',
+      crumb: ['Security incident report', 'Record'] },
     { re: /^\/incidents\/all$/,     view: viewAllIncidents, nav: 'incidents',  title: 'All incidents',
       crumb: ['Security incident report', 'All incidents'] },
     { re: /^\/login$/,             view: viewLogin,       nav: '',            title: 'Sign in',
@@ -4119,7 +4122,7 @@
       ? '<div class="table-wrap"><table class="data"><thead><tr>' +
         '<th>Reference</th><th>Type</th><th>Status</th><th>Recorded</th></tr></thead><tbody>' +
         recent.map(function (r) {
-          return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + typeTag(r.type) + '</td>' +
+          return '<tr><td class="mono"><a href="#/incidents/record/' + esc(r.dbId) + '">' + esc(r.id) + '</a></td><td>' + typeTag(r.type) + '</td>' +
                  '<td>' + statusChip(r.status) + '</td><td class="muted">' + fmtDate(r.created_at) + '</td></tr>';
         }).join('') + '</tbody></table></div>'
       : emptyState('No incidents recorded yet',
@@ -4992,6 +4995,55 @@
 
   /* ------------------------------------------------------- all incidents */
 
+  /* Who may change a record. Everybody else opens it and reads it. */
+  function canEditIncident() {
+    var s = AUTH.session() || {};
+    return ['security_manager', 'administrator', 'deputy_security_manager'].indexOf(s.role) >= 0;
+  }
+
+  /* One incident, read only: the reference opens the record itself, and the
+     record carries its own Edit button. Nothing on this page writes. */
+  function viewIncidentRecord(params) {
+    var want = decodeURIComponent(params[1]);
+    var row = records().filter(function (r) { return String(r.dbId) === want || String(r.id) === want; })[0];
+    var back = '<div class="actions"><a class="btn btn-ghost" href="#/incidents/all">' + icon('i-back') + 'All incidents</a></div>';
+    if (!row) {
+      return { title: 'Record not found',
+        html: '<div class="page-head"><div><p class="eyebrow">Security incident report</p>' +
+          '<h1>Record not found</h1></div>' + back + '</div>', actions: '' };
+    }
+    var t = typeOf(row.type) || {};
+    var cat = [row.category_name, row.sub_name].filter(Boolean).join(' · ');
+    function line(k, v) {
+      return '<tr><th scope="row">' + esc(k) + '</th><td>' + v + '</td></tr>';
+    }
+    var envelope = '<section class="card"><div class="card-head"><div><h2>Record</h2></div>' +
+        '<div class="right">' + statusChip(row.status) + '</div></div>' +
+      '<div class="card-body"><div class="table-wrap"><table class="data"><tbody>' +
+        line('Reference', '<span class="mono">' + esc(row.id) + '</span>') +
+        line('Type', esc(t.name || row.type || '')) +
+        line('Category', esc(cat || '—')) +
+        line('Zone', xref('zone', row.location_id, row.location)) +
+        line('Occurred', esc(row.occurred_at ? fmtStamp(row.occurred_at) : '—')) +
+        line('Reported', esc(row.created_at ? fmtStamp(row.created_at) : '—')) +
+        line('Total value', esc(row.total_value != null && row.total_value !== '' ? row.total_value : '—')) +
+      '</tbody></table></div></div></section>';
+    return {
+      title: 'Incident record · ' + row.id,
+      html: '<div class="page-head"><div><p class="eyebrow">Security incident report</p>' +
+          '<h1>' + esc(row.id) + '</h1></div>' +
+          '<div class="actions">' +
+            (canEditIncident() ? '<a class="btn btn-accent" href="#/incidents/edit/' + esc(row.dbId) + '">Edit</a>' : '') +
+            '<a class="btn btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(row.id) + '">Report</a>' +
+            '<button class="btn btn-ghost" data-action="print">Print</button>' +
+          '</div></div>' +
+        envelope +
+        '<section class="card"><div class="card-head"><div><h2>Details</h2></div></div>' +
+          '<div class="card-body">' + detailBlock(row) + '</div></section>',
+      actions: ''
+    };
+  }
+
   function viewAllIncidents() {
     var rows = records();
     var head = '<div class="page-head"><div>' +
@@ -5017,9 +5069,9 @@
           '<div class="right"><span class="chip info">Security Manager</span></div></div>' +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Incident code</th><th>Incident title</th><th>Submitted</th><th></th></tr></thead><tbody>' +
         waiting.map(function (r) {
-          return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.title || 'Untitled incident') + '</td>' +
+          return '<tr><td class="mono"><a href="#/incidents/record/' + esc(r.dbId) + '">' + esc(r.id) + '</a></td><td>' + esc(r.title || 'Untitled incident') + '</td>' +
             '<td class="muted">' + esc(fmtDate(r.created_at)) + '</td>' +
-            '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(r.id) + '">Read it</a> ' +
+            '<td class="right"><a class="btn btn-sm btn-ghost" href="#/incidents/edit/' + esc(r.dbId) + '">Edit</a> ' +
             '<button class="btn btn-sm btn-accent" data-action="incident-close" data-id="' + esc(r.dbId) + '">Close it</button></td></tr>';
         }).join('') + '</tbody></table></div>' +
         '<div class="card-foot"><span class="small muted">Closing a report marks it reviewed. Only the Security Manager closes a report.</span></div></section>'
@@ -5037,10 +5089,9 @@
           '<div class="right"><span class="chip">Not in the queue</span></div></div>' +
         '<div class="table-wrap"><table class="data"><thead><tr><th>Incident code</th><th>Incident title</th><th>Last saved</th><th></th></tr></thead><tbody>' +
         drafts.map(function (r) {
-          return '<tr><td class="mono">' + esc(r.id) + '</td><td>' + esc(r.title || 'Untitled incident') + '</td>' +
+          return '<tr><td class="mono"><a href="#/incidents/record/' + esc(r.dbId) + '">' + esc(r.id) + '</a></td><td>' + esc(r.title || 'Untitled incident') + '</td>' +
             '<td class="muted">' + esc(fmtDate(r.created_at)) + '</td>' +
-            '<td class="right"><a class="btn btn-sm btn-accent" href="#/incidents/edit/' + esc(r.dbId) + '">Continue editing</a> ' +
-            '<a class="btn btn-sm btn-ghost" href="#/reports/individual" data-action="open-report" data-ref="' + esc(r.id) + '">View</a> ' +
+            '<td class="right"><a class="btn btn-sm btn-accent" href="#/incidents/edit/' + esc(r.dbId) + '">Edit</a> ' +
             (canSubmit ? '<button class="btn btn-sm btn-accent" data-action="incident-submit" data-id="' + esc(r.dbId) + '">Submit for review</button>' : '') +
             (canClose ? ' <button class="btn btn-sm" data-action="incident-close" data-id="' + esc(r.dbId) + '">Close it</button>' : '') +
             '</td></tr>';
@@ -5086,7 +5137,7 @@
   function incState(archive) {
     if (archive) {
       if (!INC_CLOSED) INC_CLOSED = window.SMAO_PAGED.state({
-        table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id,is_sample',
+        table: 'incidents', select: 'id,reference,type,status,summary,reported_at,category_name,sub_name,location,location_id,is_sample',
         order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'],
         dateCol: 'reported_at', dateLabel: 'Reported', key: 'inc-arch'
       });
@@ -5094,7 +5145,7 @@
       return INC_CLOSED;
     }
     if (!INC_OPEN) INC_OPEN = window.SMAO_PAGED.state({
-      table: 'incidents', select: 'reference,type,status,summary,reported_at,category_name,sub_name,location,location_id,is_sample',
+      table: 'incidents', select: 'id,reference,type,status,summary,reported_at,category_name,sub_name,location,location_id,is_sample',
       order: 'reported_at.desc', search: ['reference', 'summary', 'sub_name', 'category_name'],
       dateCol: 'reported_at', dateLabel: 'Reported', key: 'inc-live'
     });
@@ -5109,13 +5160,13 @@
       '</tr></thead><tbody>' +
       st.rows.map(function (r) {
         return '<tr><td>' + statusChip(r.status) + (r.is_sample ? ' <span class="chip pending">Sample</span>' : '') + '</td>' +
-          '<td class="mono">' + esc(r.reference) + '</td>' +
+          '<td class="mono"><a href="#/incidents/record/' + esc(r.id) + '">' + esc(r.reference) + '</a></td>' +
           '<td class="muted">' + esc([r.category_name, r.sub_name].filter(Boolean).join(' · ') || (typeOf(r.type) || {}).name || r.type) + '</td>' +
           '<td>' + xref('zone', r.location_id, r.location) + '</td>' +
           '<td>' + esc(r.summary || 'Untitled incident') + '</td>' +
           '<td class="muted">' + esc(fmtStamp(r.reported_at)) + '</td>' +
-          '<td class="right"><a class="btn btn-sm btn-ghost" href="#/reports/individual"' +
-            ' data-action="open-report" data-ref="' + esc(r.reference) + '">Open report</a></td></tr>';
+          '<td class="right">' + (canEditIncident()
+            ? '<a class="btn btn-sm btn-ghost" href="#/incidents/edit/' + esc(r.id) + '">Edit</a>' : '') + '</td></tr>';
       }).join('') + '</tbody></table></div>';
   }
 
