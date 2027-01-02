@@ -2897,7 +2897,7 @@
           '<option value="security_officer">Security officer</option>' +
           '<option value="operation_manager">Operations Manager</option>' +
           '<option value="general_manager_operations">General Manager – Operations</option>' +
-          '<option value="ceo">Executive Director</option></select></div>' +
+          '<option value="ceo">CEO</option></select></div>' +
       '</div>' +
       '<div class="priv-wrap"><div class="priv-title">Privileges for this account</div>' + privilegeList([], !canManage) + '</div>' +
       '<div class="u-err" id="u-err" role="alert"></div></div>' +
