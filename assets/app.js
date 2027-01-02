@@ -1270,6 +1270,29 @@
         return r.json();
       }).then(function (rows) { return rows[0]; });
     },
+    getPermission: function (id) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to read this permission.'));
+      return AUTH.fresh().then(function (s2) {
+        return window.fetch(DB.url('permissions?select=*&id=eq.' + encodeURIComponent(id)), { headers: DB.h(s2) });
+      }).then(function (r) {
+        if (!r.ok) throw new Error('The register refused the read (' + r.status + ').');
+        return r.json();
+      }).then(function (rows) { return (rows || [])[0] || null; });
+    },
+    updatePermission: function (id, changes) {
+      var sess = AUTH.session();
+      if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change this permission.'));
+      return AUTH.fresh().then(function (s2) {
+        var h = DB.h(s2); h.Prefer = 'return=representation';
+        return window.fetch(DB.url('permissions?id=eq.' + encodeURIComponent(id)), {
+          method: 'PATCH', headers: h, body: JSON.stringify(changes)
+        });
+      }).then(function (r) {
+        if (!r.ok) return r.text().then(function (t) { throw new Error('The database refused the change (' + r.status + '). ' + t.slice(0, 160)); });
+        return r.json();
+      }).then(function (rows) { return rows[0]; });
+    },
     setStatus: function (dbId, status) {
       var sess = AUTH.session();
       if (!sess || !sess.token) return Promise.reject(new Error('Sign in again to change this report.'));
@@ -1557,6 +1580,10 @@
       crumb: ['Risk', 'Risk dashboard'] },
     { re: /^\/permissions$/,        view: viewPermissions, nav: 'permissions', title: 'Security permissions',
       crumb: ['Permissions'] },
+    { re: /^\/permissions\/record\/([^\/]+)$/, view: viewPermissionRecord, nav: 'permissions', title: 'Permission record',
+      crumb: ['Permissions', 'Record'] },
+    { re: /^\/permissions\/edit\/([^\/]+)$/, view: viewPermissionEdit, nav: 'permissions', title: 'Edit permission',
+      crumb: ['Permissions', 'Edit'] },
     { re: /^\/permissions\/(entry|exit|labour|vehicle|in|out)$/, view: viewPermission, nav: 'permissions', title: 'Security permission',
       crumb: ['Permissions', 'Form'] },
     { re: /^\/roster(\/\d{4}-\d{2}-\d{2})?$/, view: viewRoster, nav: 'roster', title: 'Daily roster',
@@ -4301,6 +4328,8 @@
      out next. It is only reserved when the permission is signed (or printed):
      permTake() calls the database and the counter moves there, once. */
   var permAlloc = null;   /* { prefix: 'MI', serial: 12 } for the open document */
+  /* The permission record being changed, null on a fresh document. */
+  var permEdit = null;
 
   function permCounter(prefix) {
     var n = 0;
@@ -4460,7 +4489,7 @@
   function permListState() {
     if (!PERM_LIST) {
       PERM_LIST = window.SMAO_PAGED.state({
-        table: 'permissions', select: 'prefix,serial,kind,holder,holder_person_id,issued_at,expiry_date,signed_by,signed_at,status',
+        table: 'permissions', select: 'id,prefix,serial,kind,holder,holder_person_id,issued_at,expiry_date,signed_by,signed_at,status',
         order: 'signed_at.desc', search: ['holder', 'purpose', 'signed_by'],
         dateCol: 'issued_at', dateLabel: 'Issue date', key: 'perm'
       });
@@ -4500,9 +4529,9 @@
       var table = st.error
         ? '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>'
         : (st.rows.length
-          ? '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Issued</th><th>Expires</th><th>Signed by</th><th>Signed</th></tr></thead><tbody>' +
+          ? '<div class="table-wrap"><table class="data"><thead><tr><th>Serial</th><th>Kind</th><th>Holder</th><th>Issued</th><th>Expires</th><th>Signed by</th><th>Signed</th><th></th></tr></thead><tbody>' +
             st.rows.map(function (r) {
-              return '<tr><td class="mono">' + esc(permCodeOf(r)) + '</td>' +
+              return '<tr><td class="mono"><a href="#/permissions/record/' + esc(r.id) + '">' + esc(permCodeOf(r)) + '</a></td>' +
                 '<td>' + esc((PERMS[r.kind] && PERMS[r.kind].short) || r.kind) + '</td>' +
                 '<td>' + xref('person', r.holder_person_id, r.holder || '—') + '</td>' +
                 '<td class="mono">' + (r.issued_at ? esc(fmtDate(r.issued_at)) : '<span class="muted">—</span>') + '</td>' +
@@ -4510,11 +4539,131 @@
                   ? esc(fmtDate(r.expiry_date)) + ' ' + window.SMAO_PAGED.lapseChip(r.expiry_date, 30)
                   : '<span class="muted">no date</span>') + '</td>' +
                 '<td>' + esc(r.signed_by || '—') + '</td>' +
-                '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td></tr>';
+                '<td class="muted">' + esc(fmtStamp(r.signed_at)) + '</td>' +
+                '<td class="right">' + (canEditIncident()
+                  ? '<a class="btn btn-sm btn-ghost" href="#/permissions/edit/' + esc(r.id) + '">Edit</a>' : '') + '</td></tr>';
             }).join('') + '</tbody></table></div>'
           : '<p class="muted">Nothing signed yet' + (PERM_YEAR ? ' in ' + esc(PERM_YEAR) : '') + '.</p>');
       box.innerHTML = window.SMAO_PAGED.controls(st, { label: 'permissions', placeholder: 'Search holder, purpose, signer' }) + table;
       window.SMAO_PAGED.wire(box, st, loadPermPage);
+    });
+  }
+
+  /* A signed permission, read only. The serial opens it; the Edit button is
+     the only way in to a change. */
+  function zoneNameOf(id) {
+    if (!id) return 'Whole site';
+    var hit = (typeof activeLocations === 'function' ? activeLocations() : []).filter(function (l) { return l.id === id; })[0];
+    return hit ? hit.name : id;
+  }
+
+  function viewPermissionRecord(params) {
+    var id = decodeURIComponent(params[1]);
+    function line(k, v) { return '<tr><th scope="row">' + esc(k) + '</th><td>' + v + '</td></tr>'; }
+    return {
+      title: 'Permission record',
+      html: '<div id="perm-rec-root"><section class="card"><div class="card-body"><p class="muted">Reading the permission…</p></div></section></div>',
+      actions: '',
+      after: function () {
+        DB.getPermission(id).then(function (r) {
+          var box = document.getElementById('perm-rec-root');
+          if (!box) return;
+          if (!r) { box.innerHTML = '<section class="card"><div class="card-body"><p>That permission is not on the register.</p></div></section>'; return; }
+          var d = r.data || {};
+          var pk = PERMS[r.kind] || { title: r.kind, cols: [] };
+          var items = d.items || [];
+          var itemTable = items.length
+            ? '<div class="table-wrap"><table class="data"><thead><tr>' +
+                (pk.cols || []).map(function (c) { return '<th>' + esc(c[0]) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+                items.map(function (row, i) {
+                  return '<tr><td class="mono">' + (i + 1) + '</td>' +
+                    row.map(function (v) { return '<td>' + esc(v || '') + '</td>'; }).join('') + '</tr>';
+                }).join('') + '</tbody></table></div>'
+            : '<p class="muted">No lines recorded.</p>';
+          box.innerHTML =
+            '<div class="page-head"><div><p class="eyebrow">Security permissions</p><h1>' + esc(permCodeOf(r)) + '</h1></div>' +
+              '<div class="actions">' +
+                (canEditIncident() ? '<a class="btn btn-accent" href="#/permissions/edit/' + esc(r.id) + '">Edit</a>' : '') +
+                '<a class="btn btn-ghost" href="#/permissions">All permissions</a></div></div>' +
+            '<section class="card"><div class="card-head"><div><h2>' + esc(pk.title || '') + '</h2></div>' +
+              '<div class="right"><span class="chip ok">' + esc(r.status || '') + '</span></div></div>' +
+              '<div class="card-body"><div class="table-wrap"><table class="data"><tbody>' +
+                line('Serial', '<span class="mono">' + esc(permCodeOf(r)) + '</span>') +
+                line('Kind', esc(pk.title || r.kind || '')) +
+                line('Holder', esc(r.holder || '—')) +
+                line('Department', esc(d.department || '—')) +
+                line('Mobile', esc(d.mobile || '—')) +
+                line('Company', esc(d.company || '—')) +
+                line('Zone', esc(zoneNameOf(r.zone_id))) +
+                line('Issued', esc(r.issued_at ? fmtDate(r.issued_at) : '—')) +
+                line('Expires', esc(r.expiry_date ? fmtDate(r.expiry_date) : '—')) +
+                line('Signed by', esc(r.signed_by || '—')) +
+                line('Signed at', esc(r.signed_at ? fmtStamp(r.signed_at) : '—')) +
+              '</tbody></table></div></div></section>' +
+            '<section class="card"><div class="card-head"><div><h2>Lines</h2></div></div>' +
+              '<div class="card-body">' + itemTable + '</div></section>';
+        }).catch(function (e) {
+          var box = document.getElementById('perm-rec-root');
+          if (box) box.innerHTML = '<section class="card"><div class="card-body"><p>The permission could not be read: ' + esc(e.message) + '</p></div></section>';
+        });
+      }
+    };
+  }
+
+  /* The permission opened for a change: the same document, filled with what the
+     record already carries, and Save changes instead of Sign and save. */
+  function viewPermissionEdit(params) {
+    var id = decodeURIComponent(params[1]);
+    return {
+      title: 'Edit permission',
+      html: '<div id="perm-edit-root"><section class="card"><div class="card-body"><p class="muted">Reading the permission…</p></div></section></div>',
+      actions: '',
+      after: function () {
+        DB.getPermission(id).then(function (row) {
+          var box = document.getElementById('perm-edit-root');
+          if (!box) return;
+          if (!row) { box.innerHTML = '<section class="card"><div class="card-body"><p>That permission is not on the register.</p></div></section>'; return; }
+          if (!canEditIncident()) { box.innerHTML = '<section class="card"><div class="card-body"><p>Your role cannot change this permission.</p></div></section>'; return; }
+          permEdit = row;
+          var out = viewPermission(['', row.kind || 'entry']);
+          box.innerHTML = out.html;
+          if (out.after) out.after();
+        }).catch(function (e) {
+          var box = document.getElementById('perm-edit-root');
+          if (box) box.innerHTML = '<section class="card"><div class="card-body"><p>The permission could not be read: ' + esc(e.message) + '</p></div></section>';
+        });
+      }
+    };
+  }
+
+  /* The record put back into the document, so a change starts from what was
+     signed instead of a blank page. */
+  function permFill(rec) {
+    if (!rec) return;
+    var set = function (id, v) { var e = document.getElementById(id); if (e && v != null) e.value = v; };
+    var d = rec.data || {};
+    set('p-name', rec.holder);
+    set('p-title', d.title);
+    set('p-dept', d.department);
+    set('p-mobile', d.mobile);
+    set('p-issued', rec.issued_at ? String(rec.issued_at).slice(0, 10) : '');
+    set('p-expiry', rec.expiry_date ? String(rec.expiry_date).slice(0, 10) : '');
+    set('p-zone', rec.zone_id || '');
+    set('p-company', d.company);
+    var serialEl = document.getElementById('perm-serial');
+    if (serialEl) serialEl.textContent = permCodeOf(rec);
+    var items = d.items || [];
+    items.forEach(function (row, i) {
+      var trs = Array.prototype.slice.call(document.querySelectorAll('#perm-rows tr'));
+      var tr = trs[i];
+      if (!tr) {
+        var addBtn = document.querySelector('[data-action="perm-add-row"]');
+        if (addBtn) addBtn.click();
+        trs = Array.prototype.slice.call(document.querySelectorAll('#perm-rows tr'));
+        tr = trs[i];
+      }
+      if (!tr) return;
+      Array.prototype.slice.call(tr.querySelectorAll('input')).forEach(function (inp, j) { inp.value = row[j] || ''; });
     });
   }
 
@@ -4530,7 +4679,11 @@
           '<h1>' + esc(p.title) + '</h1>' +
           '<p class="lede">' + esc(p.blurb) + '</p>' +
         '</div><div class="actions">' +
-          (CONFIG.db.writesEnabled ? '<button class="btn btn-accent" data-action="perm-save" data-perm="' + p.id + '">' + icon('i-check') + 'Sign and save</button>' : '') +
+          (CONFIG.db.writesEnabled
+            ? (permEdit
+              ? '<button class="btn btn-accent" data-action="perm-update" data-perm="' + p.id + '">' + icon('i-check') + 'Save changes</button>'
+              : '<button class="btn btn-accent" data-action="perm-save" data-perm="' + p.id + '">' + icon('i-check') + 'Sign and save</button>')
+            : '') +
           '<button class="btn" data-action="perm-print">' + icon('i-print') + 'Print this permission</button>' +
           '<a class="btn" href="forms/perm-' + p.id + '-blank.pdf" download>' + icon('i-print') + 'Blank form (PDF)</a>' +
           '<a class="btn btn-ghost" href="#/permissions">' + icon('i-back') + 'All permissions</a></div></div>' +
@@ -4541,7 +4694,8 @@
           'Sign and save takes the next number and records who signed it and when; the paper carries the same serial.</p></div></div>' +
         (permSignedNotice(p) || '') +
         permDoc(p),
-      actions: ''
+      actions: '',
+      after: function () { permFill(permEdit); }
     };
   }
 
@@ -6381,6 +6535,29 @@
         .then(function () { return DB.markAttendanceStale(rDate, shCode, 'draft'); })
         .then(function () { return Promise.all([DB.loadRoster(), DB.loadAttendance()]); })
         .then(function () { el.disabled = false; route(); })
+        .catch(function (err) { el.disabled = false; window.alert(err.message); });
+      return;
+    }
+    if (action === 'perm-update') {
+      if (!permEdit) { window.alert('That permission could not be opened again. Reload the page and try once more.'); return; }
+      var pid = permEdit.id;
+      var valU = function (id) { var e = document.getElementById(id); return e ? String(e.value || '').trim() : ''; };
+      var rowsU = Array.prototype.slice.call(document.querySelectorAll('#perm-rows tr')).map(function (tr) {
+        return Array.prototype.slice.call(tr.querySelectorAll('input')).map(function (i) { return i.value.trim(); });
+      }).filter(function (r) { return r.some(function (v) { return v; }); });
+      if (!valU('p-name')) { window.alert('Put the holder name in first, then save.'); return; }
+      var changes = {
+        holder: valU('p-name'),
+        zone_id: valU('p-zone') || null,
+        purpose: [valU('p-title'), valU('p-dept')].filter(Boolean).join(' · '),
+        issued_at: valU('p-issued') || null,
+        expiry_date: valU('p-expiry') || null,
+        data: { title: valU('p-title'), department: valU('p-dept'), mobile: valU('p-mobile'),
+                company: valU('p-company'), items: rowsU }
+      };
+      el.disabled = true;
+      DB.updatePermission(pid, changes).then(function () { return DB.loadPermissions(); })
+        .then(function () { permEdit = null; location.hash = '#/permissions/record/' + pid; })
         .catch(function (err) { el.disabled = false; window.alert(err.message); });
       return;
     }
