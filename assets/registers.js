@@ -141,7 +141,7 @@
   function table(key, st) {
     var r = REGS[key];
     if (st.error) return '<p style="color:#991b1b;font-size:13px">The register could not be read: ' + esc(st.error) + '</p>';
-    if (!st.rows.length) return '<p class="muted">No rows in the register.</p>';
+    if (!st.rows.length) return '<p class="muted" hidden>No rows in the register.</p>';
     var withActions = canApproveReg(r);
     return '<div class="table-wrap"><table class="data"><thead><tr>' +
       r.cols.map(function (c) { return '<th>' + esc(c[0]) + '</th>'; }).join('') +
