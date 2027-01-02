@@ -10,6 +10,21 @@
    Calendar days (a deadline, a shift date, an expiry) are days, not moments:
    they are printed as they are stored and never shifted by a timezone. */
 (function () {
+  /* One place that holds the little message line under a save. Every screen
+     writes its own; none of them survives a move to another screen, so a
+     message about the last thing saved is never left hanging over a new page.
+     This file loads before every other module, so each of them can register. */
+  window.SMAO_NOTICES = {
+    clearers: [],
+    onClear: function (fn) { if (typeof fn === 'function') this.clearers.push(fn); },
+    clear: function () {
+      this.clearers.forEach(function (fn) { try { fn(); } catch (e) {} });
+    }
+  };
+  window.addEventListener('hashchange', function () {
+    if (window.SMAO_NOTICES) window.SMAO_NOTICES.clear();
+  });
+
   'use strict';
 
   var TZ = 'Africa/Cairo';
