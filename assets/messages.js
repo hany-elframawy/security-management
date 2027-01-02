@@ -1,0 +1,403 @@
+/* HRE Solutions · Security Management
+   The bell in the top bar, and the messages between the people on the system.
+
+   The bell carries what the system already produces: approvals waiting on the
+   signed-in user, the audits assigned to him, corrective actions past their
+   date, findings still open, and the messages nobody has read yet. Nothing is
+   generated twice: each line opens the screen that owns it.
+
+   A message is one row: who sent it, who receives it, when, and whether it has
+   been read. A thread is the rows that share a thread id, oldest first. */
+(function () {
+  'use strict';
+
+  var st = { thread: '', list: null, staff: null, err: '', busy: false };
+
+  function esc(s) { return window.SMAO_PAGED.esc(s); }
+  function cfg() { return window.SMAO_CONFIG.db; }
+  function sess() { return window.SMAO.auth ? window.SMAO.auth.session() : null; }
+  function CLOCK() { return window.SMAO_CLOCK; }
+  function stamp(v) { return v ? CLOCK().fmtStamp(v) : '—'; }
+  function today() { return CLOCK().today(); }
+
+  function req(path, opts) {
+    opts = opts || {};
+    var s = sess() || {};
+    var heads = {
+      'Content-Type': 'application/json', apikey: cfg().supabaseAnonKey,
+      Authorization: 'Bearer ' + (s.token || cfg().supabaseAnonKey)
+    };
+    if (opts.prefer) heads.Prefer = opts.prefer;
+    return window.fetch(cfg().supabaseUrl + '/rest/v1/' + path, {
+      method: opts.method || 'GET', headers: heads,
+      body: opts.body ? JSON.stringify(opts.body) : undefined
+    }).then(function (r) {
+      if (!r.ok) return r.text().then(function (t) { throw new Error(r.status + ' ' + t.slice(0, 200)); });
+      return r.text();
+    }).then(function (t) { return t ? JSON.parse(t) : []; });
+  }
+
+  function css() {
+    if (document.getElementById('msg-style')) return;
+    var s = document.createElement('style');
+    s.id = 'msg-style';
+    s.textContent =
+      '.bell-slot{position:relative;display:inline-flex;align-items:center}' +
+      '.bell{position:relative;display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;color:#0f1a2b;cursor:pointer}' +
+      '.bell:hover{background:#f1f5f9}' +
+      '.bell-count{position:absolute;top:-5px;right:-5px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:#dc2626;color:#fff;font-size:10.5px;font-weight:800;line-height:17px;text-align:center}' +
+      '.bell-panel{position:absolute;top:42px;right:0;width:360px;max-height:70vh;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 30px rgba(15,26,43,.18);z-index:60}' +
+      '.bell-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff}' +
+      '.bell-body{padding:6px 0}' +
+      '.bell-group{padding:6px 12px 2px;font-size:10px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#94a3b8}' +
+      '.bell-item{display:flex;gap:8px;align-items:flex-start;padding:7px 12px;text-decoration:none;color:#0f1a2b;border-bottom:1px solid #f1f5f9}' +
+      '.bell-item:hover{background:#f8fafc}' +
+      '.bell-t{flex:1;font-size:12.5px;line-height:1.35}' +
+      '.bell-w{font-size:10.5px;color:#94a3b8;white-space:nowrap}' +
+      '.bell-dot{width:7px;height:7px;border-radius:50%;background:#dc2626;margin-top:5px;flex:none}' +
+      '.bell-empty{padding:14px 12px;color:#64748b;font-size:12.5px}' +
+      '.bell-foot{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--line);position:sticky;bottom:0;background:#fff}' +
+      '.msg-list{display:flex;flex-direction:column}' +
+      '.msg-row{display:flex;gap:10px;align-items:flex-start;padding:11px 14px;border-bottom:1px solid #eef2f7;text-decoration:none;color:#0f1a2b}' +
+      '.msg-row:hover{background:#f8fafc}' +
+      '.msg-row.unread{background:#f6f9ff}' +
+      '.msg-who{font-weight:700;font-size:13px}' +
+      '.msg-sub{font-size:12.5px;color:#334155}' +
+      '.msg-snip{font-size:12px;color:#64748b;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:640px}' +
+      '.msg-time{margin-left:auto;font-size:11px;color:#94a3b8;white-space:nowrap}' +
+      '.msg-thread{display:flex;flex-direction:column;gap:10px;padding:4px 0}' +
+      '.msg-bubble{max-width:76%;padding:9px 12px;border-radius:12px;background:#f1f5f9;border:1px solid #e2e8f0}' +
+      '.msg-bubble.mine{margin-left:auto;background:#eef6ff;border-color:#cfe3fb}' +
+      '.msg-meta{font-size:11px;color:#64748b;margin-bottom:3px}' +
+      '.msg-body{font-size:13px;line-height:1.45;white-space:pre-wrap}' +
+      '.msg-form{display:flex;flex-direction:column;gap:10px;max-width:760px}' +
+      '.msg-actions{display:flex;gap:8px;align-items:center}';
+    document.head.appendChild(s);
+  }
+
+  /* ------------------------------------------------------------- the bell */
+
+  function items() {
+    var s = sess() || {};
+    var uid = s.uid, role = s.role || '', name = s.name || '';
+    if (!uid) return Promise.resolve({ items: [], unread: 0, count: 0 });
+    var get = function (p) { return req(p).catch(function () { return []; }); };
+    var polStatus = role === 'operation_manager' ? 'awaiting_om' : (role === 'ceo' ? 'awaiting_ceo' : '');
+    var approver = ['security_manager', 'administrator', 'operation_manager',
+      'general_manager_operations', 'ceo'].indexOf(role) >= 0;
+    return Promise.all([
+      get('notification_seen?select=seen_at&user_id=eq.' + uid),
+      get('app_messages?select=id,thread_id,sender_name,subject,body,sent_at&recipient_id=eq.' + uid +
+        '&read_at=is.null&order=sent_at.desc&limit=25'),
+      polStatus ? get('policy_documents?select=id,number,title,updated_at&status=eq.' + polStatus +
+        '&order=updated_at.desc&limit=10') : Promise.resolve([]),
+      approver ? get('supply_requests?select=id,number,created_at&status=eq.submitted&order=created_at.desc&limit=10')
+        : Promise.resolve([]),
+      approver ? get('leave_records?select=id,person_name,leave_kind,created_at&status=eq.pending&order=created_at.desc&limit=10')
+        : Promise.resolve([]),
+      get('audit_plan?select=id,year,month,area,created_at&status=eq.assigned&auditor_name=eq.' +
+        encodeURIComponent(name) + '&limit=10'),
+      get('audit_actions?select=id,action,owner_name,due_on&status=neq.verified&due_on=lt.' + today() +
+        '&order=due_on.asc&limit=10'),
+      get('audit_findings?select=id,description,severity,created_at&status=eq.open&order=created_at.desc&limit=10')
+    ]).then(function (r) {
+      var seen = (r[0] && r[0][0] && r[0][0].seen_at) || null;
+      var out = [];
+      var unread = 0;
+      var fresh = function (at) { return !seen || (at && String(at) > String(seen)); };
+      (r[1] || []).forEach(function (m) {
+        unread += 1;
+        out.push({ group: 'Messages', text: (m.sender_name || '') + ' · ' + (m.subject || String(m.body || '').slice(0, 70)),
+          href: '#/messages/' + m.thread_id, at: m.sent_at, fresh: true, dot: true });
+      });
+      (r[2] || []).forEach(function (p) {
+        out.push({ group: 'Approvals', text: p.number + ' · ' + (p.title || ''), href: '#/policy/' + p.id,
+          at: p.updated_at, fresh: fresh(p.updated_at) });
+      });
+      (r[3] || []).forEach(function (p) {
+        out.push({ group: 'Approvals', text: p.number + ' · supply request', href: '#/supply/requests/' + p.id,
+          at: p.created_at, fresh: fresh(p.created_at) });
+      });
+      (r[4] || []).forEach(function (l) {
+        out.push({ group: 'Approvals', text: (l.person_name || '') + ' · ' + (l.leave_kind || 'leave'),
+          href: '#/leave/record/' + l.id, at: l.created_at, fresh: fresh(l.created_at) });
+      });
+      (r[5] || []).forEach(function (a) {
+        out.push({ group: 'My audits', text: 'Audit · ' + (a.area || '') + ' · ' + a.month + '/' + a.year,
+          href: '#/audits/mine', at: a.created_at, fresh: fresh(a.created_at) });
+      });
+      (r[6] || []).forEach(function (a) {
+        out.push({ group: 'Overdue actions', text: (a.action || '') + ' · ' + (a.owner_name || ''),
+          href: '#/audits/actions', at: a.due_on, fresh: fresh(a.due_on) });
+      });
+      (r[7] || []).forEach(function (f) {
+        out.push({ group: 'Findings', text: String(f.description || '').slice(0, 90),
+          href: '#/audits/findings', at: f.created_at, fresh: fresh(f.created_at) });
+      });
+      var count = out.filter(function (x) { return x.fresh; }).length;
+      return { items: out, unread: unread, count: count };
+    });
+  }
+
+  function panelHtml(data) {
+    if (!data.items.length) return '<div class="bell-empty">Nothing waiting.</div>';
+    var groups = [];
+    data.items.forEach(function (i) { if (groups.indexOf(i.group) < 0) groups.push(i.group); });
+    return groups.map(function (g) {
+      return '<div class="bell-group">' + esc(g) + '</div>' +
+        data.items.filter(function (i) { return i.group === g; }).map(function (i) {
+          return '<a class="bell-item" href="' + esc(i.href) + '">' +
+            (i.dot ? '<span class="bell-dot"></span>' : '') +
+            '<span class="bell-t">' + esc(i.text) + '</span>' +
+            '<span class="bell-w">' + esc(i.at ? stamp(i.at).replace(/ \(UTC\+2\)$/, '') : '') + '</span></a>';
+        }).join('');
+    }).join('');
+  }
+
+  function refresh() {
+    var badge = document.getElementById('bell-count');
+    var body = document.getElementById('bell-body');
+    if (!badge && !body) return Promise.resolve();
+    return items().then(function (data) {
+      if (badge) {
+        badge.textContent = String(data.count);
+        badge.hidden = !data.count;
+      }
+      if (body) body.innerHTML = panelHtml(data);
+      return data;
+    }).catch(function () { return { items: [], count: 0 }; });
+  }
+
+  function markAllRead() {
+    var s = sess() || {};
+    if (!s.uid) return Promise.resolve();
+    return req('notification_seen?on_conflict=user_id', {
+      method: 'POST', prefer: 'resolution=merge-duplicates,return=minimal',
+      body: [{ user_id: s.uid, seen_at: new Date().toISOString() }]
+    }).catch(function () { return null; })
+      .then(function () {
+        return req('app_messages?recipient_id=eq.' + s.uid + '&read_at=is.null', {
+          method: 'PATCH', prefer: 'return=minimal', body: { read_at: new Date().toISOString() }
+        }).catch(function () { return null; });
+      })
+      .then(function () { return refresh(); });
+  }
+
+  /* The bell sits in the top bar, to the left of the name. */
+  function mount() {
+    css();
+    var slot = document.getElementById('bell-slot');
+    if (!slot) return;
+    var s = sess();
+    if (!s) { slot.innerHTML = ''; return; }
+    if (!slot.innerHTML) {
+      slot.innerHTML =
+        '<button class="bell" id="bell-btn" aria-label="Notifications" title="Notifications">' +
+          '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+            'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+            '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>' +
+          '<span class="bell-count" id="bell-count" hidden>0</span>' +
+        '</button>' +
+        '<div class="bell-panel" id="bell-panel" hidden>' +
+          '<div class="bell-head"><strong>Notifications</strong>' +
+            '<button class="btn btn-sm btn-ghost" id="bell-read">Mark all read</button></div>' +
+          '<div class="bell-body" id="bell-body"></div>' +
+          '<div class="bell-foot"><a class="btn btn-sm btn-ghost" href="#/messages">Inbox</a>' +
+            '<a class="btn btn-sm btn-accent" href="#/messages/new">New message</a></div>' +
+        '</div>';
+      var btn = document.getElementById('bell-btn');
+      var panel = document.getElementById('bell-panel');
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        panel.hidden = !panel.hidden;
+        if (!panel.hidden) refresh();
+      });
+      document.addEventListener('click', function (e) {
+        if (!panel.hidden && !panel.contains(e.target) && e.target !== btn) panel.hidden = true;
+      });
+      var read = document.getElementById('bell-read');
+      if (read) read.addEventListener('click', function (e) { e.stopPropagation(); markAllRead(); });
+    }
+    return refresh();
+  }
+
+  /* ---------------------------------------------------------- the messages */
+
+  function viewInbox() {
+    var s = sess() || {};
+    var box = 'msg-root';
+    window.setTimeout(function () {
+      req('app_messages?select=*&or=(sender_id.eq.' + s.uid + ',recipient_id.eq.' + s.uid + ')&order=sent_at.desc&limit=300')
+        .then(function (rows) {
+          var threads = [];
+          var byId = {};
+          (rows || []).forEach(function (m) {
+            if (!byId[m.thread_id]) { byId[m.thread_id] = { id: m.thread_id, last: m, unread: 0, count: 0 }; threads.push(byId[m.thread_id]); }
+            var t = byId[m.thread_id];
+            t.count += 1;
+            if (m.recipient_id === s.uid && !m.read_at) t.unread += 1;
+          });
+          var el = document.getElementById(box);
+          if (!el) return;
+          if (!threads.length) {
+            el.innerHTML = '<div class="card-body"><p class="muted">No messages yet.</p></div>';
+            return;
+          }
+          el.innerHTML = '<div class="msg-list">' + threads.map(function (t) {
+            var m = t.last;
+            var other = m.sender_id === s.uid ? (m.recipient_name || '—') : (m.sender_name || '—');
+            return '<a class="msg-row' + (t.unread ? ' unread' : '') + '" href="#/messages/' + esc(t.id) + '">' +
+              (t.unread ? '<span class="bell-dot" style="margin-top:6px"></span>' : '<span style="width:7px"></span>') +
+              '<div style="min-width:0;flex:1">' +
+                '<div class="msg-who">' + esc(other) + (t.unread ? ' <span class="chip pending">' + t.unread + '</span>' : '') + '</div>' +
+                '<div class="msg-sub">' + esc(m.subject || '(no subject)') + '</div>' +
+                '<div class="msg-snip">' + esc(String(m.body || '').replace(/\s+/g, ' ').slice(0, 90)) + '</div>' +
+              '</div>' +
+              '<div class="msg-time">' + esc(stamp(m.sent_at)) + '</div></a>';
+          }).join('') + '</div>';
+        })
+        .catch(function (e) {
+          var el = document.getElementById(box);
+          if (el) el.innerHTML = '<div class="card-body"><p>The inbox could not be read: ' + esc(e.message) + '</p></div>';
+        });
+    }, 0);
+    return {
+      title: 'Messages',
+      html: '<div class="page-head"><div><p class="eyebrow">Workspace</p><h1>Messages</h1></div>' +
+        '<div class="actions"><a class="btn btn-accent" href="#/messages/new">New message</a></div></div>' +
+        '<section class="card" style="padding:0"><div id="' + box + '"><div class="card-body"><p class="muted">Reading the messages…</p></div></div></section>',
+      actions: ''
+    };
+  }
+
+  function viewThread(id) {
+    var s = sess() || {};
+    window.setTimeout(function () {
+      req('app_messages?select=*&thread_id=eq.' + encodeURIComponent(id) + '&order=sent_at.asc')
+        .then(function (rows) {
+          rows = rows || [];
+          var el = document.getElementById('msg-root');
+          if (!el) return;
+          if (!rows.length) { el.innerHTML = '<div class="card-body"><p>That thread is not there.</p></div>'; return; }
+          var other = rows.filter(function (m) { return m.sender_id !== s.uid; })[0] || rows[0];
+          var otherName = other.sender_id === s.uid ? (other.recipient_name || '') : (other.sender_name || '');
+          var subject = (rows[0].subject || '(no subject)');
+          el.innerHTML =
+            '<div class="page-head"><div><p class="eyebrow">Messages</p><h1>' + esc(subject) + '</h1>' +
+              '<div class="small muted">' + esc(otherName) + '</div></div>' +
+              '<div class="actions"><a class="btn btn-ghost" href="#/messages">Inbox</a></div></div>' +
+            '<section class="card"><div class="card-body"><div class="msg-thread">' +
+              rows.map(function (m) {
+                var mine = m.sender_id === s.uid;
+                return '<div class="msg-bubble' + (mine ? ' mine' : '') + '">' +
+                  '<div class="msg-meta">' + esc(mine ? 'You' : (m.sender_name || '')) + ' · ' + esc(stamp(m.sent_at)) +
+                    (m.read_at && mine ? ' · read' : '') + '</div>' +
+                  '<div class="msg-body">' + esc(m.body || '') + '</div></div>';
+              }).join('') +
+            '</div></div></section>' +
+            '<section class="card"><div class="card-body"><div class="msg-form">' +
+              '<div class="fld"><label class="f-lbl" for="msg-body">Reply</label>' +
+                '<textarea class="inp" id="msg-body" rows="3"></textarea></div>' +
+              '<div class="msg-actions"><button class="btn btn-accent" id="msg-send">Send</button>' +
+                '<span class="small" id="msg-out"></span></div>' +
+            '</div></div></section>';
+          /* The messages addressed to me in this thread are read now. */
+          req('app_messages?thread_id=eq.' + encodeURIComponent(id) + '&recipient_id=eq.' + s.uid + '&read_at=is.null', {
+            method: 'PATCH', prefer: 'return=minimal', body: { read_at: new Date().toISOString() }
+          }).catch(function () { return null; }).then(function () { return refresh(); });
+          var send = document.getElementById('msg-send');
+          send.addEventListener('click', function () {
+            var box = document.getElementById('msg-body');
+            var out = document.getElementById('msg-out');
+            var text = String(box.value || '').trim();
+            if (!text) { out.textContent = 'Write the message first.'; return; }
+            send.disabled = true;
+            var peer = rows.filter(function (m) { return m.sender_id !== s.uid; })[0] || rows[0];
+            var to = peer.sender_id === s.uid ? peer.recipient_id : peer.sender_id;
+            var toName = peer.sender_id === s.uid ? peer.recipient_name : peer.sender_name;
+            req('app_messages', {
+              method: 'POST', prefer: 'return=minimal',
+              body: [{ thread_id: id, sender_id: s.uid, sender_name: s.name || s.username || '',
+                recipient_id: to, recipient_name: toName || '', subject: subject, body: text }]
+            }).then(function () { location.hash = '#/messages/' + id; window.SMAO.route && window.SMAO.route(); })
+              .catch(function (e) { send.disabled = false; out.textContent = 'Not sent: ' + e.message; });
+          });
+        })
+        .catch(function (e) {
+          var el = document.getElementById('msg-root');
+          if (el) el.innerHTML = '<div class="card-body"><p>The thread could not be read: ' + esc(e.message) + '</p></div>';
+        });
+    }, 0);
+    return {
+      title: 'Message',
+      html: '<div id="msg-root"><section class="card"><div class="card-body"><p class="muted">Reading the thread…</p></div></section></div>',
+      actions: ''
+    };
+  }
+
+  function viewNew() {
+    var s = sess() || {};
+    window.setTimeout(function () {
+      req('rpc/smao_staff_list', { method: 'POST', body: {} }).then(function (rows) {
+        st.staff = rows || [];
+        var el = document.getElementById('msg-root');
+        if (!el) return;
+        var others = st.staff.filter(function (p) { return p.id !== s.uid; });
+        el.innerHTML =
+          '<section class="card"><div class="card-body"><div class="msg-form">' +
+            '<div class="fld"><label class="f-lbl" for="msg-to">To</label>' +
+              '<select class="inp" id="msg-to">' + others.map(function (p) {
+                return '<option value="' + esc(p.id) + '" data-name="' + esc(p.full_name || p.username || '') + '">' +
+                  esc((p.full_name || p.username || '') + ' · ' + (p.role || '')) + '</option>';
+              }).join('') + '</select></div>' +
+            '<div class="fld"><label class="f-lbl" for="msg-subject">Subject</label>' +
+              '<input class="inp" id="msg-subject" autocomplete="off"></div>' +
+            '<div class="fld"><label class="f-lbl" for="msg-body">Message</label>' +
+              '<textarea class="inp" id="msg-body" rows="5"></textarea></div>' +
+            '<div class="msg-actions"><button class="btn btn-accent" id="msg-send">Send</button>' +
+              '<span class="small" id="msg-out"></span></div>' +
+          '</div></div></section>';
+        var send = document.getElementById('msg-send');
+        send.addEventListener('click', function () {
+          var sel = document.getElementById('msg-to');
+          var out = document.getElementById('msg-out');
+          var body = String((document.getElementById('msg-body') || {}).value || '').trim();
+          var subject = String((document.getElementById('msg-subject') || {}).value || '').trim();
+          if (!sel || !sel.value) { out.textContent = 'Choose who the message goes to.'; return; }
+          if (!body) { out.textContent = 'Write the message first.'; return; }
+          var opt = sel.options[sel.selectedIndex];
+          var threadId = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : String(Date.now()) + '-x';
+          send.disabled = true;
+          req('app_messages', {
+            method: 'POST', prefer: 'return=minimal',
+            body: [{ thread_id: threadId, sender_id: s.uid, sender_name: s.name || s.username || '',
+              recipient_id: sel.value, recipient_name: opt.getAttribute('data-name') || opt.textContent,
+              subject: subject || null, body: body }]
+          }).then(function () { location.hash = '#/messages/' + threadId; window.SMAO.route && window.SMAO.route(); })
+            .catch(function (e) { send.disabled = false; out.textContent = 'Not sent: ' + e.message; });
+        });
+      }).catch(function (e) {
+        var el = document.getElementById('msg-root');
+        if (el) el.innerHTML = '<div class="card-body"><p>The people list could not be read: ' + esc(e.message) + '</p></div>';
+      });
+    }, 0);
+    return {
+      title: 'New message',
+      html: '<div class="page-head"><div><p class="eyebrow">Messages</p><h1>New message</h1></div>' +
+        '<div class="actions"><a class="btn btn-ghost" href="#/messages">Inbox</a></div></div>' +
+        '<div id="msg-root"><section class="card"><div class="card-body"><p class="muted">Reading the people…</p></div></section></div>',
+      actions: ''
+    };
+  }
+
+  function view(hash) {
+    css();
+    var path = String(hash || '').replace(/^#/, '');
+    var m;
+    if (path === '/messages/new') return viewNew();
+    if ((m = path.match(/^\/messages\/([0-9a-fA-F-]{8,})$/))) return viewThread(m[1]);
+    return viewInbox();
+  }
+
+  window.SMAO_MSG = { view: view, mount: mount, refresh: refresh };
+})();
