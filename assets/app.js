@@ -1966,7 +1966,7 @@
     security_officer: 'Security officer',
     operation_manager: 'Operations Manager',
     general_manager_operations: 'General Manager – Operations',
-    ceo: 'Executive Director'
+    ceo: 'CEO'
   };
 
   /* ------------------------------------------------------- what a role opens
@@ -2381,7 +2381,7 @@
      shift's officers. Add a person with a title and a shift and they appear
      here at once, under their title and inside their shift. */
   var TITLE_LEVELS = [
-    { key: 'ed',  label: 'Executive Director',      re: /executive director|chief executive|^ceo$/i },
+    { key: 'ed',  label: 'CEO',                      re: /chief executive|^ceo$|executive director/i },
     { key: 'gm',  label: 'GM Operations',           re: /gm operations|general manager/i },
     { key: 'om',  label: 'Operations Manager',      re: /operations? manager/i },
     { key: 'sm',  label: 'Security Manager',        re: /security manager/i },
